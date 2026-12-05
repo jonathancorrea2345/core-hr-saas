@@ -1,7 +1,7 @@
 # Feature: solution-foundation (delivery 1)
 
 Objective: solution skeleton, containers, database and tenant isolation. Sources: `docs/requirements.md`, `docs/design.md`.
-Branch: `feature/tenant-isolation` (T3). Delivery: `ask-on-risk`. Tests: `dotnet test` (xUnit, Testcontainers).
+Branches: one per task (T3: `feature/tenant-isolation`), each merged into `main` when done and reviewed. Delivery: `ask-on-risk`. Tests: `dotnet test` (xUnit, Testcontainers).
 Status: **T1 and T2 done; next T3**. L8 (2026-12-05, verbatim): "trabajemos hoy hasta t2". L13 (2026-12-05, verbatim): "antes de eso confirmo MudBlazor y el repositorio sigue publico".
 
 ## Specs
@@ -73,5 +73,7 @@ L11 (2026-12-05): `/security-review` found no high or medium issues; at the user
 L14 (2026-12-05): user agreed ("si") to run no separate verification of T2 now; one independent verification covering all of S4 and S5 runs when T3 is finished.
 
 L15 (2026-12-05): T3 uses a new branch, `feature/tenant-isolation`.
+
+L16 (2026-12-05, verbatim): "una rama por cada T (sí, por tarea)". Replaces the one-branch-per-delivery rule: each task is reviewed and merged into `main` on its own.
 
 Assumptions accepted with the approval: the S4 columns; `departments` as the table used to prove isolation.
