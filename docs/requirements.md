@@ -1,107 +1,107 @@
-# Core HR SaaS: Requirements (v1)
+# Core HR SaaS: Requerimientos (v1)
 
-Status: **Approved** (2026-12-05)
+Estado: **Aprobado** (2026-12-05)
 
-## 1. Vision and scope
+## 1. Visión y alcance
 
-A multi-tenant SaaS where companies of any country manage their employees and organizational structure.
+Un SaaS multiempresa en el que compañías de cualquier país administran sus empleados y su estructura organizacional. La primera versión es un MVP.
 
-**In scope:** company registration and settings, users and roles, employees, organizational structure, org chart.
+**Dentro del alcance:** registro y configuración de empresas, usuarios y roles, empleados, estructura organizacional y organigrama.
 
-**Out of scope for v1:** time off, payroll, attendance, billing and subscription plans, recruiting, performance reviews, company-defined roles, country-specific rules and custom fields.
+**Fuera del alcance de la v1:** ausencias, nómina, facturación y planes de suscripción, reclutamiento, evaluaciones de desempeño, roles definidos por la empresa, reglas por país y campos personalizados. También el control de asistencia.
 
-**Constraints:** .NET (web project and API), PostgreSQL, Clean Architecture, spec-driven development.
+**Restricciones:** .NET (proyecto web y API), PostgreSQL, Clean Architecture y desarrollo guiado por especificaciones.
 
 ## 2. Roles
 
-Roles are fixed.
+Los roles son fijos.
 
-| Role | Responsibility |
+| Rol | Responsabilidad |
 |---|---|
-| Platform Admin | Manages companies. Has no access to employee data. |
-| Company Admin | Configures the company; manages users and roles. |
-| HR | Manages employees and organizational structure. |
-| Manager | Views work data of their team. |
-| Employee | Views own profile and org chart; edits own contact data. |
+| Platform Admin | Administra las empresas. No tiene acceso a datos de empleados. |
+| Company Admin | Configura la empresa; administra usuarios y roles. |
+| HR | Administra empleados y estructura organizacional. |
+| Manager | Consulta los datos laborales de su equipo. |
+| Employee | Consulta su perfil y el organigrama; edita sus datos de contacto. |
 
-## 3. Functional requirements
+## 3. Requerimientos funcionales
 
-### Companies
+### Empresas
 
-**FR-01 Register a company** (Platform Admin)
-- Registration is manual; there is no self-service sign-up.
-- A new company has a name, time zone, default language and one initial Company Admin.
-- A duplicated company identifier is rejected.
+**FR-01 Registrar una empresa** (Platform Admin)
+- El registro es manual; no hay autoservicio.
+- Una empresa nueva tiene nombre, zona horaria, idioma por defecto y un Company Admin inicial.
+- Se rechaza un identificador de empresa duplicado.
 
-**FR-02 Suspend or reactivate a company** (Platform Admin)
-- Users of a suspended company cannot sign in. Its data is preserved.
+**FR-02 Suspender o reactivar una empresa** (Platform Admin)
+- Los usuarios de una empresa suspendida no pueden iniciar sesión. Sus datos se conservan.
 
-**FR-03 Configure the company** (Company Admin)
-- Name, time zone, default language and identity document types are editable.
+**FR-03 Configurar la empresa** (Company Admin)
+- Se pueden editar nombre, zona horaria, idioma por defecto y tipos de documento de identidad.
 
-### Users and access
+### Usuarios y acceso
 
-**FR-04 Invite users** (Company Admin)
-- A user account belongs to exactly one company.
-- The invitee receives an expiring, single-use link to set a password.
+**FR-04 Invitar usuarios** (Company Admin)
+- Una cuenta de usuario pertenece a una sola empresa.
+- La persona invitada recibe un enlace de un solo uso, con vencimiento, para definir su contraseña.
 
-**FR-05 Authenticate**
-- Users can sign in, sign out and recover their password.
-- Failed sign-in does not reveal whether the account exists.
+**FR-05 Autenticarse**
+- Los usuarios pueden iniciar sesión, cerrarla y recuperar su contraseña.
+- Un inicio de sesión fallido no revela si la cuenta existe.
 
-**FR-06 Manage roles and access** (Company Admin)
-- Roles can be assigned and users deactivated.
-- A company always keeps at least one active Company Admin.
+**FR-06 Administrar roles y acceso** (Company Admin)
+- Se pueden asignar roles y desactivar usuarios.
+- Una empresa siempre conserva al menos un Company Admin activo.
 
-### Employees
+### Empleados
 
-**FR-07 Create an employee** (HR)
-- Required: first name, last name, document type and number, work email, hire date, position, department.
-- Document (type and number) and work email are unique within a company.
-- An employee can exist without a user account.
+**FR-07 Crear un empleado** (HR)
+- Obligatorios: nombre, apellido, tipo y número de documento, correo laboral, fecha de ingreso, cargo y departamento.
+- El documento (tipo y número) y el correo laboral son únicos dentro de la empresa.
+- Un empleado puede existir sin cuenta de usuario.
 
-**FR-08 Edit an employee** (HR; Employee for own contact data only)
-- Changes to position, department or manager are kept in history with their effective date.
+**FR-08 Editar un empleado** (HR; Employee solo sus datos de contacto)
+- Los cambios de cargo, departamento o jefe se guardan en el historial con su fecha de vigencia.
 
-**FR-09 Terminate and rehire** (HR)
-- Termination records date and reason; the record is never physically deleted.
-- Terminating an employee with direct reports requires reassigning them.
+**FR-09 Dar de baja y recontratar** (HR)
+- La baja registra fecha y motivo; el registro nunca se borra físicamente.
+- Dar de baja a un empleado con reportes directos exige reasignarlos.
 
-**FR-10 Search employees**
-- Filter by name, department, position and status, with pagination.
-- Each role only sees the data it is allowed to see.
+**FR-10 Buscar empleados**
+- Filtros por nombre, departamento, cargo y estado, con paginación.
+- Cada rol ve solo los datos que tiene permitidos.
 
-**FR-15 Import employees from CSV** (HR)
-- A downloadable template defines the columns; the same validations as FR-07 and FR-13 apply.
-- Departments and positions must already exist. Managers are referenced by work email and may appear in the same file.
-- Errors are reported per row. If any row fails, nothing is imported.
+**FR-15 Importar empleados desde CSV** (HR)
+- Una plantilla descargable define las columnas; se aplican las mismas validaciones de FR-07 y FR-13.
+- Los departamentos y cargos deben existir. Los jefes se referencian por correo laboral y pueden venir en el mismo archivo.
+- Los errores se informan por fila. Si alguna fila falla, no se importa nada.
 
-### Organizational structure
+### Estructura organizacional
 
-**FR-11 Manage departments** (HR)
-- Departments form a hierarchy without cycles.
-- A department with active employees or sub-departments cannot be removed.
+**FR-11 Administrar departamentos** (HR)
+- Los departamentos forman una jerarquía sin ciclos.
+- No se puede eliminar un departamento con empleados activos o subdepartamentos.
 
-**FR-12 Manage positions** (HR)
-- A position in use cannot be removed.
+**FR-12 Administrar cargos** (HR)
+- No se puede eliminar un cargo en uso.
 
-**FR-13 Assign managers** (HR)
-- Each employee has at most one direct manager.
-- Self-management and circular reporting lines are rejected.
+**FR-13 Asignar jefes** (HR)
+- Cada empleado tiene como máximo un jefe directo.
+- Se rechazan la autoasignación y las líneas de reporte circulares.
 
-### Org chart
+### Organigrama
 
-**FR-14 View the org chart** (all company roles)
-- Built from reporting lines, showing name and position of active employees.
-- Nodes can be expanded and collapsed, and a person can be searched.
+**FR-14 Ver el organigrama** (todos los roles de la empresa)
+- Se construye con las líneas de reporte y muestra nombre y cargo de los empleados activos.
+- Los nodos se pueden expandir y contraer, y se puede buscar una persona.
 
-## 4. Non-functional requirements
+## 4. Requerimientos no funcionales
 
-- **NFR-01 Tenant isolation:** no request can read or change another company's data. Covered by automated tests.
-- **NFR-02 Security:** HTTPS only, hashed passwords, authorization enforced by the API.
-- **NFR-03 Audit:** changes to employees, roles and company settings record who, when and what.
-- **NFR-04 Privacy:** GDPR as the reference: access, export and anonymization of personal data. Legal compliance per market must be reviewed separately.
-- **NFR-05 Localization:** UI and system emails in Spanish and English.
-- **NFR-06 Time:** timestamps stored in UTC and shown in the company time zone; calendar dates (such as hire date) have no time zone.
-- **NFR-07 Performance:** lists and org chart respond in under 2 seconds with 5,000 employees per company.
-- **NFR-08 Responsive:** the web app is usable on desktop, tablet and phone screens.
+- **NFR-01 Aislamiento entre empresas:** ninguna petición puede leer ni modificar datos de otra empresa. Cubierto por pruebas automáticas.
+- **NFR-02 Seguridad:** solo HTTPS, contraseñas con hash y autorización aplicada por la API.
+- **NFR-03 Auditoría:** los cambios en empleados, roles y configuración de la empresa registran quién, cuándo y qué.
+- **NFR-04 Privacidad:** GDPR como referencia: acceso, exportación y anonimización de datos personales. El cumplimiento legal por mercado se revisa por separado.
+- **NFR-05 Localización:** interfaz y correos del sistema en español e inglés.
+- **NFR-06 Tiempo:** las marcas de tiempo se guardan en UTC y se muestran en la zona horaria de la empresa; las fechas de calendario (como la de ingreso) no tienen zona horaria.
+- **NFR-07 Rendimiento:** las listas y el organigrama responden en menos de 2 segundos con 5.000 empleados por empresa.
+- **NFR-08 Adaptabilidad:** la web se puede usar en escritorio, tableta y teléfono.

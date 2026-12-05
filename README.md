@@ -60,8 +60,10 @@ deploy/                  Scripts de base de datos
 
 ## Documentación
 
-La documentación enlazada está en inglés.
+Las especificaciones usan OpenSpec (`npm install` y `npx openspec list`; requiere Node 22.20 o posterior).
 
 - [Requerimientos](docs/requirements.md)
 - [Diseño técnico](docs/design.md)
-- [Entrega actual: especificación y tareas](odd/tasks/solution-foundation.md)
+- [Especificaciones de lo construido](openspec/specs)
+- [Cambio en curso: completar la base](openspec/changes/complete-foundation)
+- [Historial de la entrega 1](docs/history/entrega-1.md)

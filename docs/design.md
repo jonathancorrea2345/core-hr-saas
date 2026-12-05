@@ -1,89 +1,90 @@
-# Core HR SaaS: Technical Design (v1)
+# Core HR SaaS: Diseño técnico (v1)
 
-Status: **Approved** (2026-12-05)
+Estado: **Aprobado** (2026-12-05)
 
-Requirements: [requirements.md](requirements.md)
+Requerimientos: [requirements.md](requirements.md)
 
-## 1. Decisions
+## 1. Decisiones
 
-| Topic | Decision |
+| Tema | Decisión |
 |---|---|
-| Platform | .NET 10 (LTS) |
-| Web | Blazor Web App; consumes the API only |
-| UI components | MudBlazor, responsive layout; replaces the template's Bootstrap |
+| Plataforma | .NET 10 (LTS) |
+| Web | Blazor Web App; solo consume la API |
+| Componentes de interfaz | MudBlazor, diseño adaptable; reemplaza el Bootstrap de la plantilla |
 | API | ASP.NET Core |
-| Database | PostgreSQL with Entity Framework Core |
-| Tenancy | Shared tables with `tenant_id`, EF Core query filters and Row-Level Security |
-| Authentication | ASP.NET Core Identity in the API; no SSO in v1 |
+| Base de datos | PostgreSQL con Entity Framework Core |
+| Multiempresa | Tablas compartidas con `tenant_id`, filtros de consulta de EF Core y Row-Level Security |
+| Autenticación | ASP.NET Core Identity en la API; sin SSO en la v1 |
 
-## 2. Solution structure
+## 2. Estructura de la solución
 
 ```text
 src/
-  CoreHr.Domain          Entities, value objects, business rules
-  CoreHr.Application     Use cases and ports, organized by feature
-  CoreHr.Infrastructure  EF Core, Identity, email, CSV
-  CoreHr.Api             HTTP endpoints, authentication, authorization
-  CoreHr.Contracts       Request and response types shared with the web
+  CoreHr.Domain          Entidades, objetos de valor y reglas de negocio
+  CoreHr.Application     Casos de uso y puertos, organizados por funcionalidad
+  CoreHr.Infrastructure  EF Core, Identity, correo, CSV
+  CoreHr.Api             Endpoints HTTP, autenticación y autorización
+  CoreHr.Contracts       Tipos de petición y respuesta compartidos con la web
   CoreHr.Web             Blazor Web App
 tests/
   CoreHr.Domain.Tests
   CoreHr.Application.Tests
-  CoreHr.Api.IntegrationTests   Real PostgreSQL in containers
+  CoreHr.Api.IntegrationTests   PostgreSQL real en contenedores
 ```
 
-Dependencies point inward: Domain depends on nothing, Application on Domain, Infrastructure on Application. Api composes them. Web references Contracts only.
+Las dependencias apuntan hacia adentro: Domain no depende de nada, Application de Domain e Infrastructure de Application. Api las compone. Web solo referencia Contracts.
 
-Features: Companies, Users, Employees, Organization, OrgChart.
+Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 
-## 3. Tenant isolation
+## 3. Aislamiento entre empresas
 
-- The tenant comes from the authenticated user, never from a request parameter.
-- Opening a database connection sets the current tenant (`app.tenant_id`) for the Row-Level Security policies; it is empty when there is no tenant. A pooler that shares connections per transaction, such as PgBouncer in transaction mode, would require changing this.
-- The application database role is not a superuser, does not own the tables and cannot bypass Row-Level Security. Migrations use a separate role.
-- Unique constraints include `tenant_id`.
-- Integration tests prove that one tenant cannot read or change another's data.
+- La empresa (tenant) proviene del usuario autenticado, nunca de un parámetro de la petición.
+- Al abrir una conexión a la base de datos se establece la empresa actual (`app.tenant_id`) para las políticas de Row-Level Security; queda vacía cuando no hay empresa. Un pooler que comparta conexiones por transacción, como PgBouncer en modo transacción, obligaría a cambiar esto.
+- El rol de base de datos de la aplicación no es superusuario, no es dueño de las tablas y no puede saltarse Row-Level Security. Las migraciones usan otro rol.
+- Las restricciones de unicidad incluyen `tenant_id`.
+- Las pruebas de integración demuestran que una empresa no puede leer ni modificar datos de otra.
 
-## 4. Containers
+## 4. Contenedores
 
-Everything runs in Docker, started with a single Docker Compose file.
+Todo se ejecuta en Docker y se inicia con un único archivo de Docker Compose.
 
-| Service | Content |
+| Servicio | Contenido |
 |---|---|
 | `web` | Blazor Web App |
-| `api` | ASP.NET Core API |
-| `db` | PostgreSQL with a persistent volume |
-| `migrations` | One-off job that applies migrations with the migration role |
-| `mail` | Mailpit: captures invitation and password recovery emails without delivering them (development only) |
+| `api` | API de ASP.NET Core |
+| `db` | PostgreSQL con volumen persistente |
+| `migrations` | Tarea de una sola ejecución que aplica las migraciones con su rol |
+| `mail` | Mailpit: captura los correos de invitación y recuperación sin enviarlos (solo desarrollo) |
 
-Configuration and secrets come from environment variables and are never committed. v1 targets the local environment only; production deployment is out of scope for now. As a consequence, email goes to the local mail catcher, and HTTPS (NFR-02) uses a local development certificate.
+La configuración y los secretos vienen de variables de entorno y nunca se versionan. La v1 apunta solo al entorno local; el despliegue a producción está fuera de alcance por ahora. Por eso el correo va al capturador local y HTTPS (NFR-02) usa un certificado de desarrollo.
 
-## 5. Tooling choices
+## 5. Herramientas
 
-- Blazor render mode: Interactive Server, so API tokens stay on the server.
-- Tests: xUnit, with Testcontainers for PostgreSQL.
-- API documentation: OpenAPI.
+- Modo de renderizado de Blazor: Interactive Server, para que los tokens de la API queden en el servidor.
+- Pruebas: xUnit, con Testcontainers para PostgreSQL.
+- Documentación de la API: OpenAPI.
+- Especificaciones: OpenSpec (`openspec/`).
 
-## 6. Code quality
+## 6. Calidad del código
 
-The solution follows Clean Architecture (section 2) and Clean Code.
+La solución sigue Clean Architecture (sección 2) y Clean Code.
 
-- Names express business intent.
-- Classes and methods have a single responsibility.
-- Business rules live in Domain and Application, never in endpoints, UI or persistence.
-- Abstractions are added only when there is a real need.
-- Development follows TDD: a failing test first, then the code, then refactoring. Every business rule is covered.
-- Shared analyzer and formatting settings (`.editorconfig`, nullable reference types, warnings as errors).
+- Los nombres expresan la intención de negocio.
+- Las clases y los métodos tienen una sola responsabilidad.
+- Las reglas de negocio viven en Domain y Application, nunca en endpoints, interfaz o persistencia.
+- Se agregan abstracciones solo cuando hay una necesidad real.
+- Se desarrolla con TDD: primero una prueba que falla, luego el código y después la refactorización. Toda regla de negocio está cubierta.
+- Configuración compartida de analizadores y formato (`.editorconfig`, tipos de referencia anulables, advertencias como errores).
 
-## 7. Delivery order
+## 7. Orden de entregas
 
-1. Solution skeleton, database and tenant isolation
-2. Companies, users and authentication, including seed data for the initial Platform Admin and two demo companies with their Company Admins. Demo companies can be seeded in any environment, including production, when enabled by configuration; seeding can be repeated without duplicating data, uses fictitious data only, and takes passwords from environment variables, never from the repository. Migrations do not seed data.
-3. Departments and positions
-4. Employees, managers and history
-5. Org chart
-6. CSV import
+1. Estructura de la solución, base de datos y aislamiento entre empresas
+2. Empresas, usuarios y autenticación, con datos iniciales del Platform Admin y dos empresas demo con sus Company Admins. Las empresas demo se pueden cargar en cualquier entorno, incluido producción, cuando la configuración lo habilita; la carga se puede repetir sin duplicar datos, usa solo datos ficticios y toma las contraseñas de variables de entorno, nunca del repositorio. Las migraciones no cargan datos.
+3. Departamentos y cargos
+4. Empleados, jefes e historial
+5. Organigrama
+6. Importación desde CSV
 
-The demo seed grows with the deliveries: companies and Company Admins (2), departments and positions (3), employees with their managers and history (4); the org chart (5) uses that data. Each demo company has about 15 to 25 employees in three hierarchy levels, and the two companies differ so that isolation is visible. All demo data is fictitious.
+Los datos demo crecen con las entregas: empresas y Company Admins (2), departamentos y cargos (3), empleados con sus jefes e historial (4); el organigrama (5) usa esos datos. Cada empresa demo tiene entre 15 y 25 empleados en tres niveles jerárquicos, y las dos son distintas para que se note el aislamiento. Todos los datos demo son ficticios.
 
-Audit, localization and privacy requirements apply from the first slice that touches them.
+Los requerimientos de auditoría, localización y privacidad se aplican desde la primera parte que los toque.

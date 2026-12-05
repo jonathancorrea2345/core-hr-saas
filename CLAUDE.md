@@ -1,41 +1,47 @@
 # Core HR SaaS
 
-Multi-tenant HR system. Read `docs/requirements.md` and `docs/design.md`; the work in progress is tracked in `odd/tasks/`.
+Sistema de RR. HH. multiempresa. Es un MVP. Leer `docs/requirements.md` y `docs/design.md`.
 
-## Layers
+## Especificaciones
 
-- `Domain` depends on nothing. `Application` depends on `Domain`. `Infrastructure` depends on `Application`.
-- `Api` composes `Application`, `Infrastructure` and `Contracts`. `Web` references `Contracts` only and consumes the API.
-- `Domain`, `Application` and `Contracts` have no package references.
-- `ProjectDependencyTests` enforces these rules.
+- Se usa OpenSpec: `openspec/specs/` describe lo construido y `openspec/changes/` lo pendiente.
+- No se usan los documentos `odd/tasks/`; el historial anterior está en `docs/history/`.
+- Comandos: `npm install` y luego `npx openspec list` o `npx openspec validate --all`.
 
-## Rules
+## Capas
 
-- TDD: failing test first, then the code, then refactoring.
-- Business rules live in `Domain` and `Application`.
-- The tenant comes from the authenticated user, never from a request parameter. Every tenant-owned table has `tenant_id`, an EF Core query filter and a Row-Level Security policy.
-- Do not test persistence with the EF Core in-memory provider; use real PostgreSQL.
-- Add abstractions only when there is a real need.
-- Code and documentation are written in English, except `README.md`, which is always in Spanish.
+- `Domain` no depende de nada. `Application` depende de `Domain`. `Infrastructure` depende de `Application`.
+- `Api` compone `Application`, `Infrastructure` y `Contracts`. `Web` solo referencia `Contracts` y consume la API.
+- `Domain`, `Application` y `Contracts` no tienen referencias a paquetes.
+- `ProjectDependencyTests` verifica estas reglas.
 
-## Reviews
+## Reglas
 
-- Do not use gentle-ai reviews or gentle-ai review commands in this repository.
-- Run the `/code-review` skill before integrating each delivery into `main`.
-- Run the `/security-review` skill as well when a change touches tenant isolation, authentication, authorization or database permissions.
+- TDD: primero la prueba que falla, luego el código y después la refactorización.
+- Las reglas de negocio viven en `Domain` y `Application`.
+- La empresa proviene del usuario autenticado, nunca de un parámetro de la petición. Toda tabla de empresa tiene `tenant_id`, un filtro de consulta de EF Core y una política de Row-Level Security.
+- No probar la persistencia con el proveedor en memoria de EF Core; usar PostgreSQL real.
+- Agregar abstracciones solo cuando haya una necesidad real.
+- La documentación se escribe siempre en español. El código, los identificadores y los mensajes de commit, en inglés. En OpenSpec, los encabezados estructurales y `SHALL`/`MUST` quedan en inglés.
 
-## Commands
+## Revisiones
+
+- No usar las revisiones ni los comandos de revisión de gentle-ai en este repositorio.
+- Cada tarea va en su propia rama. Ejecutar `/code-review` antes de integrarla a `main`.
+- Ejecutar además `/security-review` cuando el cambio toque aislamiento entre empresas, autenticación, autorización o permisos de base de datos.
+
+## Comandos
 
 ```bash
 dotnet build
-dotnet test          # integration tests need Docker running
+dotnet test          # las pruebas de integración necesitan Docker
 dotnet tool restore
 dotnet tool run dotnet-ef migrations add <Name> --project src/CoreHr.Infrastructure --output-dir Persistence/Migrations
 ```
 
-Open the solution with Visual Studio 2026; Visual Studio 2022 does not support .NET 10.
+Abrir la solución con Visual Studio 2026; Visual Studio 2022 no admite .NET 10.
 
-## Database
+## Base de datos
 
-- `deploy/db/init-roles.sql` creates `corehr_migrator` (owns the schema) and `corehr_app` (used by the API).
-- Each migration that adds a table grants `corehr_app` only the data access it needs.
+- `deploy/db/init-roles.sql` crea `corehr_migrator` (dueño del esquema) y `corehr_app` (usado por la API).
+- Cada migración que agrega una tabla concede a `corehr_app` solo el acceso a datos que necesita.

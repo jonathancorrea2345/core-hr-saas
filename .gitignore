@@ -495,3 +495,10 @@ $RECYCLE.BIN/
 *.pem
 *.key
 *.p12
+
+# Local tooling
+node_modules/
+# Duplicate of .claude/skills, written by "openspec init"
+.agents/
+.claude/settings.local.json
+.codegraph/

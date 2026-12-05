@@ -1,0 +1,8 @@
+schema: spec-driven
+
+context: |
+  Language: Spanish (neutral).
+  All artifacts must be written in Spanish. Code, identifiers and commit messages stay in English.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  This is an MVP: do not add scope that was not asked for. Everything must work locally first.
+  Read CLAUDE.md, docs/requirements.md and docs/design.md.

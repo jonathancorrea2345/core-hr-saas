@@ -1,0 +1,8 @@
+{
+  "name": "core-hr-saas-tooling",
+  "private": true,
+  "description": "Tooling only: OpenSpec",
+  "devDependencies": {
+    "@fission-ai/openspec": "2.3.0"
+  }
+}
