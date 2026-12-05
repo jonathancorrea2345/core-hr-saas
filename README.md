@@ -1,39 +1,39 @@
 # Core HR SaaS
 
-Multi-tenant human resources system: companies manage their employees, organizational structure and org chart. In Spanish and English.
+Sistema de recursos humanos multiempresa (multi-tenant): cada empresa administra sus empleados, su estructura organizacional y su organigrama. Disponible en español e inglés.
 
-> **Status: in development.** There are no usable features yet, and there is no authentication yet. Do not store real data.
+> **Estado: en desarrollo.** Todavía no hay funcionalidades utilizables ni autenticación. No almacene datos reales.
 
-## Progress
+## Avance
 
-Delivery 1, foundation:
+Entrega 1, base del proyecto:
 
-| Task | Status |
+| Tarea | Estado |
 |---|---|
-| Solution structure and layer dependency tests | Done |
-| Database schema, migration and roles | Done |
-| Tenant isolation (query filters and Row-Level Security) | Done |
-| API health and web status page | Pending |
-| Docker Compose environment | Pending |
-| Continuous integration | Pending |
+| Estructura de la solución y pruebas de dependencias entre capas | Completada |
+| Esquema de base de datos, migración y roles | Completada |
+| Aislamiento entre empresas (filtros de consulta y Row-Level Security) | Completada |
+| Estado de la API y página web de estado | Pendiente |
+| Entorno con Docker Compose | Pendiente |
+| Integración continua | Pendiente |
 
-Later deliveries: companies and authentication, departments and positions, employees, org chart, CSV import.
+Entregas posteriores: empresas y autenticación, departamentos y cargos, empleados, organigrama e importación desde CSV.
 
-## Technology
+## Tecnología
 
-- .NET 10: ASP.NET Core API and Blazor Web App
-- PostgreSQL with Entity Framework Core
-- Clean Architecture, TDD with xUnit and Testcontainers
+- .NET 10: API con ASP.NET Core y aplicación web con Blazor
+- PostgreSQL con Entity Framework Core
+- Clean Architecture y TDD con xUnit y Testcontainers
 
-Planned: ASP.NET Core Identity, Docker Compose, Mailpit.
+Previsto: ASP.NET Core Identity, Docker Compose y Mailpit.
 
-## Requirements
+## Requisitos
 
-- .NET SDK 10.0.404 or a later 10.0 feature band
-- Docker, running (the integration tests start PostgreSQL)
-- Visual Studio 2026 if you use Visual Studio; 2022 does not support .NET 10
+- SDK de .NET 10.0.404 o una versión posterior de la línea 10.0
+- Docker en ejecución (las pruebas de integración inician PostgreSQL)
+- Visual Studio 2026, si usa Visual Studio; la versión 2022 no admite .NET 10
 
-## Build and test
+## Compilación y pruebas
 
 ```bash
 git clone https://github.com/jonathancorrea2345/core-hr-saas.git
@@ -42,24 +42,26 @@ dotnet build
 dotnet test
 ```
 
-Running the whole system locally will be possible once the Docker Compose environment is added.
+Ejecutar el sistema completo en local será posible cuando se agregue el entorno con Docker Compose.
 
-## Structure
+## Estructura
 
 ```text
 src/
-  CoreHr.Domain          Entities and business rules
-  CoreHr.Application     Use cases
-  CoreHr.Infrastructure  Persistence
-  CoreHr.Api             HTTP API
-  CoreHr.Contracts       Types shared by API and web
-  CoreHr.Web             Blazor web app
-tests/                   Domain, architecture and integration tests
-deploy/                  Database scripts
+  CoreHr.Domain          Entidades y reglas de negocio
+  CoreHr.Application     Casos de uso
+  CoreHr.Infrastructure  Persistencia
+  CoreHr.Api             API HTTP
+  CoreHr.Contracts       Tipos compartidos entre la API y la web
+  CoreHr.Web             Aplicación web con Blazor
+tests/                   Pruebas de dominio, arquitectura e integración
+deploy/                  Scripts de base de datos
 ```
 
-## Documentation
+## Documentación
 
-- [Requirements](docs/requirements.md)
-- [Technical design](docs/design.md)
-- [Current delivery: specification and tasks](odd/tasks/solution-foundation.md)
+La documentación enlazada está en inglés.
+
+- [Requerimientos](docs/requirements.md)
+- [Diseño técnico](docs/design.md)
+- [Entrega actual: especificación y tareas](odd/tasks/solution-foundation.md)

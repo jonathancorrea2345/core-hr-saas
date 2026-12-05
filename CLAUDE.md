@@ -16,7 +16,7 @@ Multi-tenant HR system. Read `docs/requirements.md` and `docs/design.md`; the wo
 - The tenant comes from the authenticated user, never from a request parameter. Every tenant-owned table has `tenant_id`, an EF Core query filter and a Row-Level Security policy.
 - Do not test persistence with the EF Core in-memory provider; use real PostgreSQL.
 - Add abstractions only when there is a real need.
-- Code and documentation are written in English.
+- Code and documentation are written in English, except `README.md`, which is always in Spanish.
 
 ## Reviews
 
