@@ -1,7 +1,7 @@
 # Feature: solution-foundation (delivery 1)
 
 Objective: solution skeleton, containers, database and tenant isolation. Sources: `docs/requirements.md`, `docs/design.md`.
-Branch: `feature/solution-foundation`. Delivery: `ask-on-risk`. Tests: `dotnet test` (xUnit, Testcontainers).
+Branch: `feature/tenant-isolation` (T3). Delivery: `ask-on-risk`. Tests: `dotnet test` (xUnit, Testcontainers).
 Status: **T1 and T2 done; next T3**. L8 (2026-12-05, verbatim): "trabajemos hoy hasta t2". L13 (2026-12-05, verbatim): "antes de eso confirmo MudBlazor y el repositorio sigue publico".
 
 ## Specs
@@ -71,5 +71,7 @@ L10 (2026-12-05): `/code-review` of the branch before merging; user chose to fix
 L11 (2026-12-05): `/security-review` found no high or medium issues; at the user's request ("si integremos a main") T1 and T2 were merged into `main` (dcbf0b4) before T3. L12: user asked for a README ("podemos tambien actualizar el readme").
 
 L14 (2026-12-05): user agreed ("si") to run no separate verification of T2 now; one independent verification covering all of S4 and S5 runs when T3 is finished.
+
+L15 (2026-12-05): T3 uses a new branch, `feature/tenant-isolation`.
 
 Assumptions accepted with the approval: the S4 columns; `departments` as the table used to prove isolation.
