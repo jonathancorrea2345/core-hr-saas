@@ -33,7 +33,9 @@ Timestamps are UTC. Department behavior (FR-11) belongs to delivery 3.
 
 Until authentication exists (delivery 2), tests supply the tenant. No endpoint accepts a tenant from the request.
 
-**Out of scope:** authentication, company and department endpoints, audit, production deployment.
+**S6 Continuous integration.** A GitHub Actions workflow restores, builds and runs `dotnet test` on a Linux runner for every push and pull request. No deployment.
+
+**Out of scope:** continuous deployment, authentication, company and department endpoints, audit, production deployment.
 
 ## Tasks
 
@@ -44,6 +46,7 @@ Until authentication exists (delivery 2), tests supply the tenant. No endpoint a
 | T3 | Tenant context, query filters, Row-Level Security, isolation tests | S5 | inline | pending | |
 | T4 | API health, OpenAPI, web status page in both languages | S3 | inline | pending | |
 | T5 | Dockerfiles, Compose, environment settings, certificate, README | S2 | inline | pending | |
+| T6 | GitHub Actions CI workflow | S6 | inline | pending | |
 
 ## Log
 
@@ -58,5 +61,7 @@ L4 (2026-12-05): .NET 10 pinned with `global.json`; TDD confirmed ("perfecto tra
 L5 (2026-12-05, verbatim): "apruebo la entrega, pero vamos a subir lo que llevamos al repositorio". Delivery 2 also seeds two demo companies (design section 7).
 
 L6 (2026-12-05): user asked to be told when finished to review and compile; approved ("si") a repository `nuget.config` using only nuget.org, because a global private feed broke the build (NU1900).
+
+L7 (2026-12-05): asked about CI/CD ("pero a futuro si deseamos implementar integracion continua y despliegue continuo que deberiamos hacer?"); approved ("si") CI as T6 of this delivery. CD deferred until a hosting target exists.
 
 Assumptions accepted with the approval: the S4 columns; `departments` as the table used to prove isolation.
