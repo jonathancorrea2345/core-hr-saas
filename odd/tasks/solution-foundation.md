@@ -80,4 +80,6 @@ L17 (2026-12-05): user agreed ("si") to set the tenant when a connection opens i
 
 L18 (2026-12-05): independent verification of S4 and S5 on bc4898f: pass, no blockers; migration down and up checked. Advisories: (1) SQL run as `corehr_app` can change `app.tenant_id`, so SQL injection would defeat isolation; (2) a context given an already open or shared connection keeps its tenant (delivery 2); (3) `companies` has no Row-Level Security (delivery 2, before company endpoints); (4) the `departments` primary key lacks `tenant_id`, so a duplicate id reveals existence; (5) Npgsql `Multiplexing` is incompatible; (6) Row-Level Security is not forced for the owner role.
 
+L19 (2026-12-05): `/security-review` of T3: no high or medium findings. `/code-review`: a failure setting the tenant left the connection open; reproduced (2 tests RED), fixed by closing it, 43 tests pass. Its other two findings are advisories (3) and (4) of L18.
+
 Assumptions accepted with the approval: the S4 columns; `departments` as the table used to prove isolation.

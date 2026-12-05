@@ -7,10 +7,20 @@ namespace CoreHr.Infrastructure.Tenancy;
 /// <summary>Tells PostgreSQL which tenant the Row-Level Security policies apply to.</summary>
 internal sealed class TenantConnectionInterceptor(ITenantContext tenant) : DbConnectionInterceptor
 {
+    // The connection is already open here. If the tenant cannot be set, close it: EF does not
+    // run this again on an open connection, which could still carry another tenant.
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {
-        using var command = CreateCommand(connection);
-        command.ExecuteNonQuery();
+        try
+        {
+            using var command = CreateCommand(connection);
+            command.ExecuteNonQuery();
+        }
+        catch
+        {
+            connection.Close();
+            throw;
+        }
     }
 
     public override async Task ConnectionOpenedAsync(
@@ -18,8 +28,16 @@ internal sealed class TenantConnectionInterceptor(ITenantContext tenant) : DbCon
         ConnectionEndEventData eventData,
         CancellationToken cancellationToken = default)
     {
-        await using var command = CreateCommand(connection);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        try
+        {
+            await using var command = CreateCommand(connection);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+        catch
+        {
+            await connection.CloseAsync();
+            throw;
+        }
     }
 
     // Always set, also without a tenant, so a pooled connection never keeps the previous one.
