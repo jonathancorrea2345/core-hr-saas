@@ -9,10 +9,10 @@
 
 ## 2. T5: entorno con Docker Compose
 
-- [ ] 2.1 Dockerfiles y archivo de Compose
-- [ ] 2.2 Variables de entorno, `.env.example` y certificado de desarrollo
-- [ ] 2.3 Script de roles repetible
-- [ ] 2.4 Actualizar el `README.md`
+- [x] 2.1 Dockerfiles y archivo de Compose
+- [x] 2.2 Variables de entorno, `.env.example` y certificado de desarrollo
+- [x] 2.3 Script de roles repetible
+- [x] 2.4 Actualizar el `README.md`
 
 ## 3. T6: integración continua
 

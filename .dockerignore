@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+.git/
+.vs/
+.agents/
+.atl/
+.claude/
+.env
+.env.*
+node_modules/
+docs/
+openspec/
+tests/

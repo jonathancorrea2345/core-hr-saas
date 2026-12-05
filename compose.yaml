@@ -1,0 +1,82 @@
+# Local development only. Copy .env.example to .env before `docker compose up`.
+name: corehr
+
+x-https: &https
+  ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+  ASPNETCORE_URLS: https://+:8443
+  ASPNETCORE_Kestrel__Certificates__Default__Path: /certs/corehr.crt
+  ASPNETCORE_Kestrel__Certificates__Default__KeyPath: /certs/corehr.key
+
+services:
+  certs:
+    build: { context: ., dockerfile: deploy/Dockerfile, target: certs }
+    volumes:
+      - certs:/certs
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: corehr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set it in .env}
+      COREHR_MIGRATOR_PASSWORD: ${COREHR_MIGRATOR_PASSWORD:?Set it in .env}
+      COREHR_APP_PASSWORD: ${COREHR_APP_PASSWORD:?Set it in .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./deploy/db/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+      - ./deploy/db/set-passwords.sh:/docker-entrypoint-initdb.d/02-set-passwords.sh:ro
+    healthcheck:
+      # Over TCP, so it only succeeds after the initialization scripts have finished.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "corehr"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrations:
+    build: { context: ., dockerfile: deploy/Dockerfile, target: migrations }
+    environment:
+      COREHR_MIGRATIONS_CONNECTION: >-
+        Host=db;Database=corehr;Username=corehr_migrator;Password=${COREHR_MIGRATOR_PASSWORD}
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: { context: ., dockerfile: deploy/Dockerfile, target: api }
+    environment:
+      <<: *https
+      ConnectionStrings__CoreHr: >-
+        Host=db;Database=corehr;Username=corehr_app;Password=${COREHR_APP_PASSWORD}
+    ports:
+      - "127.0.0.1:7008:8443"
+    volumes:
+      - certs:/certs:ro
+    depends_on:
+      certs: { condition: service_completed_successfully }
+      migrations: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  web:
+    build: { context: ., dockerfile: deploy/Dockerfile, target: web }
+    environment:
+      <<: *https
+      Api__BaseUrl: https://api:8443
+      # Trust the development certificate for calls to the API.
+      SSL_CERT_FILE: /certs/corehr.crt
+    ports:
+      - "127.0.0.1:7255:8443"
+    volumes:
+      - certs:/certs:ro
+    depends_on:
+      certs: { condition: service_completed_successfully }
+      api: { condition: service_started }
+    restart: unless-stopped
+
+  mail:
+    image: axllent/mailpit:v1
+    ports:
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  certs:

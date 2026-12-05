@@ -55,8 +55,11 @@ Todo se ejecuta en Docker y se inicia con un único archivo de Docker Compose.
 | `db` | PostgreSQL con volumen persistente |
 | `migrations` | Tarea de una sola ejecución que aplica las migraciones con su rol |
 | `mail` | Mailpit: captura los correos de invitación y recuperación sin enviarlos (solo desarrollo) |
+| `certs` | Tarea de una sola ejecución que genera el certificado de desarrollo |
 
 La configuración y los secretos vienen de variables de entorno y nunca se versionan. La v1 apunta solo al entorno local; el despliegue a producción está fuera de alcance por ahora. Por eso el correo va al capturador local y HTTPS (NFR-02) usa un certificado de desarrollo.
+
+El certificado es autofirmado y lo comparten la API y la web: la web llama a la API por HTTPS y confía en él. Solo la web, la API y Mailpit publican puertos, y únicamente en `127.0.0.1`.
 
 ## 5. Herramientas
 
