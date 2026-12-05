@@ -2,6 +2,8 @@ using System.Net;
 using CoreHr.Api.IntegrationTests.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace CoreHr.Api.IntegrationTests;
 
@@ -29,6 +31,26 @@ public class HealthEndpointTests(DatabaseFixture database) : IClassFixture<Datab
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Unhealthy", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task A_failed_health_check_keeps_the_cause_for_the_logs()
+    {
+        await using var api = CreateApi(UnreachableDatabase);
+
+        var report = await api.Services.GetRequiredService<HealthCheckService>().CheckHealthAsync();
+
+        Assert.NotNull(report.Entries["database"].Exception);
+    }
+
+    [Fact]
+    public async Task The_api_does_not_start_without_a_connection_string()
+    {
+        await using var api = CreateApi(string.Empty);
+
+        var error = Assert.Throws<InvalidOperationException>(() => api.CreateClient());
+
+        Assert.Contains("ConnectionStrings:CoreHr", error.Message);
     }
 
     [Theory]

@@ -10,8 +10,13 @@ builder.Services.AddOpenApi();
 
 // Until authentication exists, no request acts for a company.
 builder.Services.AddScoped<ITenantContext, NoTenantContext>();
-builder.Services.AddDbContext<CoreHrDbContext>((services, options) =>
-    options.UseNpgsql(services.GetRequiredService<IConfiguration>().GetConnectionString("CoreHr")));
+var connectionString = builder.Configuration.GetConnectionString("CoreHr");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("ConnectionStrings:CoreHr is not configured.");
+}
+
+builder.Services.AddDbContext<CoreHrDbContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 

@@ -10,12 +10,16 @@ builder.Services.AddRazorComponents()
 builder.Services.AddMudServices();
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 
-builder.Services.AddHttpClient<ApiStatusClient>((services, client) =>
+// Read at startup so a missing setting fails immediately, not on the first request.
+var apiBaseUrl = builder.Configuration["Api:BaseUrl"];
+if (string.IsNullOrWhiteSpace(apiBaseUrl))
 {
-    var baseUrl = services.GetRequiredService<IConfiguration>()["Api:BaseUrl"]
-        ?? throw new InvalidOperationException("Api:BaseUrl is not configured.");
+    throw new InvalidOperationException("Api:BaseUrl is not configured.");
+}
 
-    client.BaseAddress = new Uri(baseUrl);
+builder.Services.AddHttpClient<ApiStatusClient>(client =>
+{
+    client.BaseAddress = new Uri(apiBaseUrl);
     client.Timeout = TimeSpan.FromSeconds(5);
 });
 

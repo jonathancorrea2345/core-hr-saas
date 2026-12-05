@@ -7,11 +7,11 @@
 <MudPaper Class="pa-6" Elevation="1">
     <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["StatusTitle"]</MudText>
 
-    @if (isAvailable is null)
+    @if (IsAvailable is null)
     {
         <MudProgressLinear Indeterminate="true" aria-label="@L["Checking"]" />
     }
-    else if (isAvailable.Value)
+    else if (IsAvailable.Value)
     {
         <MudAlert Severity="Severity.Success">@L["ApiAvailable"]</MudAlert>
     }
@@ -22,7 +22,9 @@
 </MudPaper>
 
 @code {
-    private bool? isAvailable;
+    // Persisted so the interactive render reuses the prerendered result instead of asking again.
+    [PersistentState]
+    public bool? IsAvailable { get; set; }
 
-    protected override async Task OnInitializedAsync() => isAvailable = await ApiStatus.IsAvailableAsync();
+    protected override async Task OnInitializedAsync() => IsAvailable ??= await ApiStatus.IsAvailableAsync();
 }

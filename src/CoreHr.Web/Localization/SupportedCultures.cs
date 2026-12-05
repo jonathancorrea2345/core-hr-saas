@@ -24,5 +24,6 @@ internal static class SupportedCultures
 
     // Rejects absolute and protocol-relative addresses, so the switch cannot redirect to another site.
     private static bool IsLocal(string uri) =>
-        uri.StartsWith('/') && !uri.StartsWith("//", StringComparison.Ordinal) && !uri.StartsWith("/\\", StringComparison.Ordinal);
+        uri.StartsWith('/') && !uri.StartsWith("//", StringComparison.Ordinal) && !uri.StartsWith("/\\", StringComparison.Ordinal) &&
+        !uri.Any(char.IsControl);
 }

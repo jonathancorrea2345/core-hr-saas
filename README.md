@@ -45,6 +45,7 @@ dotnet test
 Ejecutar el sistema completo con un solo comando será posible cuando se agregue el entorno con Docker Compose. Mientras tanto, la API necesita la cadena de conexión en la variable `ConnectionStrings__CoreHr`, y se inicia, igual que la web, en su propia terminal:
 
 ```bash
+dotnet dev-certs https --trust   # una sola vez por máquina
 dotnet run --project src/CoreHr.Api --launch-profile https
 dotnet run --project src/CoreHr.Web --launch-profile https
 ```

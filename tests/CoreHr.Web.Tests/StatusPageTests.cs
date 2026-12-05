@@ -50,6 +50,7 @@ public class StatusPageTests
     [Theory]
     [InlineData("/culture?culture=es&redirectUri=https://example.com")]
     [InlineData("/culture?culture=fr&redirectUri=/")]
+    [InlineData("/culture?culture=es&redirectUri=/%09/example.com")]
     public async Task The_language_switch_rejects_external_redirects_and_unknown_languages(string url)
     {
         await using var web = CreateWeb(() => new HttpResponseMessage(HttpStatusCode.OK));
@@ -59,6 +60,17 @@ public class StatusPageTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task The_web_does_not_start_without_the_api_address()
+    {
+        await using var web = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+
+        var error = Assert.Throws<InvalidOperationException>(() => web.CreateClient());
+
+        Assert.Contains("Api:BaseUrl", error.Message);
     }
 
     private static async Task<string> GetPageAsync(WebApplicationFactory<Program> web, string language)
