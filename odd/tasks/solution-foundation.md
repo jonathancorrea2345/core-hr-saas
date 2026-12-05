@@ -1,0 +1,60 @@
+# Feature: solution-foundation (delivery 1)
+
+Objective: solution skeleton, containers, database and tenant isolation. Sources: `docs/requirements.md`, `docs/design.md`.
+Branch: `feature/solution-foundation`. Delivery: `ask-on-risk`. Tests: `dotnet test` (xUnit, Testcontainers).
+Status: **approved (2026-12-05); implementation not started**.
+
+## Specs
+
+**S1 Solution structure.** All projects target .NET 10 (`net10.0`), with the SDK pinned in `global.json`. The projects and dependency directions of design section 2. An automated test fails if a forbidden reference is added. `.editorconfig`, nullable reference types and warnings as errors apply to every project; `.gitignore` excludes build output and secrets. A short project `CLAUDE.md` records layers and dependencies, TDD, tenant isolation, and build and test commands. Project skills are deferred until after deliveries 1 and 2.
+
+**S2 Containers.** `docker compose up` on a clean machine with Docker starts `db`, `migrations`, `api`, `web` and `mail`. `api` starts only after `migrations` succeeds. Data survives a restart. Settings come from environment variables; `.env.example` is committed, `.env` is not. HTTPS uses a local development certificate. Mailpit's inbox is at `http://localhost:8025`.
+
+**S3 Health.** The API exposes `GET /health`: success when the database is reachable, failure otherwise. The web home page shows the API status in Spanish or English. OpenAPI is available in development.
+
+**S4 Data model.** Only what is needed to prove isolation:
+
+| Table | Columns | Rules |
+|---|---|---|
+| `companies` | `id`, `identifier`, `name`, `time_zone`, `default_language`, `status`, `created_at` | `identifier` unique |
+| `departments` | `id`, `tenant_id`, `name`, `parent_id`, `created_at` | `tenant_id` references `companies`; parent belongs to the same tenant |
+
+Timestamps are UTC. Department behavior (FR-11) belongs to delivery 3.
+
+**S5 Tenant isolation (NFR-01).** Acceptance cases, run against real PostgreSQL, with companies A and B:
+
+1. Acting as A, queries return only A's departments.
+2. Acting as A, reading, updating or deleting a B department by id affects nothing.
+3. Acting as A, inserting a row with B's `tenant_id` is rejected.
+4. With EF query filters disabled, or using raw SQL, cases 1 to 3 still hold (Row-Level Security).
+5. With no tenant set, no department is visible and inserts are rejected.
+6. A reused pooled connection does not keep the previous tenant.
+7. The application database role is not a superuser, does not own the tables and cannot bypass Row-Level Security.
+
+Until authentication exists (delivery 2), tests supply the tenant. No endpoint accepts a tenant from the request.
+
+**Out of scope:** authentication, company and department endpoints, audit, production deployment.
+
+## Tasks
+
+| ID | Task | Specs | Route | Status | Evidence |
+|---|---|---|---|---|---|
+| T1 | Solution, projects, quality settings, dependency test, `CLAUDE.md` | S1 | inline | pending | |
+| T2 | Entities, EF Core mapping, migrations, database roles | S4, S5.7 | inline | pending | |
+| T3 | Tenant context, query filters, Row-Level Security, isolation tests | S5 | inline | pending | |
+| T4 | API health, OpenAPI, web status page in both languages | S3 | inline | pending | |
+| T5 | Dockerfiles, Compose, environment settings, certificate, README | S2 | inline | pending | |
+
+## Log
+
+L1 (2026-12-05, original request, verbatim): "uiero crear un proyecto enfocado a recursos humanos donde se permitan crear empleados administrarlos organigrama etc deseo hacerlo con tecnologia .net core osea proyecto web poyecto api base de datos postgresql con clean code, quiero hacerlo con sdd entonces primero quiero que me ayudes a crear los requerimientos"
+
+L2 (2026-12-05, verbatim): "la idea es tener todo en docker"; "primero nos vamos a limitar que todo funcione en ambiente local"; "vamos hacer todo con clean code"
+
+L3 (2026-12-05): requirements and design approved. User asked for the delivery 1 specification and tasks.
+
+L4 (2026-12-05): .NET 10 pinned with `global.json`; TDD confirmed ("perfecto trabajar con tdd, vas a crear un agente y skills?"); user agreed ("si") to a project `CLAUDE.md` now and skills later.
+
+L5 (2026-12-05, verbatim): "apruebo la entrega, pero vamos a subir lo que llevamos al repositorio". Delivery 2 also seeds two demo companies (design section 7).
+
+Assumptions accepted with the approval: the S4 columns; `departments` as the table used to prove isolation.
