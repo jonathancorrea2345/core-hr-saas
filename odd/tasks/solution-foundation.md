@@ -64,4 +64,6 @@ L6 (2026-12-05): user asked to be told when finished to review and compile; appr
 
 L7 (2026-12-05): asked about CI/CD ("pero a futuro si deseamos implementar integracion continua y despliegue continuo que deberiamos hacer?"); approved ("si") CI as T6 of this delivery. CD deferred until a hosting target exists.
 
+L9 (2026-12-05): native review of T2 (commit 3433e31) approved. Follow-ups, non-blocking: R3-001 `init-roles.sql` fails if run for a second database in the same cluster (address in T5); R3-002 the company time zone is not validated as an existing zone (address in delivery 2).
+
 Assumptions accepted with the approval: the S4 columns; `departments` as the table used to prove isolation.
