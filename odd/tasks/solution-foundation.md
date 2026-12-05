@@ -68,4 +68,6 @@ L9 (2026-12-05): native review of T2 (commit 3433e31) approved. Follow-ups, non-
 
 L10 (2026-12-05): `/code-review` of the branch before merging; user chose to fix first ("corrige"). Fixed: no DELETE on `companies` for `corehr_app` (initial migration edited, never applied to a persistent database); company identifiers stored in lower case; `.gitignore` covers `.env.*`, key and PEM files; dependency test checks shared build files. Pending: RLS and query filter (T3), rerunnable role script (T5), time zone validation (delivery 2), `/security-review`. Branch not merged.
 
+L11 (2026-12-05): `/security-review` found no high or medium issues; at the user's request ("si integremos a main") T1 and T2 were merged into `main` (dcbf0b4) before T3. L12: user asked for a README ("podemos tambien actualizar el readme").
+
 Assumptions accepted with the approval: the S4 columns; `departments` as the table used to prove isolation.
