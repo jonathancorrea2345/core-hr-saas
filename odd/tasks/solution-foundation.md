@@ -2,7 +2,7 @@
 
 Objective: solution skeleton, containers, database and tenant isolation. Sources: `docs/requirements.md`, `docs/design.md`.
 Branch: `feature/solution-foundation`. Delivery: `ask-on-risk`. Tests: `dotnet test` (xUnit, Testcontainers).
-Status: **T1 done; waiting for the user's code review before T2**.
+Status: **T1 and T2 done; next T3**. L8 (2026-12-05, verbatim): "trabajemos hoy hasta t2". Pending: web component library (MudBlazor proposed), responsive requirement.
 
 ## Specs
 
@@ -42,7 +42,7 @@ Until authentication exists (delivery 2), tests supply the tenant. No endpoint a
 | ID | Task | Specs | Route | Status | Evidence |
 |---|---|---|---|---|---|
 | T1 | Solution, projects, quality settings, dependency test, `CLAUDE.md` | S1 | inline | done | Dependency test RED (4 failed), GREEN (9 passed); build 0 warnings, 0 errors; commit "chore: scaffold solution" |
-| T2 | Entities, EF Core mapping, migrations, database roles | S4, S5.7 | inline | pending | |
+| T2 | Entities, EF Core mapping, migrations, database roles | S4, S5.7 | inline | done | RED (types missing), GREEN: 8 domain, 11 integration on PostgreSQL 18; commit "feat: add database schema and roles". Independent verification pending. Row-Level Security arrives in T3. |
 | T3 | Tenant context, query filters, Row-Level Security, isolation tests | S5 | inline | pending | |
 | T4 | API health, OpenAPI, web status page in both languages | S3 | inline | pending | |
 | T5 | Dockerfiles, Compose, environment settings, certificate, README | S2 | inline | pending | |

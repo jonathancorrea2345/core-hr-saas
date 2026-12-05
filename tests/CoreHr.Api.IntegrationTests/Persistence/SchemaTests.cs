@@ -1,0 +1,138 @@
+using CoreHr.Domain.Companies;
+using CoreHr.Domain.Organization;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace CoreHr.Api.IntegrationTests.Persistence;
+
+public class SchemaTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 5, 15, 0, 0, TimeSpan.Zero);
+
+    [Theory]
+    [InlineData("companies", "created_at,default_language,id,identifier,name,status,time_zone")]
+    [InlineData("departments", "created_at,id,name,parent_id,tenant_id")]
+    public async Task Tables_have_the_specified_columns(string table, string columns)
+    {
+        var actual = await ScalarAsync<string>(
+            database.AdminConnectionString,
+            $"SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_name = '{table}'");
+
+        Assert.Equal(columns, actual);
+    }
+
+    [Fact]
+    public async Task The_application_role_stores_and_reads_companies_and_departments()
+    {
+        var company = NewCompany("round-trip");
+        var parent = Department.Create(company.Id, "Finance", Now);
+        var child = Department.Create(company.Id, "Treasury", Now, parent);
+
+        await using (var context = database.CreateAppContext())
+        {
+            context.AddRange(company, parent, child);
+            await context.SaveChangesAsync();
+        }
+
+        await using var reader = database.CreateAppContext();
+        var storedCompany = await reader.Companies.SingleAsync(c => c.Id == company.Id);
+        var storedChild = await reader.Departments.SingleAsync(d => d.Id == child.Id);
+
+        Assert.Equal(CompanyStatus.Active, storedCompany.Status);
+        Assert.Equal(Now, storedCompany.CreatedAt);
+        Assert.Equal(parent.Id, storedChild.ParentId);
+    }
+
+    [Fact]
+    public async Task A_company_identifier_is_unique()
+    {
+        await using var context = database.CreateAppContext();
+        context.AddRange(NewCompany("duplicated"), NewCompany("duplicated"));
+
+        await AssertViolationAsync(context, PostgresErrorCodes.UniqueViolation);
+    }
+
+    [Fact]
+    public async Task A_department_requires_an_existing_company()
+    {
+        await using var context = database.CreateAppContext();
+        context.Add(Department.Create(Guid.NewGuid(), "Orphan", Now));
+
+        await AssertViolationAsync(context, PostgresErrorCodes.ForeignKeyViolation);
+    }
+
+    [Fact]
+    public async Task The_database_rejects_a_parent_from_another_tenant()
+    {
+        var first = NewCompany("tenant-first");
+        var second = NewCompany("tenant-second");
+        var foreignParent = Department.Create(first.Id, "Finance", Now);
+        var department = Department.Create(second.Id, "Treasury", Now);
+
+        await using var context = database.CreateAppContext();
+        context.AddRange(first, second, foreignParent, department);
+        await context.SaveChangesAsync();
+
+        var exception = await Assert.ThrowsAsync<PostgresException>(() =>
+            context.Database.ExecuteSqlAsync(
+                $"UPDATE departments SET parent_id = {foreignParent.Id} WHERE id = {department.Id}"));
+
+        Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, exception.SqlState);
+    }
+
+    [Fact]
+    public async Task The_application_role_is_restricted()
+    {
+        var privileged = await ScalarAsync<bool>(
+            database.AdminConnectionString,
+            "SELECT rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole FROM pg_roles WHERE rolname = 'corehr_app'");
+        var ownedTables = await ScalarAsync<long>(
+            database.AdminConnectionString,
+            "SELECT count(*) FROM pg_tables WHERE tableowner = 'corehr_app'");
+        var memberships = await ScalarAsync<long>(
+            database.AdminConnectionString,
+            "SELECT count(*) FROM pg_auth_members WHERE member = 'corehr_app'::regrole");
+
+        Assert.False(privileged);
+        Assert.Equal(0, ownedTables);
+        Assert.Equal(0, memberships);
+    }
+
+    [Theory]
+    [InlineData("CREATE TABLE forbidden (id int)")]
+    [InlineData("ALTER TABLE departments DISABLE ROW LEVEL SECURITY")]
+    [InlineData("SELECT * FROM \"__EFMigrationsHistory\"")]
+    public async Task The_application_role_cannot_change_the_schema_or_read_migrations(string sql)
+    {
+        var exception = await Assert.ThrowsAsync<PostgresException>(
+            () => ScalarAsync<object>(database.AppConnectionString, sql));
+
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, exception.SqlState);
+    }
+
+    [Fact]
+    public async Task Migrations_are_up_to_date_with_the_model()
+    {
+        await using var context = database.CreateAppContext();
+
+        Assert.False(context.Database.HasPendingModelChanges());
+    }
+
+    private static Company NewCompany(string identifier) =>
+        Company.Create(identifier, "Test company", "UTC", "en", Now);
+
+    private static async Task AssertViolationAsync(DbContext context, string sqlState)
+    {
+        var exception = await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
+
+        Assert.Equal(sqlState, Assert.IsType<PostgresException>(exception.InnerException).SqlState);
+    }
+
+    private static async Task<T> ScalarAsync<T>(string connectionString, string sql)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        return (T)(await command.ExecuteScalarAsync())!;
+    }
+}

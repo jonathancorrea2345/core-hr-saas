@@ -1,0 +1,40 @@
+namespace CoreHr.Domain.Organization;
+
+public sealed class Department
+{
+    private Department(Guid id, Guid tenantId, string name, Guid? parentId, DateTimeOffset createdAt)
+    {
+        Id = id;
+        TenantId = tenantId;
+        Name = name;
+        ParentId = parentId;
+        CreatedAt = createdAt;
+    }
+
+    public Guid Id { get; private set; }
+
+    public Guid TenantId { get; private set; }
+
+    public string Name { get; private set; }
+
+    public Guid? ParentId { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public static Department Create(Guid tenantId, string name, DateTimeOffset now, Department? parent = null)
+    {
+        if (tenantId == Guid.Empty)
+        {
+            throw new ArgumentException("A tenant is required.", nameof(tenantId));
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        if (parent is not null && parent.TenantId != tenantId)
+        {
+            throw new ArgumentException("The parent belongs to another tenant.", nameof(parent));
+        }
+
+        return new Department(Guid.CreateVersion7(), tenantId, name.Trim(), parent?.Id, now.ToUniversalTime());
+    }
+}

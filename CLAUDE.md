@@ -22,5 +22,14 @@ Multi-tenant HR system. Read `docs/requirements.md` and `docs/design.md`; the wo
 
 ```bash
 dotnet build
-dotnet test
+dotnet test          # integration tests need Docker running
+dotnet tool restore
+dotnet tool run dotnet-ef migrations add <Name> --project src/CoreHr.Infrastructure --output-dir Persistence/Migrations
 ```
+
+Open the solution with Visual Studio 2026; Visual Studio 2022 does not support .NET 10.
+
+## Database
+
+- `deploy/db/init-roles.sql` creates `corehr_migrator` (owns the schema) and `corehr_app` (used by the API).
+- Each migration that adds a table grants `corehr_app` only the data access it needs.
