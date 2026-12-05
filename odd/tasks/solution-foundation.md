@@ -2,7 +2,7 @@
 
 Objective: solution skeleton, containers, database and tenant isolation. Sources: `docs/requirements.md`, `docs/design.md`.
 Branches: one per task (T3: `feature/tenant-isolation`), each merged into `main` when done and reviewed. Delivery: `ask-on-risk`. Tests: `dotnet test` (xUnit, Testcontainers).
-Status: **T1 and T2 done; next T3**. L8 (2026-12-05, verbatim): "trabajemos hoy hasta t2". L13 (2026-12-05, verbatim): "antes de eso confirmo MudBlazor y el repositorio sigue publico".
+Status: **T1, T2 and T3 done; next: review and merge T3, then T4**. L8 (2026-12-05, verbatim): "trabajemos hoy hasta t2". L13 (2026-12-05, verbatim): "antes de eso confirmo MudBlazor y el repositorio sigue publico".
 
 ## Specs
 
@@ -42,8 +42,8 @@ Until authentication exists (delivery 2), tests supply the tenant. No endpoint a
 | ID | Task | Specs | Route | Status | Evidence |
 |---|---|---|---|---|---|
 | T1 | Solution, projects, quality settings, dependency test, `CLAUDE.md` | S1 | inline | done | Dependency test RED (4 failed), GREEN (9 passed); build 0 warnings, 0 errors; commit "chore: scaffold solution" |
-| T2 | Entities, EF Core mapping, migrations, database roles | S4, S5.7 | inline | done | RED (types missing), GREEN: 8 domain, 11 integration on PostgreSQL 18; commit "feat: add database schema and roles". Independent verification deferred to the end of T3 (L14). Row-Level Security arrives in T3. |
-| T3 | Tenant context, query filters, Row-Level Security, isolation tests | S5 | inline | verifying | RED: 10 isolation tests failed; GREEN: 41 tests pass, build 0 warnings |
+| T2 | Entities, EF Core mapping, migrations, database roles | S4, S5.7 | inline | done | RED (types missing), GREEN: 8 domain, 11 integration on PostgreSQL 18; commit "feat: add database schema and roles". Independent verification passed with T3 (L18). Row-Level Security arrives in T3. |
+| T3 | Tenant context, query filters, Row-Level Security, isolation tests | S5 | inline | done | RED: 10 isolation tests failed; GREEN: 41 tests pass, build 0 warnings; commit bc4898f; independent verification of S4 and S5 passed (L18) |
 | T4 | API health, OpenAPI, web status page in both languages | S3 | inline | pending | |
 | T5 | Dockerfiles, Compose, environment settings, certificate, README | S2 | inline | pending | |
 | T6 | GitHub Actions CI workflow | S6 | inline | pending | |
@@ -77,5 +77,7 @@ L15 (2026-12-05): T3 uses a new branch, `feature/tenant-isolation`.
 L16 (2026-12-05, verbatim): "una rama por cada T (sí, por tarea)". Replaces the one-branch-per-delivery rule: each task is reviewed and merged into `main` on its own.
 
 L17 (2026-12-05): user agreed ("si") to set the tenant when a connection opens instead of per transaction; design section 3 updated.
+
+L18 (2026-12-05): independent verification of S4 and S5 on bc4898f: pass, no blockers; migration down and up checked. Advisories: (1) SQL run as `corehr_app` can change `app.tenant_id`, so SQL injection would defeat isolation; (2) a context given an already open or shared connection keeps its tenant (delivery 2); (3) `companies` has no Row-Level Security (delivery 2, before company endpoints); (4) the `departments` primary key lacks `tenant_id`, so a duplicate id reveals existence; (5) Npgsql `Multiplexing` is incompatible; (6) Row-Level Security is not forced for the owner role.
 
 Assumptions accepted with the approval: the S4 columns; `departments` as the table used to prove isolation.
