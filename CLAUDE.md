@@ -18,6 +18,12 @@ Multi-tenant HR system. Read `docs/requirements.md` and `docs/design.md`; the wo
 - Add abstractions only when there is a real need.
 - Code and documentation are written in English.
 
+## Reviews
+
+- Do not use gentle-ai reviews or gentle-ai review commands in this repository.
+- Run the `/code-review` skill before integrating each delivery into `main`.
+- Run the `/security-review` skill as well when a change touches tenant isolation, authentication, authorization or database permissions.
+
 ## Commands
 
 ```bash
