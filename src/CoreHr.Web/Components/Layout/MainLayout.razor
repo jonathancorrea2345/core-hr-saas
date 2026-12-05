@@ -1,13 +1,42 @@
 @inherits LayoutComponentBase
+@inject NavigationManager Navigation
 
-<main>
-    <article class="content px-4">
-        @Body
-    </article>
-</main>
+<MudThemeProvider />
+<MudPopoverProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="1">
+        <MudText Typo="Typo.h6">Core HR</MudText>
+        <MudSpacer />
+        <nav aria-label="@L["Language"]">
+            @foreach (var (culture, name) in Languages)
+            {
+                @* A full request is needed so the server can store the language cookie. *@
+                <MudButton Color="Color.Inherit"
+                           Href="@SwitchUrl(culture)"
+                           data-enhance-nav="false">@name</MudButton>
+            }
+        </nav>
+    </MudAppBar>
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
 
 <div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
+    @L["UnhandledError"]
+    <a href="." class="reload">@L["Reload"]</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private static readonly (string Culture, string Name)[] Languages = [("es", "Español"), ("en", "English")];
+
+    private string SwitchUrl(string culture)
+    {
+        var current = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+        return $"/culture?culture={culture}&redirectUri={Uri.EscapeDataString(current)}";
+    }
+}

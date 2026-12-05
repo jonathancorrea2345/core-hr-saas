@@ -1,5 +1,28 @@
 @page "/"
+@using CoreHr.Web.Status
+@inject ApiStatusClient ApiStatus
 
 <PageTitle>Core HR</PageTitle>
 
-<h1>Core HR</h1>
+<MudPaper Class="pa-6" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["StatusTitle"]</MudText>
+
+    @if (isAvailable is null)
+    {
+        <MudProgressLinear Indeterminate="true" aria-label="@L["Checking"]" />
+    }
+    else if (isAvailable.Value)
+    {
+        <MudAlert Severity="Severity.Success">@L["ApiAvailable"]</MudAlert>
+    }
+    else
+    {
+        <MudAlert Severity="Severity.Error">@L["ApiUnavailable"]</MudAlert>
+    }
+</MudPaper>
+
+@code {
+    private bool? isAvailable;
+
+    protected override async Task OnInitializedAsync() => isAvailable = await ApiStatus.IsAvailableAsync();
+}

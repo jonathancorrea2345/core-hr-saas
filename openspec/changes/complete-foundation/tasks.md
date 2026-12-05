@@ -2,10 +2,10 @@
 
 ## 1. T4: estado de la API y página web
 
-- [ ] 1.1 `GET /health` con pruebas contra PostgreSQL real
-- [ ] 1.2 OpenAPI en desarrollo
-- [ ] 1.3 MudBlazor en lugar de Bootstrap
-- [ ] 1.4 Página de estado adaptable, en español e inglés
+- [x] 1.1 `GET /health` con pruebas contra PostgreSQL real
+- [x] 1.2 OpenAPI en desarrollo
+- [x] 1.3 MudBlazor en lugar de Bootstrap
+- [x] 1.4 Página de estado adaptable, en español e inglés
 
 ## 2. T5: entorno con Docker Compose
 

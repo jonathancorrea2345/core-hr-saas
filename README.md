@@ -13,7 +13,7 @@ Entrega 1, base del proyecto:
 | Estructura de la solución y pruebas de dependencias entre capas | Completada |
 | Esquema de base de datos, migración y roles | Completada |
 | Aislamiento entre empresas (filtros de consulta y Row-Level Security) | Completada |
-| Estado de la API y página web de estado | Pendiente |
+| Estado de la API y página web de estado | Completada |
 | Entorno con Docker Compose | Pendiente |
 | Integración continua | Pendiente |
 
@@ -42,7 +42,12 @@ dotnet build
 dotnet test
 ```
 
-Ejecutar el sistema completo en local será posible cuando se agregue el entorno con Docker Compose.
+Ejecutar el sistema completo con un solo comando será posible cuando se agregue el entorno con Docker Compose. Mientras tanto, la API necesita la cadena de conexión en la variable `ConnectionStrings__CoreHr`, y se inicia, igual que la web, en su propia terminal:
+
+```bash
+dotnet run --project src/CoreHr.Api --launch-profile https
+dotnet run --project src/CoreHr.Web --launch-profile https
+```
 
 ## Estructura
 

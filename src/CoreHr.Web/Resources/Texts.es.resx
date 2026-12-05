@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="StatusTitle" xml:space="preserve"><value>Estado del sistema</value></data>
+  <data name="Checking" xml:space="preserve"><value>Consultando la API…</value></data>
+  <data name="ApiAvailable" xml:space="preserve"><value>La API funciona correctamente</value></data>
+  <data name="ApiUnavailable" xml:space="preserve"><value>La API no está disponible</value></data>
+  <data name="Language" xml:space="preserve"><value>Idioma</value></data>
+  <data name="ErrorTitle" xml:space="preserve"><value>Error</value></data>
+  <data name="ErrorMessage" xml:space="preserve"><value>Ocurrió un error al procesar la solicitud.</value></data>
+  <data name="RequestId" xml:space="preserve"><value>Identificador de la solicitud</value></data>
+  <data name="NotFoundTitle" xml:space="preserve"><value>Página no encontrada</value></data>
+  <data name="NotFoundMessage" xml:space="preserve"><value>La página que busca no existe.</value></data>
+  <data name="UnhandledError" xml:space="preserve"><value>Ocurrió un error inesperado.</value></data>
+  <data name="Reload" xml:space="preserve"><value>Recargar</value></data>
+  <data name="Rejoining" xml:space="preserve"><value>Reconectando con el servidor…</value></data>
+  <data name="RejoinRetrying" xml:space="preserve"><value>No se pudo reconectar. Reintentando en</value></data>
+  <data name="Seconds" xml:space="preserve"><value>segundos.</value></data>
+  <data name="RejoinFailed" xml:space="preserve"><value>No se pudo reconectar. Reintente o recargue la página.</value></data>
+  <data name="Retry" xml:space="preserve"><value>Reintentar</value></data>
+  <data name="SessionPaused" xml:space="preserve"><value>El servidor pausó la sesión.</value></data>
+  <data name="SessionResumeFailed" xml:space="preserve"><value>No se pudo reanudar la sesión. Reintente o recargue la página.</value></data>
+  <data name="Resume" xml:space="preserve"><value>Reanudar</value></data>
+</root>

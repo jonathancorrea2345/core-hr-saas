@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="StatusTitle" xml:space="preserve"><value>System status</value></data>
+  <data name="Checking" xml:space="preserve"><value>Checking the API…</value></data>
+  <data name="ApiAvailable" xml:space="preserve"><value>The API is working</value></data>
+  <data name="ApiUnavailable" xml:space="preserve"><value>The API is unavailable</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="ErrorTitle" xml:space="preserve"><value>Error</value></data>
+  <data name="ErrorMessage" xml:space="preserve"><value>An error occurred while processing your request.</value></data>
+  <data name="RequestId" xml:space="preserve"><value>Request ID</value></data>
+  <data name="NotFoundTitle" xml:space="preserve"><value>Page not found</value></data>
+  <data name="NotFoundMessage" xml:space="preserve"><value>The page you are looking for does not exist.</value></data>
+  <data name="UnhandledError" xml:space="preserve"><value>An unexpected error occurred.</value></data>
+  <data name="Reload" xml:space="preserve"><value>Reload</value></data>
+  <data name="Rejoining" xml:space="preserve"><value>Rejoining the server…</value></data>
+  <data name="RejoinRetrying" xml:space="preserve"><value>Rejoin failed. Trying again in</value></data>
+  <data name="Seconds" xml:space="preserve"><value>seconds.</value></data>
+  <data name="RejoinFailed" xml:space="preserve"><value>Failed to rejoin. Please retry or reload the page.</value></data>
+  <data name="Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="SessionPaused" xml:space="preserve"><value>The session has been paused by the server.</value></data>
+  <data name="SessionResumeFailed" xml:space="preserve"><value>Failed to resume the session. Please retry or reload the page.</value></data>
+  <data name="Resume" xml:space="preserve"><value>Resume</value></data>
+</root>
