@@ -42,7 +42,7 @@ Until authentication exists (delivery 2), tests supply the tenant. No endpoint a
 | ID | Task | Specs | Route | Status | Evidence |
 |---|---|---|---|---|---|
 | T1 | Solution, projects, quality settings, dependency test, `CLAUDE.md` | S1 | inline | done | Dependency test RED (4 failed), GREEN (9 passed); build 0 warnings, 0 errors; commit "chore: scaffold solution" |
-| T2 | Entities, EF Core mapping, migrations, database roles | S4, S5.7 | inline | done | RED (types missing), GREEN: 8 domain, 11 integration on PostgreSQL 18; commit "feat: add database schema and roles". Independent verification pending. Row-Level Security arrives in T3. |
+| T2 | Entities, EF Core mapping, migrations, database roles | S4, S5.7 | inline | done | RED (types missing), GREEN: 8 domain, 11 integration on PostgreSQL 18; commit "feat: add database schema and roles". Independent verification deferred to the end of T3 (L14). Row-Level Security arrives in T3. |
 | T3 | Tenant context, query filters, Row-Level Security, isolation tests | S5 | inline | pending | |
 | T4 | API health, OpenAPI, web status page in both languages | S3 | inline | pending | |
 | T5 | Dockerfiles, Compose, environment settings, certificate, README | S2 | inline | pending | |
@@ -69,5 +69,7 @@ L9 (2026-12-05): native review of T2 (commit 3433e31) approved. Follow-ups, non-
 L10 (2026-12-05): `/code-review` of the branch before merging; user chose to fix first ("corrige"). Fixed: no DELETE on `companies` for `corehr_app` (initial migration edited, never applied to a persistent database); company identifiers stored in lower case; `.gitignore` covers `.env.*`, key and PEM files; dependency test checks shared build files. Pending: RLS and query filter (T3), rerunnable role script (T5), time zone validation (delivery 2), `/security-review`. Branch not merged.
 
 L11 (2026-12-05): `/security-review` found no high or medium issues; at the user's request ("si integremos a main") T1 and T2 were merged into `main` (dcbf0b4) before T3. L12: user asked for a README ("podemos tambien actualizar el readme").
+
+L14 (2026-12-05): user agreed ("si") to run no separate verification of T2 now; one independent verification covering all of S4 and S5 runs when T3 is finished.
 
 Assumptions accepted with the approval: the S4 columns; `departments` as the table used to prove isolation.
