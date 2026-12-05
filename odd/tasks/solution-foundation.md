@@ -2,7 +2,7 @@
 
 Objective: solution skeleton, containers, database and tenant isolation. Sources: `docs/requirements.md`, `docs/design.md`.
 Branch: `feature/solution-foundation`. Delivery: `ask-on-risk`. Tests: `dotnet test` (xUnit, Testcontainers).
-Status: **approved (2026-12-05); implementation not started**.
+Status: **T1 done; waiting for the user's code review before T2**.
 
 ## Specs
 
@@ -39,7 +39,7 @@ Until authentication exists (delivery 2), tests supply the tenant. No endpoint a
 
 | ID | Task | Specs | Route | Status | Evidence |
 |---|---|---|---|---|---|
-| T1 | Solution, projects, quality settings, dependency test, `CLAUDE.md` | S1 | inline | pending | |
+| T1 | Solution, projects, quality settings, dependency test, `CLAUDE.md` | S1 | inline | done | Dependency test RED (4 failed), GREEN (9 passed); build 0 warnings, 0 errors; commit "chore: scaffold solution" |
 | T2 | Entities, EF Core mapping, migrations, database roles | S4, S5.7 | inline | pending | |
 | T3 | Tenant context, query filters, Row-Level Security, isolation tests | S5 | inline | pending | |
 | T4 | API health, OpenAPI, web status page in both languages | S3 | inline | pending | |
@@ -56,5 +56,7 @@ L3 (2026-12-05): requirements and design approved. User asked for the delivery 1
 L4 (2026-12-05): .NET 10 pinned with `global.json`; TDD confirmed ("perfecto trabajar con tdd, vas a crear un agente y skills?"); user agreed ("si") to a project `CLAUDE.md` now and skills later.
 
 L5 (2026-12-05, verbatim): "apruebo la entrega, pero vamos a subir lo que llevamos al repositorio". Delivery 2 also seeds two demo companies (design section 7).
+
+L6 (2026-12-05): user asked to be told when finished to review and compile; approved ("si") a repository `nuget.config` using only nuget.org, because a global private feed broke the build (NU1900).
 
 Assumptions accepted with the approval: the S4 columns; `departments` as the table used to prove isolation.

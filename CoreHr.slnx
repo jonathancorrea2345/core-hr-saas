@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CoreHr.Api/CoreHr.Api.csproj" />
+    <Project Path="src/CoreHr.Application/CoreHr.Application.csproj" />
+    <Project Path="src/CoreHr.Contracts/CoreHr.Contracts.csproj" />
+    <Project Path="src/CoreHr.Domain/CoreHr.Domain.csproj" />
+    <Project Path="src/CoreHr.Infrastructure/CoreHr.Infrastructure.csproj" />
+    <Project Path="src/CoreHr.Web/CoreHr.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CoreHr.Api.IntegrationTests/CoreHr.Api.IntegrationTests.csproj" />
+    <Project Path="tests/CoreHr.Application.Tests/CoreHr.Application.Tests.csproj" />
+    <Project Path="tests/CoreHr.Domain.Tests/CoreHr.Domain.Tests.csproj" />
+  </Folder>
+</Solution>
