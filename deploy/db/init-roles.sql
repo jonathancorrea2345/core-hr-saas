@@ -16,5 +16,9 @@ BEGIN
 END
 $$;
 
+-- Applied on every run, so a role that already existed cannot keep extra privileges.
+ALTER ROLE corehr_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+ALTER ROLE corehr_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+
 GRANT USAGE, CREATE ON SCHEMA public TO corehr_migrator;
 GRANT USAGE ON SCHEMA public TO corehr_app;

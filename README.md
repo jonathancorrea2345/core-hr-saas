@@ -61,8 +61,28 @@ docker compose up -d --build
 - `docker compose down` detiene el sistema y conserva los datos; `docker compose down -v` los borra.
 - Las contraseñas de la base se fijan al crear el volumen. Si las cambia en `.env` después, debe borrar los datos con `docker compose down -v`.
 - La base de datos no se publica fuera de Docker.
+- Use contraseñas solo con letras y números: otros caracteres (`;`, comillas, `$`, `#`) rompen la configuración.
+- El certificado dura un año. Para que la API y la web tomen uno renovado, ejecute `docker compose up -d --force-recreate`.
 
-Para ejecutar la API y la web sin contenedores, necesita una base propia, la variable `ConnectionStrings__CoreHr` y confiar en el certificado de .NET con `dotnet dev-certs https --trust`.
+### Sin contenedores
+
+Necesita una base PostgreSQL propia, preparada así:
+
+1. Ejecute `deploy/db/init-roles.sql` como superusuario y asigne contraseña a `corehr_migrator` y `corehr_app`.
+2. Aplique las migraciones, con la cadena de conexión de `corehr_migrator` en `COREHR_MIGRATIONS_CONNECTION`:
+
+   ```bash
+   dotnet tool restore
+   dotnet tool run dotnet-ef database update --project src/CoreHr.Infrastructure
+   ```
+
+3. Defina `ConnectionStrings__CoreHr` con la cadena de conexión de `corehr_app` e inicie cada aplicación en su propia terminal:
+
+   ```bash
+   dotnet dev-certs https --trust   # una sola vez por máquina
+   dotnet run --project src/CoreHr.Api --launch-profile https
+   dotnet run --project src/CoreHr.Web --launch-profile https
+   ```
 
 ## Estructura
 
