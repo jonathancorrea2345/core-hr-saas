@@ -21,6 +21,14 @@ public class CompanyTests
         Assert.Equal(Now, company.CreatedAt);
     }
 
+    [Fact]
+    public void The_identifier_is_stored_in_lower_case_so_uniqueness_ignores_case()
+    {
+        var company = Company.Create("ACME", "Acme Inc", "UTC", "es", Now);
+
+        Assert.Equal("acme", company.Identifier);
+    }
+
     [Theory]
     [InlineData("", "Acme", "UTC", "es")]
     [InlineData("acme", " ", "UTC", "es")]

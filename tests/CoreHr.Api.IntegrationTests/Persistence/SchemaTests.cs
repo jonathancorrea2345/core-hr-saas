@@ -102,6 +102,7 @@ public class SchemaTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
     [InlineData("CREATE TABLE forbidden (id int)")]
     [InlineData("ALTER TABLE departments DISABLE ROW LEVEL SECURITY")]
     [InlineData("SELECT * FROM \"__EFMigrationsHistory\"")]
+    [InlineData("DELETE FROM companies")]
     public async Task The_application_role_cannot_change_the_schema_or_read_migrations(string sql)
     {
         var exception = await Assert.ThrowsAsync<PostgresException>(

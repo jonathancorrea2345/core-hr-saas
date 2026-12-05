@@ -245,6 +245,11 @@ ClientBin/
 *.dbproj.schemaview
 *.jfm
 *.pfx
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
 *.publishsettings
 orleans.codegen.cs
 
@@ -485,3 +490,8 @@ $RECYCLE.BIN/
 .atl/
 .env
 *.pfx
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12

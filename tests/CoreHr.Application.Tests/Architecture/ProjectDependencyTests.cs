@@ -30,6 +30,21 @@ public class ProjectDependencyTests
     {
         Assert.Empty(References(project, "PackageReference"));
         Assert.Empty(References(project, "FrameworkReference"));
+        Assert.Empty(References(project, "Reference"));
+    }
+
+    [Fact]
+    public void Shared_build_files_add_no_references()
+    {
+        string[] elements = ["ProjectReference", "PackageReference", "FrameworkReference", "Reference"];
+        var root = RepositoryRoot();
+        var sharedFiles = new[] { root, Path.Combine(root, "src") }
+            .SelectMany(directory => Directory.EnumerateFiles(directory, "Directory.Build.*"));
+
+        Assert.All(sharedFiles, file =>
+            Assert.DoesNotContain(
+                XDocument.Load(file).Descendants(),
+                node => elements.Contains(node.Name.LocalName)));
     }
 
     private static IEnumerable<string> References(string project, string element) =>

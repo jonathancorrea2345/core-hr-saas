@@ -68,7 +68,9 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                 columns: new[] { "tenant_id", "parent_id" });
 
             // The application role gets data access only; it never owns or alters tables.
-            migrationBuilder.Sql("GRANT SELECT, INSERT, UPDATE, DELETE ON companies, departments TO corehr_app;");
+            // Companies are suspended, never deleted.
+            migrationBuilder.Sql("GRANT SELECT, INSERT, UPDATE ON companies TO corehr_app;");
+            migrationBuilder.Sql("GRANT SELECT, INSERT, UPDATE, DELETE ON departments TO corehr_app;");
         }
 
         /// <inheritdoc />

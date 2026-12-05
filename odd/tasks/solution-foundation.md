@@ -66,4 +66,6 @@ L7 (2026-12-05): asked about CI/CD ("pero a futuro si deseamos implementar integ
 
 L9 (2026-12-05): native review of T2 (commit 3433e31) approved. Follow-ups, non-blocking: R3-001 `init-roles.sql` fails if run for a second database in the same cluster (address in T5); R3-002 the company time zone is not validated as an existing zone (address in delivery 2).
 
+L10 (2026-12-05): `/code-review` of the branch before merging; user chose to fix first ("corrige"). Fixed: no DELETE on `companies` for `corehr_app` (initial migration edited, never applied to a persistent database); company identifiers stored in lower case; `.gitignore` covers `.env.*`, key and PEM files; dependency test checks shared build files. Pending: RLS and query filter (T3), rerunnable role script (T5), time zone validation (delivery 2), `/security-review`. Branch not merged.
+
 Assumptions accepted with the approval: the S4 columns; `departments` as the table used to prove isolation.

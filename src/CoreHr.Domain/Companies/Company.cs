@@ -54,7 +54,7 @@ public sealed class Company
 
         return new Company(
             Guid.CreateVersion7(),
-            identifier.Trim(),
+            identifier.Trim().ToLowerInvariant(),
             name.Trim(),
             timeZone.Trim(),
             defaultLanguage,
