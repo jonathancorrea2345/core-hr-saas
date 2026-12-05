@@ -1,3 +1,4 @@
+using CoreHr.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
@@ -12,6 +13,7 @@ internal sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<C
             ?? "Host=localhost;Database=corehr;Username=corehr_migrator";
 
         return new CoreHrDbContext(
-            new DbContextOptionsBuilder<CoreHrDbContext>().UseNpgsql(connectionString).Options);
+            new DbContextOptionsBuilder<CoreHrDbContext>().UseNpgsql(connectionString).Options,
+            new NoTenantContext());
     }
 }

@@ -28,13 +28,13 @@ public class SchemaTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         var parent = Department.Create(company.Id, "Finance", Now);
         var child = Department.Create(company.Id, "Treasury", Now, parent);
 
-        await using (var context = database.CreateAppContext())
+        await using (var context = database.CreateAppContext(company.Id))
         {
             context.AddRange(company, parent, child);
             await context.SaveChangesAsync();
         }
 
-        await using var reader = database.CreateAppContext();
+        await using var reader = database.CreateAppContext(company.Id);
         var storedCompany = await reader.Companies.SingleAsync(c => c.Id == company.Id);
         var storedChild = await reader.Departments.SingleAsync(d => d.Id == child.Id);
 
@@ -55,8 +55,9 @@ public class SchemaTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
     [Fact]
     public async Task A_department_requires_an_existing_company()
     {
-        await using var context = database.CreateAppContext();
-        context.Add(Department.Create(Guid.NewGuid(), "Orphan", Now));
+        var missingCompanyId = Guid.NewGuid();
+        await using var context = database.CreateAppContext(missingCompanyId);
+        context.Add(Department.Create(missingCompanyId, "Orphan", Now));
 
         await AssertViolationAsync(context, PostgresErrorCodes.ForeignKeyViolation);
     }
@@ -69,8 +70,14 @@ public class SchemaTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         var foreignParent = Department.Create(first.Id, "Finance", Now);
         var department = Department.Create(second.Id, "Treasury", Now);
 
-        await using var context = database.CreateAppContext();
-        context.AddRange(first, second, foreignParent, department);
+        await using (var owner = database.CreateAppContext(first.Id))
+        {
+            owner.AddRange(first, second, foreignParent);
+            await owner.SaveChangesAsync();
+        }
+
+        await using var context = database.CreateAppContext(second.Id);
+        context.Add(department);
         await context.SaveChangesAsync();
 
         var exception = await Assert.ThrowsAsync<PostgresException>(() =>

@@ -39,7 +39,7 @@ Features: Companies, Users, Employees, Organization, OrgChart.
 ## 3. Tenant isolation
 
 - The tenant comes from the authenticated user, never from a request parameter.
-- Each database transaction sets the current tenant for the Row-Level Security policies.
+- Opening a database connection sets the current tenant (`app.tenant_id`) for the Row-Level Security policies; it is empty when there is no tenant. A pooler that shares connections per transaction, such as PgBouncer in transaction mode, would require changing this.
 - The application database role is not a superuser, does not own the tables and cannot bypass Row-Level Security. Migrations use a separate role.
 - Unique constraints include `tenant_id`.
 - Integration tests prove that one tenant cannot read or change another's data.

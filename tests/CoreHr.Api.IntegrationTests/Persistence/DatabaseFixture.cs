@@ -1,3 +1,4 @@
+using CoreHr.Application.Tenancy;
 using CoreHr.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -16,7 +17,8 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public string AppConnectionString => ConnectionStringFor("corehr_app");
 
-    public CoreHrDbContext CreateAppContext() => CreateContext(AppConnectionString);
+    public CoreHrDbContext CreateAppContext(Guid? tenantId = null, string? connectionString = null) =>
+        CreateContext(connectionString ?? AppConnectionString, tenantId);
 
     public async Task InitializeAsync()
     {
@@ -38,8 +40,10 @@ public sealed class DatabaseFixture : IAsyncLifetime
         new NpgsqlConnectionStringBuilder(AdminConnectionString) { Username = role, Password = RolePassword }
             .ConnectionString;
 
-    private static CoreHrDbContext CreateContext(string connectionString) =>
-        new(new DbContextOptionsBuilder<CoreHrDbContext>().UseNpgsql(connectionString).Options);
+    public static CoreHrDbContext CreateContext(string connectionString, Guid? tenantId = null) =>
+        new(
+            new DbContextOptionsBuilder<CoreHrDbContext>().UseNpgsql(connectionString).Options,
+            new FixedTenantContext(tenantId));
 
     private static async Task ExecuteAsync(string connectionString, string sql)
     {
@@ -49,3 +53,5 @@ public sealed class DatabaseFixture : IAsyncLifetime
         await command.ExecuteNonQueryAsync();
     }
 }
+
+internal sealed record FixedTenantContext(Guid? TenantId) : ITenantContext;

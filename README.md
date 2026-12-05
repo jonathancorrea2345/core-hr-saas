@@ -2,7 +2,7 @@
 
 Multi-tenant human resources system: companies manage their employees, organizational structure and org chart. In Spanish and English.
 
-> **Status: in development.** There are no usable features yet, and data isolation between companies is not implemented. Do not store real data.
+> **Status: in development.** There are no usable features yet, and there is no authentication yet. Do not store real data.
 
 ## Progress
 
@@ -12,7 +12,7 @@ Delivery 1, foundation:
 |---|---|
 | Solution structure and layer dependency tests | Done |
 | Database schema, migration and roles | Done |
-| Tenant isolation (query filters and Row-Level Security) | Pending |
+| Tenant isolation (query filters and Row-Level Security) | Done |
 | API health and web status page | Pending |
 | Docker Compose environment | Pending |
 | Continuous integration | Pending |
