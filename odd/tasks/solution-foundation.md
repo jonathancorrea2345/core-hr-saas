@@ -2,7 +2,7 @@
 
 Objective: solution skeleton, containers, database and tenant isolation. Sources: `docs/requirements.md`, `docs/design.md`.
 Branches: one per task (T3: `feature/tenant-isolation`), each merged into `main` when done and reviewed. Delivery: `ask-on-risk`. Tests: `dotnet test` (xUnit, Testcontainers).
-Status: **T1, T2 and T3 done; next: review and merge T3, then T4**. L8 (2026-12-05, verbatim): "trabajemos hoy hasta t2". L13 (2026-12-05, verbatim): "antes de eso confirmo MudBlazor y el repositorio sigue publico".
+Status: **T1, T2 and T3 done; T3 reviewed and merged into `main`; next T4**. L8 (2026-12-05, verbatim): "trabajemos hoy hasta t2". L13 (2026-12-05, verbatim): "antes de eso confirmo MudBlazor y el repositorio sigue publico".
 
 ## Specs
 
