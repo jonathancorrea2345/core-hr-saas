@@ -104,3 +104,4 @@ Roles are fixed.
 - **NFR-05 Localization:** UI and system emails in Spanish and English.
 - **NFR-06 Time:** timestamps stored in UTC and shown in the company time zone; calendar dates (such as hire date) have no time zone.
 - **NFR-07 Performance:** lists and org chart respond in under 2 seconds with 5,000 employees per company.
+- **NFR-08 Responsive:** the web app is usable on desktop, tablet and phone screens.

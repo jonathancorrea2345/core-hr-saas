@@ -10,6 +10,7 @@ Requirements: [requirements.md](requirements.md)
 |---|---|
 | Platform | .NET 10 (LTS) |
 | Web | Blazor Web App; consumes the API only |
+| UI components | MudBlazor, responsive layout; replaces the template's Bootstrap |
 | API | ASP.NET Core |
 | Database | PostgreSQL with Entity Framework Core |
 | Tenancy | Shared tables with `tenant_id`, EF Core query filters and Row-Level Security |

@@ -2,7 +2,7 @@
 
 Objective: solution skeleton, containers, database and tenant isolation. Sources: `docs/requirements.md`, `docs/design.md`.
 Branch: `feature/solution-foundation`. Delivery: `ask-on-risk`. Tests: `dotnet test` (xUnit, Testcontainers).
-Status: **T1 and T2 done; next T3**. L8 (2026-12-05, verbatim): "trabajemos hoy hasta t2". Pending: web component library (MudBlazor proposed), responsive requirement.
+Status: **T1 and T2 done; next T3**. L8 (2026-12-05, verbatim): "trabajemos hoy hasta t2". L13 (2026-12-05, verbatim): "antes de eso confirmo MudBlazor y el repositorio sigue publico".
 
 ## Specs
 
@@ -10,7 +10,7 @@ Status: **T1 and T2 done; next T3**. L8 (2026-12-05, verbatim): "trabajemos hoy 
 
 **S2 Containers.** `docker compose up` on a clean machine with Docker starts `db`, `migrations`, `api`, `web` and `mail`. `api` starts only after `migrations` succeeds. Data survives a restart. Settings come from environment variables; `.env.example` is committed, `.env` is not. HTTPS uses a local development certificate. Mailpit's inbox is at `http://localhost:8025`.
 
-**S3 Health.** The API exposes `GET /health`: success when the database is reachable, failure otherwise. The web home page shows the API status in Spanish or English. OpenAPI is available in development.
+**S3 Health.** The API exposes `GET /health`: success when the database is reachable, failure otherwise. The web home page shows the API status in Spanish or English. The web uses MudBlazor instead of the template's Bootstrap, and the page is responsive (NFR-08). OpenAPI is available in development.
 
 **S4 Data model.** Only what is needed to prove isolation:
 
