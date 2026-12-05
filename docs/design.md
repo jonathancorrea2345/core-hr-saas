@@ -78,10 +78,12 @@ The solution follows Clean Architecture (section 2) and Clean Code.
 ## 7. Delivery order
 
 1. Solution skeleton, database and tenant isolation
-2. Companies, users and authentication, including seed data for the initial Platform Admin and, in development only, two demo companies with their Company Admins
+2. Companies, users and authentication, including seed data for the initial Platform Admin and two demo companies with their Company Admins. Demo companies can be seeded in any environment, including production, when enabled by configuration; seeding can be repeated without duplicating data, uses fictitious data only, and takes passwords from environment variables, never from the repository. Migrations do not seed data.
 3. Departments and positions
 4. Employees, managers and history
 5. Org chart
 6. CSV import
+
+The demo seed grows with the deliveries: companies and Company Admins (2), departments and positions (3), employees with their managers and history (4); the org chart (5) uses that data. Each demo company has about 15 to 25 employees in three hierarchy levels, and the two companies differ so that isolation is visible. All demo data is fictitious.
 
 Audit, localization and privacy requirements apply from the first slice that touches them.
