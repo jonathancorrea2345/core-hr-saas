@@ -1,15 +1,20 @@
+using CoreHr.Api.Authentication;
 using CoreHr.Api.Health;
 using CoreHr.Application.Tenancy;
 using CoreHr.Infrastructure.Persistence;
 using CoreHr.Infrastructure.Tenancy;
+using CoreHr.Infrastructure.Accounts;
+using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 
-// Until authentication exists, no request acts for a company.
-builder.Services.AddScoped<ITenantContext, NoTenantContext>();
+// One company per request: sign-in or the authenticated account sets it before any data is read.
+builder.Services.AddScoped<MutableTenantContext>();
+builder.Services.AddScoped<ITenantContext>(services => services.GetRequiredService<MutableTenantContext>());
 var connectionString = builder.Configuration.GetConnectionString("CoreHr");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -20,6 +25,19 @@ builder.Services.AddDbContext<CoreHrDbContext>(options => options.UseNpgsql(conn
 
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
+builder.Services
+    .AddIdentityCore<Account>(options =>
+    {
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddEntityFrameworkStores<CoreHrDbContext>();
+builder.Services.AddScoped<AccountTenantLookup>();
+builder.Services.AddScoped<SignInService>();
+builder.Services.AddAuthentication().AddBearerToken(BearerTokenDefaults.AuthenticationScheme);
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -28,7 +46,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapHealthChecks("/health");
+app.MapAuthentication();
 
 app.Run();
