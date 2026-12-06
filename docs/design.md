@@ -80,6 +80,15 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - La web ofrece `/forgot-password` y `/reset-password`, anónimas y con formularios HTML y antiforgery; el código viaja en la dirección del enlace, por eso `/reset-password` responde `Referrer-Policy: no-referrer`.
 - Riesgos aceptados: el tiempo de respuesta de `forgot-password` revela si la cuenta existe (envío síncrono), no hay límite de solicitudes, el envío usa STARTTLS si el servidor lo ofrece y sin autenticación (un relé real exigirá TLS obligatorio y credenciales), y un enlace pedido antes de suspender la empresa sigue sirviendo hasta que vence.
 
+## 3.4 Invitación de usuarios
+
+- El Company Admin invita con `POST /users/invitations` (`{ email, role }`, roles de empresa: `CompanyAdmin`, `Hr`, `Manager`, `Employee`). La cuenta se crea en su empresa, sin contraseña: «pendiente» es no tener contraseña, sin tabla ni migración nuevas, y una cuenta pendiente no puede iniciar sesión (mismo 401 que una credencial incorrecta). `GET /users` lista las cuentas de la empresa con su estado y `POST /users/{id}/invitation` reenvía con un enlace nuevo; los tres exigen la política `CompanyAdmin` y la empresa sale del usuario autenticado, con el filtro de EF Core y Row-Level Security.
+- `POST /auth/accept-invitation` (anónimo) define la contraseña con el enlace y responde 204 o 400, con el mismo rechazo sea cual sea la causa (código falso, de recuperación, vencido, usado, correo desconocido o cuenta que ya tiene contraseña); con una contraseña inválida da el motivo y el enlace sigue sirviendo.
+- El código es de un proveedor propio (`InvitationTokenProvider`, 7 días, propósito `AcceptInvitation`), distinto del de recuperación, así que un código no sirve en el otro flujo. Va ligado al sello de seguridad: definir la contraseña lo cambia, y gasta ese enlace y cualquier otro pendiente de la cuenta.
+- Un correo que ya tiene cuenta, en esta empresa o en otra, da el mismo 409 («ya existe una cuenta con este correo»); Identity solo ve su empresa, así que el de otra empresa se detecta por la violación del índice único. Si el correo no sale, la cuenta queda pendiente y la API responde 502 para que el administrador reenvíe. La auditoría `account.invited` guarda el administrador, la cuenta invitada y su rol, no el correo.
+- La web ofrece `/users` (solo Company Admin) y `/accept-invitation` (anónima, con `Referrer-Policy: no-referrer` por el código en la dirección). El enlace del correo se arma con `Web:BaseUrl`, como en la recuperación.
+- Riesgos aceptados: una cuenta pendiente también se activa con «olvidé mi contraseña» (da el mismo poder que la invitación a quien controla el buzón); no hay cancelación de invitaciones ni límite de envíos; una cuenta invitada como Company Admin no se puede quitar hasta la desactivación de usuarios (C); y un enlace enviado antes de suspender la empresa puede definir la contraseña, aunque la cuenta no podrá iniciar sesión mientras dure la suspensión.
+
 ## 4. Contenedores
 
 Todo se ejecuta en Docker y se inicia con un único archivo de Docker Compose.
