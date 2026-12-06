@@ -4,8 +4,8 @@ Cada grupo va en su propia rama, con `/code-review` y `/security-review` antes d
 
 ## 1. T11: dominio, migración y auditoría
 
-- [ ] 1.1 `Company` valida la zona horaria y el idioma al crearse y editarse, suspende y reactiva, y no permite cambiar el identificador; pruebas de dominio
-- [ ] 1.2 Migración con `must_change_password`, `audit_entries` (política por empresa, solo inserción) y las funciones `list_companies`, `register_company` y `set_company_status`; pruebas de integración de permisos y aislamiento con PostgreSQL real
+- [x] 1.1 `Company` valida la zona horaria y el idioma al crearse y editarse, suspende y reactiva, y no permite cambiar el identificador; pruebas de dominio
+- [x] 1.2 Migración con `must_change_password`, `audit_entries` (política por empresa, solo inserción) y las funciones `list_companies`, `register_company` y `set_company_status`; pruebas de integración de permisos y aislamiento con PostgreSQL real
 
 ## 2. T12: revalidación y cambio de contraseña
 

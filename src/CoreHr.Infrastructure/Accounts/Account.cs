@@ -15,7 +15,10 @@ public sealed class Account : IdentityUser<Guid>
 
     public AccountRole Role { get; private set; }
 
-    public static Account Create(string email, AccountRole role, Guid? tenantId)
+    /// <summary>True while the account still has a password that someone else defined.</summary>
+    public bool MustChangePassword { get; private set; }
+
+    public static Account Create(string email, AccountRole role, Guid? tenantId, bool mustChangePassword = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
 
@@ -42,6 +45,7 @@ public sealed class Account : IdentityUser<Guid>
             LockoutEnabled = true,
             TenantId = tenantId,
             Role = role,
+            MustChangePassword = mustChangePassword,
         };
     }
 }

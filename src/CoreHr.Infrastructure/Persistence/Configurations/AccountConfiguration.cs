@@ -15,6 +15,7 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(account => account.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(account => account.TenantId).HasColumnName("tenant_id");
         builder.Property(account => account.Role).HasColumnName("role").HasConversion<string>();
+        builder.Property(account => account.MustChangePassword).HasColumnName("must_change_password").HasDefaultValue(false);
         builder.Property(account => account.UserName).HasColumnName("user_name");
         builder.Property(account => account.NormalizedUserName).HasColumnName("normalized_user_name");
         builder.Property(account => account.Email).HasColumnName("email");

@@ -1,0 +1,55 @@
+namespace CoreHr.Domain.Auditing;
+
+/// <summary>Who changed what in a company, and when. An entry is never changed or deleted.</summary>
+public sealed class AuditEntry
+{
+    public const string CompanyConfigured = "company.configured";
+    public const string CompanySuspended = "company.suspended";
+    public const string CompanyReactivated = "company.reactivated";
+
+    // For EF Core.
+    private AuditEntry()
+    {
+        Action = string.Empty;
+    }
+
+    public Guid Id { get; private set; }
+
+    public Guid TenantId { get; private set; }
+
+    public Guid AccountId { get; private set; }
+
+    public DateTimeOffset OccurredAt { get; private set; }
+
+    public string Action { get; private set; }
+
+    public string? Field { get; private set; }
+
+    public string? OldValue { get; private set; }
+
+    public string? NewValue { get; private set; }
+
+    public static AuditEntry Create(
+        Guid tenantId,
+        Guid accountId,
+        DateTimeOffset occurredAt,
+        string action,
+        string? field = null,
+        string? oldValue = null,
+        string? newValue = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(action);
+
+        return new AuditEntry
+        {
+            Id = Guid.CreateVersion7(),
+            TenantId = tenantId,
+            AccountId = accountId,
+            OccurredAt = occurredAt.ToUniversalTime(),
+            Action = action,
+            Field = field,
+            OldValue = oldValue,
+            NewValue = newValue,
+        };
+    }
+}
