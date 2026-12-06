@@ -22,6 +22,8 @@
   <data name="MustChangeNotice" xml:space="preserve"><value>You must change your password before you continue.</value></data>
   <data name="PasswordChanged" xml:space="preserve"><value>The password was changed.</value></data>
   <data name="PasswordRejected" xml:space="preserve"><value>The password could not be changed. Check the current password and the rules for the new one.</value></data>
+  <data name="Companies" xml:space="preserve"><value>Companies</value></data>
+  <data name="CompanySettings" xml:space="preserve"><value>Company settings</value></data>
   <data name="Account" xml:space="preserve"><value>Account</value></data>
   <data name="Role" xml:space="preserve"><value>Role</value></data>
   <data name="Company" xml:space="preserve"><value>Company</value></data>

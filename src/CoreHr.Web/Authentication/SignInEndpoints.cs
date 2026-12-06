@@ -9,6 +9,8 @@ internal static class SignInEndpoints
 {
     public const string CompanyClaim = "company";
     public const string MustChangePasswordClaim = "must_change_password";
+    public const string PlatformAdminPolicy = "PlatformAdmin";
+    public const string CompanyAdminPolicy = "CompanyAdmin";
     internal const string AccessTokenName = "access_token";
     private const string AccountPath = "/account";
 
@@ -22,10 +24,16 @@ internal static class SignInEndpoints
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
                 options.Cookie.SameSite = SameSiteMode.Lax;
                 options.LoginPath = "/login";
-                options.AccessDeniedPath = "/login";
+                options.AccessDeniedPath = "/not-found";
                 options.ReturnUrlParameter = "returnUrl";
                 // The session ends when the API token does, so the cookie is never extended.
                 options.SlidingExpiration = false;
+                options.Events.OnRedirectToAccessDenied = context =>
+                {
+                    // Another role gets the not-found page: no data, and no hint that the page exists.
+                    context.Response.Redirect("/not-found");
+                    return Task.CompletedTask;
+                };
                 options.Events.OnRedirectToLogin = context =>
                 {
                     // A relative address, so it never depends on the Host header of the request.
@@ -33,7 +41,12 @@ internal static class SignInEndpoints
                     return Task.CompletedTask;
                 };
             });
-        services.AddAuthorization();
+        // The roles are those of the API; the web only avoids showing pages that the API would refuse anyway.
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(PlatformAdminPolicy, policy => policy.RequireRole("PlatformAdmin"));
+            options.AddPolicy(CompanyAdminPolicy, policy => policy.RequireRole("CompanyAdmin"));
+        });
         services.AddCascadingAuthenticationState();
 
         return services;

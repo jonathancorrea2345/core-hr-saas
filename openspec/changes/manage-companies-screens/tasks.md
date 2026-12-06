@@ -6,7 +6,7 @@ Cada grupo va en su propia rama, con `/code-review` antes de integrarlo a `main`
 
 - [x] 1.1 `ApiCompaniesClient` con un manejador que envía el token de la sesión y resultados con estado (correcto, rechazado con motivo, sesión rechazada, contraseña inicial pendiente, no disponible); `GET /session-ended` que cierra la cookie y lleva a `/login` con un aviso; pruebas con una API simulada
 - [x] 1.2 Notificación `MustChangePassword` en la cookie al iniciar sesión, middleware que lleva a `/change-password` y pantalla de cambio de contraseña que reemite la cookie sin esa notificación; pruebas de contraseña actual incorrecta, nueva inválida, cambio correcto y acceso a otra página antes y después
-- [ ] 1.3 Políticas `PlatformAdmin` y `CompanyAdmin` en la web y menú por rol, con los textos en español e inglés; pruebas de otros roles y de sin sesión
+- [x] 1.3 Políticas `PlatformAdmin` y `CompanyAdmin` en la web y menú por rol, con los textos en español e inglés; pruebas de otros roles y de sin sesión
 
 ## 2. T16: empresas del Platform Admin
 

@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@using CoreHr.Web.Authentication
 @inject NavigationManager Navigation
 
 <MudThemeProvider />
@@ -10,6 +11,13 @@
         <MudSpacer />
         <AuthorizeView>
             <Authorized>
+                <AuthorizeView Policy="@SignInEndpoints.PlatformAdminPolicy" Context="platformAdmin">
+                    <MudButton Color="Color.Inherit" Href="/companies" data-enhance-nav="false">@L["Companies"]</MudButton>
+                </AuthorizeView>
+                <AuthorizeView Policy="@SignInEndpoints.CompanyAdminPolicy" Context="companyAdmin">
+                    <MudButton Color="Color.Inherit" Href="/company" data-enhance-nav="false">@L["CompanySettings"]</MudButton>
+                </AuthorizeView>
+                <MudButton Color="Color.Inherit" Href="/change-password" data-enhance-nav="false">@L["ChangePassword"]</MudButton>
                 <MudButton Color="Color.Inherit" Href="/account" data-enhance-nav="false">@L["Account"]</MudButton>
             </Authorized>
             <NotAuthorized>
