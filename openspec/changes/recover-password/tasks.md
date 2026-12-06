@@ -17,4 +17,4 @@ Cada grupo va en su propia rama, con `/code-review` antes de integrarlo a `main`
 ## 3. T20: pantallas y cierre
 
 - [x] 3.1 Páginas `/forgot-password` y `/reset-password`, endpoints `POST`, enlace desde `/login`, aviso de contraseña restablecida e `Referrer-Policy: no-referrer`, con los textos en español e inglés; pruebas de aviso idéntico, enlace no válido, contraseña rechazada sin devolverla, sin sesión y del encabezado
-- [ ] 3.2 Recorrido completo contra la API real con Docker Compose y Mailpit (pedir, leer el correo, restablecer, iniciar sesión, enlace usado), README, `docs/design.md` y propósito de la especificación; archivar `recover-password`
+- [x] 3.2 Recorrido completo contra la API real con Docker Compose y Mailpit (pedir, leer el correo, restablecer, iniciar sesión, enlace usado), README, `docs/design.md` y propósito de la especificación; archivar `recover-password`

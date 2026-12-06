@@ -51,7 +51,7 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - La cookie caduca junto con el token (1 hora) y no se renueva sola.
 - Un inicio de sesión rechazado responde igual en todos los casos; solo se distingue que la API no esté disponible.
 - Las claves de DataProtection de la API y de la web se guardan en volúmenes (`/keys`, configuradas con `DataProtection__KeysPath`) para que las sesiones sobrevivan a un reinicio. Cada aplicación usa su propio nombre de aplicación.
-- La API revalida en cada petición que la cuenta exista y que su empresa esté activa (401 en caso contrario). Un token emitido antes de cambiar la contraseña sigue siendo válido hasta que vence; cerrarlo exigiría comprobar el sello de seguridad de la cuenta.
+- La API revalida en cada petición que la cuenta exista, que su empresa esté activa y que el token lleve el sello de seguridad vigente de la cuenta (401 en caso contrario). Cambiar o restablecer la contraseña cambia el sello: los tokens anteriores dejan de valer. `POST /auth/change-password` responde un token nuevo con la forma del inicio de sesión, y la web lo guarda en su cookie con su propio vencimiento para no expulsar a quien cambia la contraseña.
 
 ## 3.2 Pantallas de administración de empresas
 
@@ -71,6 +71,14 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - El Company Admin recibe una contraseña inicial definida por el Platform Admin y debe cambiarla antes de hacer cualquier otra cosa: hasta entonces la API solo permite consultar su cuenta y cambiar la contraseña.
 - `audit_entries` guarda quién cambió qué y cuándo; el rol de la aplicación solo puede leer e insertar, y cada empresa solo ve las suyas.
 - El identificador de una empresa no cambia nunca. Las zonas horarias son identificadores IANA, y la imagen de ejecución incluye `tzdata`.
+
+## 3.3 Recuperación de contraseña
+
+- `POST /auth/forgot-password` (anónimo) responde siempre 202 con el mismo cuerpo, exista o no la cuenta; no envía correo si la empresa está suspendida y un fallo de envío solo se registra. `POST /auth/reset-password` responde 204 o 400, con el mismo rechazo de enlace no válido o vencido sea cual sea la causa; con una contraseña inválida da el motivo y el enlace sigue sirviendo.
+- El código del enlace es el de Identity para restablecer contraseñas, con un proveedor propio (`PasswordRecoveryTokenProvider`) de 1 hora y un solo uso, porque el sello de seguridad cambia al usarlo. Al restablecer se levanta el bloqueo temporal y termina la obligación de contraseña inicial.
+- El correo es texto plano en el idioma por defecto de la empresa (español para el Platform Admin) y lo envía `IMailSender` (`Application`) con `SmtpMailSender` (MailKit, `Infrastructure`). El enlace se arma con `Web:BaseUrl`, nunca con la petición. La API no arranca sin `Mail:Host`, `Mail:From` y `Web:BaseUrl`.
+- La web ofrece `/forgot-password` y `/reset-password`, anónimas y con formularios HTML y antiforgery; el código viaja en la dirección del enlace, por eso `/reset-password` responde `Referrer-Policy: no-referrer`.
+- Riesgos aceptados: el tiempo de respuesta de `forgot-password` revela si la cuenta existe (envío síncrono), no hay límite de solicitudes, el envío usa STARTTLS si el servidor lo ofrece y sin autenticación (un relé real exigirá TLS obligatorio y credenciales), y un enlace pedido antes de suspender la empresa sigue sirviendo hasta que vence.
 
 ## 4. Contenedores
 
