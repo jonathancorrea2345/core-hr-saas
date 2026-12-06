@@ -44,6 +44,15 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - Las restricciones de unicidad incluyen `tenant_id`.
 - Las pruebas de integración demuestran que una empresa no puede leer ni modificar datos de otra.
 
+## 3.1 Inicio de sesión
+
+- La API emite un token al iniciar sesión (`POST /auth/login`) y toma la empresa del token en cada petición.
+- La web recibe correo y contraseña en una página renderizada en el servidor (formulario HTML con token antiforgery), llama a la API y guarda el token de la API en su propia cookie de sesión: cifrada, `HttpOnly`, `Secure` y `SameSite=Lax`. El navegador nunca ve el token de la API.
+- La cookie caduca junto con el token (1 hora) y no se renueva sola.
+- Un inicio de sesión rechazado responde igual en todos los casos; solo se distingue que la API no esté disponible.
+- Las claves de DataProtection de la API y de la web se guardan en volúmenes (`/keys`, configuradas con `DataProtection__KeysPath`) para que las sesiones sobrevivan a un reinicio. Cada aplicación usa su propio nombre de aplicación.
+- Pendiente para la entrega 2B: revalidar la empresa y la cuenta en cada petición, porque hoy un cambio solo se nota cuando vence el token.
+
 ## 4. Contenedores
 
 Todo se ejecuta en Docker y se inicia con un único archivo de Docker Compose.

@@ -21,6 +21,6 @@ Cada grupo va en su propia rama, con `/code-review` y `/security-review` antes d
 
 ## 4. T10: inicio de sesión en la web
 
-- [ ] 4.1 Páginas de inicio y cierre de sesión, y página de la cuenta, en español e inglés y adaptables
-- [ ] 4.2 Claves de DataProtection persistentes en la API y la web
-- [ ] 4.3 README y `docs/design.md`; actualizar el propósito de la especificación de aislamiento
+- [x] 4.1 Páginas de inicio y cierre de sesión, y página de la cuenta, en español e inglés y adaptables
+- [x] 4.2 Claves de DataProtection persistentes en la API y la web
+- [x] 4.3 README y `docs/design.md`; actualizar el propósito de la especificación de aislamiento

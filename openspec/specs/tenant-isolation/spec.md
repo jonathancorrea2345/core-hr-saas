@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Garantiza (NFR-01) que ninguna operación lea ni modifique datos de otra empresa, con filtros de consulta de EF Core y Row-Level Security. Hoy protege `departments`; `companies` todavía no tiene Row-Level Security.
+Garantiza (NFR-01) que ninguna operación lea ni modifique datos de otra empresa, con filtros de consulta de EF Core y Row-Level Security. Hoy protege `departments`, `companies` y `accounts`, todas con filtro de consulta y Row-Level Security.
 
 ## Requirements
 

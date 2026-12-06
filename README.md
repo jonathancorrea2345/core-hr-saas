@@ -2,7 +2,7 @@
 
 Sistema de recursos humanos multiempresa (multi-tenant): cada empresa administra sus empleados, su estructura organizacional y su organigrama. Disponible en español e inglés.
 
-> **Estado: en desarrollo.** Todavía no hay funcionalidades utilizables ni autenticación. No almacene datos reales.
+> **Estado: en desarrollo.** Ya se puede iniciar sesión, pero todavía no hay otras funcionalidades. No almacene datos reales.
 
 ## Avance
 
@@ -17,7 +17,9 @@ Entrega 1, base del proyecto (completada):
 | Entorno con Docker Compose | Completada |
 | Integración continua | Completada |
 
-Entregas posteriores: empresas y autenticación, departamentos y cargos, empleados, organigrama e importación desde CSV.
+Entrega 2A, inicio de sesión (completada): aislamiento de `companies`, cuentas con ASP.NET Core Identity, inicio de sesión con bloqueo temporal, datos de demostración y páginas de inicio y cierre de sesión en la web.
+
+Entregas posteriores: administración de empresas, invitaciones y roles (2B), departamentos y cargos, empleados, organigrama e importación desde CSV.
 
 ## Tecnología
 
@@ -25,7 +27,7 @@ Entregas posteriores: empresas y autenticación, departamentos y cargos, emplead
 - PostgreSQL con Entity Framework Core
 - Clean Architecture y TDD con xUnit y Testcontainers
 
-Entorno local con Docker Compose y Mailpit. Previsto: ASP.NET Core Identity.
+Entorno local con Docker Compose y Mailpit. Cuentas con ASP.NET Core Identity.
 
 ## Requisitos
 
@@ -76,7 +78,10 @@ Al iniciar, la API carga dos empresas ficticias y sus cuentas, sin duplicar nada
 
 - Se habilita con `DemoData__Enabled=true`, que ya fijan `compose.yaml` y el perfil de ejecución local.
 - Fuera de `Development` la API exige `DemoData__PlatformAdminPassword` y `DemoData__CompanyPassword`, y no arranca si faltan o si son las contraseñas públicas.
-- Inicio de sesión de prueba: `POST /auth/login` con `{ "email": "...", "password": "..." }`; luego `GET /auth/me` con el token recibido.
+- En la web, entre por https://localhost:7255/login con cualquiera de estas cuentas; la página `/account` muestra el correo, el rol y la empresa, y permite cerrar la sesión.
+- Desde la API: `POST /auth/login` con `{ "email": "...", "password": "..." }`; luego `GET /auth/me` con el token recibido.
+- Tras 5 intentos fallidos seguidos, la cuenta se bloquea 5 minutos. La web responde lo mismo si la cuenta no existe, la contraseña es incorrecta, la cuenta está bloqueada o la empresa está suspendida.
+- La sesión dura lo que el token de la API (1 hora). El token queda dentro de la cookie cifrada de la web, que no es legible desde scripts. Las claves de cifrado (DataProtection) están en los volúmenes `api-keys` y `web-keys`, así que reiniciar los servicios no cierra las sesiones; `docker compose down -v` las borra.
 
 ### Sin contenedores
 
