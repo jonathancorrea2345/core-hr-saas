@@ -16,8 +16,8 @@ Cada grupo va en su propia rama, con `/code-review` y `/security-review` antes d
 
 ## 3. T9: datos demo
 
-- [ ] 3.1 Carga repetible y habilitada por configuración del Platform Admin y las dos empresas
-- [ ] 3.2 Contraseñas demo en `appsettings.Development.json`; fuera de `Development`, variables de entorno y rechazo de las públicas, con pruebas
+- [x] 3.1 Carga repetible y habilitada por configuración del Platform Admin y las dos empresas
+- [x] 3.2 Contraseñas demo en `appsettings.Development.json`; fuera de `Development`, variables de entorno y rechazo de las públicas, con pruebas
 
 ## 4. T10: inicio de sesión en la web
 

@@ -1,0 +1,182 @@
+using System.Net;
+using System.Net.Http.Json;
+using CoreHr.Api.IntegrationTests.Persistence;
+using CoreHr.Contracts.Authentication;
+using CoreHr.Infrastructure.Demo;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace CoreHr.Api.IntegrationTests;
+
+public class DemoDataTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>, IAsyncLifetime
+{
+    private const string StrongPassword = "Another-Strong-Pass-7";
+    private const string PlatformAdminEmail = "platform@corehr.example";
+    private const string AndinaAdminEmail = "admin@andina.example";
+    private const string HarborAdminEmail = "admin@harbor.example";
+
+    // Each test starts from an empty database, because they seed the same fixed companies.
+    public async Task InitializeAsync()
+    {
+        await using var connection = new NpgsqlConnection(database.AdminConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("TRUNCATE accounts, departments, companies CASCADE", connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    [Fact]
+    public async Task In_development_the_demo_uses_the_public_passwords_of_the_development_settings()
+    {
+        await using var api = CreateApi("Development");
+
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(api, PlatformAdminEmail, PublicDemoPasswords.PlatformAdmin)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(api, AndinaAdminEmail, PublicDemoPasswords.Company)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(api, HarborAdminEmail, PublicDemoPasswords.Company)).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_development_settings_hold_the_public_passwords()
+    {
+        await using var api = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
+            .UseEnvironment("Development")
+            .UseSetting("ConnectionStrings:CoreHr", database.AppConnectionString));
+        var configuration = api.Services.GetRequiredService<IConfiguration>();
+
+        Assert.Equal(PublicDemoPasswords.PlatformAdmin, configuration["DemoData:PlatformAdminPassword"]);
+        Assert.Equal(PublicDemoPasswords.Company, configuration["DemoData:CompanyPassword"]);
+        Assert.NotEqual("true", configuration["DemoData:Enabled"]);
+    }
+
+    [Fact]
+    public async Task The_two_companies_are_different_and_each_sees_only_itself()
+    {
+        await using var api = CreateApi("Development");
+
+        var andina = await MeAsync(api, AndinaAdminEmail, PublicDemoPasswords.Company);
+        var harbor = await MeAsync(api, HarborAdminEmail, PublicDemoPasswords.Company);
+        var platform = await MeAsync(api, PlatformAdminEmail, PublicDemoPasswords.PlatformAdmin);
+
+        Assert.Equal("Andina Logística S.A.", andina.CompanyName);
+        Assert.Equal("Harbor Analytics Ltd", harbor.CompanyName);
+        Assert.Null(platform.CompanyName);
+        Assert.Equal("CompanyAdmin", andina.Role);
+        Assert.Equal("PlatformAdmin", platform.Role);
+    }
+
+    [Fact]
+    public async Task Starting_again_does_not_duplicate_data_or_change_passwords()
+    {
+        await using (var first = CreateApi("Production", StrongPassword, StrongPassword))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await LoginAsync(first, AndinaAdminEmail, StrongPassword)).StatusCode);
+        }
+
+        await using var second = CreateApi("Production", "Different-Strong-Pass-8", "Different-Strong-Pass-8");
+
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(second, AndinaAdminEmail, StrongPassword)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(second, AndinaAdminEmail, "Different-Strong-Pass-8")).StatusCode);
+        Assert.Equal(3L, await CountAsync("SELECT count(*) FROM accounts WHERE email LIKE '%.example'"));
+        Assert.Equal(2L, await CountAsync("SELECT count(*) FROM companies WHERE identifier IN ('andina-logistica','harbor-analytics')"));
+    }
+
+    [Fact]
+    public async Task Outside_development_the_passwords_come_from_the_environment()
+    {
+        await using var api = CreateApi("Production", StrongPassword, StrongPassword);
+
+        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(api, PlatformAdminEmail, StrongPassword)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Production", null, StrongPassword, "DemoData:PlatformAdminPassword")]
+    [InlineData("Production", StrongPassword, null, "DemoData:CompanyPassword")]
+    [InlineData("Production", "", StrongPassword, "DemoData:PlatformAdminPassword")]
+    public async Task A_missing_password_stops_the_api_and_names_the_setting(
+        string environment,
+        string? platformPassword,
+        string? companyPassword,
+        string setting)
+    {
+        await using var api = CreateApi(environment, platformPassword, companyPassword);
+
+        var error = Assert.Throws<InvalidOperationException>(() => api.CreateClient());
+
+        Assert.Contains(setting, error.Message);
+    }
+
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    public async Task A_public_development_password_stops_the_api_outside_development(string environment)
+    {
+        await using var publicPlatform = CreateApi(environment, PublicDemoPasswords.PlatformAdmin, StrongPassword);
+        await using var publicCompany = CreateApi(environment, StrongPassword, PublicDemoPasswords.Company);
+
+        Assert.Throws<InvalidOperationException>(() => publicPlatform.CreateClient());
+        Assert.Throws<InvalidOperationException>(() => publicCompany.CreateClient());
+    }
+
+    private WebApplicationFactory<Program> CreateApi(string environment, string? platformPassword = null, string? companyPassword = null) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment(environment)
+                .UseSetting("ConnectionStrings:CoreHr", database.AppConnectionString)
+                .UseSetting("DemoData:Enabled", "true");
+            if (platformPassword is not null)
+            {
+                builder.UseSetting("DemoData:PlatformAdminPassword", platformPassword);
+            }
+
+            if (companyPassword is not null)
+            {
+                builder.UseSetting("DemoData:CompanyPassword", companyPassword);
+            }
+        });
+
+    private static Task<HttpResponseMessage> LoginAsync(WebApplicationFactory<Program> api, string email, string password) =>
+        api.CreateClient().PostAsJsonAsync("/auth/login", new LoginRequest(email, password));
+
+    private static async Task<CurrentAccountResponse> MeAsync(WebApplicationFactory<Program> api, string email, string password)
+    {
+        var client = api.CreateClient();
+        var login = await client.PostAsJsonAsync("/auth/login", new LoginRequest(email, password));
+        var token = (await login.Content.ReadFromJsonAsync<TokenResponse>())!.AccessToken;
+        client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+
+        return (await client.GetFromJsonAsync<CurrentAccountResponse>("/auth/me"))!;
+    }
+
+    private async Task<long> CountAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(database.AdminConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        return (long)(await command.ExecuteScalarAsync())!;
+    }
+
+    private sealed record TokenResponse(string AccessToken);
+}
+
+public class DemoDataDisabledTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
+{
+    [Fact]
+    public async Task Without_enabling_it_nothing_is_created()
+    {
+        await using var api = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
+            .UseEnvironment("Development")
+            .UseSetting("ConnectionStrings:CoreHr", database.AppConnectionString));
+        _ = api.CreateClient();
+
+        await using var connection = new NpgsqlConnection(database.AdminConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            "SELECT (SELECT count(*) FROM accounts) + (SELECT count(*) FROM companies)", connection);
+
+        Assert.Equal(0L, (long)(await command.ExecuteScalarAsync())!);
+    }
+}

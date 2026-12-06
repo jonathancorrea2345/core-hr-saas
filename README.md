@@ -64,6 +64,20 @@ docker compose up -d --build
 - Use contraseñas solo con letras y números: otros caracteres (`;`, comillas, `$`, `#`) rompen la configuración.
 - El certificado dura un año. Para que la API y la web tomen uno renovado, ejecute `docker compose up -d --force-recreate`.
 
+### Datos de demostración
+
+Al iniciar, la API carga dos empresas ficticias y sus cuentas, sin duplicar nada si se repite. Las contraseñas son públicas y están en `src/CoreHr.Api/appsettings.Development.json`: solo sirven con datos ficticios.
+
+| Cuenta | Correo | Contraseña |
+|---|---|---|
+| Platform Admin | `platform@corehr.example` | `Demo-Platform-2026!` |
+| Company Admin de Andina Logística | `admin@andina.example` | `Demo-Company-2026!` |
+| Company Admin de Harbor Analytics | `admin@harbor.example` | `Demo-Company-2026!` |
+
+- Se habilita con `DemoData__Enabled=true`, que ya fijan `compose.yaml` y el perfil de ejecución local.
+- Fuera de `Development` la API exige `DemoData__PlatformAdminPassword` y `DemoData__CompanyPassword`, y no arranca si faltan o si son las contraseñas públicas.
+- Inicio de sesión de prueba: `POST /auth/login` con `{ "email": "...", "password": "..." }`; luego `GET /auth/me` con el token recibido.
+
 ### Sin contenedores
 
 Necesita una base PostgreSQL propia, preparada así:

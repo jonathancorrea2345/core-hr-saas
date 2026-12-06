@@ -7,6 +7,16 @@ public class CompanyTests
     private static readonly DateTimeOffset Now = new(2026, 12, 5, 10, 0, 0, TimeSpan.FromHours(-5));
 
     [Fact]
+    public void A_company_can_be_created_with_a_given_id()
+    {
+        var id = Guid.NewGuid();
+
+        var company = Company.Create("acme", "Acme Inc", "UTC", "en", Now, id);
+
+        Assert.Equal(id, company.Id);
+    }
+
+    [Fact]
     public void A_new_company_is_active_and_created_in_utc()
     {
         var company = Company.Create(" acme ", " Acme Inc ", "America/Bogota", "es", Now);

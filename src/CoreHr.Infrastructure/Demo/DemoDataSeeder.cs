@@ -1,0 +1,101 @@
+using System.Security.Cryptography;
+using System.Text;
+using CoreHr.Domain.Accounts;
+using CoreHr.Domain.Companies;
+using CoreHr.Infrastructure.Accounts;
+using CoreHr.Infrastructure.Persistence;
+using CoreHr.Infrastructure.Tenancy;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CoreHr.Infrastructure.Demo;
+
+/// <summary>Loads fictitious companies and accounts. It can run again without duplicating anything.</summary>
+public static class DemoDataSeeder
+{
+    private const string PlatformAdminEmail = "platform@corehr.example";
+
+    private static readonly DemoCompany[] Companies =
+    [
+        new("andina-logistica", "Andina Logística S.A.", "America/Bogota", "es", "admin@andina.example"),
+        new("harbor-analytics", "Harbor Analytics Ltd", "Europe/London", "en", "admin@harbor.example"),
+    ];
+
+    public static async Task SeedAsync(
+        IServiceProvider services,
+        DemoDataOptions options,
+        bool isDevelopment,
+        CancellationToken cancellationToken = default)
+    {
+        Validate(options, isDevelopment);
+
+        await using var scope = services.CreateAsyncScope();
+        var tenant = scope.ServiceProvider.GetRequiredService<MutableTenantContext>();
+        var context = scope.ServiceProvider.GetRequiredService<CoreHrDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<Account>>();
+
+        tenant.TenantId = null;
+        await EnsureAccountAsync(users, PlatformAdminEmail, AccountRole.PlatformAdmin, null, options.PlatformAdminPassword!);
+
+        foreach (var demo in Companies)
+        {
+            // Fixed ids, so the company can be acted for before it is read, which Row-Level Security requires.
+            var companyId = IdFor(demo.Identifier);
+            tenant.TenantId = companyId;
+
+            if (!await context.Companies.AnyAsync(cancellationToken))
+            {
+                context.Add(Company.Create(demo.Identifier, demo.Name, demo.TimeZone, demo.Language, DateTimeOffset.UtcNow, companyId));
+                await context.SaveChangesAsync(cancellationToken);
+            }
+
+            await EnsureAccountAsync(users, demo.AdminEmail, AccountRole.CompanyAdmin, companyId, options.CompanyPassword!);
+        }
+    }
+
+    private static void Validate(DemoDataOptions options, bool isDevelopment)
+    {
+        Require(nameof(DemoDataOptions.PlatformAdminPassword), options.PlatformAdminPassword, PublicDemoPasswords.PlatformAdmin, isDevelopment);
+        Require(nameof(DemoDataOptions.CompanyPassword), options.CompanyPassword, PublicDemoPasswords.Company, isDevelopment);
+    }
+
+    private static void Require(string setting, string? value, string publicPassword, bool isDevelopment)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new InvalidOperationException($"DemoData:{setting} is not configured.");
+        }
+
+        if (!isDevelopment && value == publicPassword)
+        {
+            throw new InvalidOperationException(
+                $"DemoData:{setting} is the public development password and cannot be used outside Development.");
+        }
+    }
+
+    private static async Task EnsureAccountAsync(
+        UserManager<Account> users,
+        string email,
+        AccountRole role,
+        Guid? companyId,
+        string password)
+    {
+        if (await users.FindByEmailAsync(email) is not null)
+        {
+            return;
+        }
+
+        var result = await users.CreateAsync(Account.Create(email, role, companyId), password);
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"The demo account {email} could not be created: {string.Join(" ", result.Errors.Select(e => e.Description))}");
+        }
+    }
+
+    private static Guid IdFor(string identifier) =>
+        new(SHA256.HashData(Encoding.UTF8.GetBytes($"corehr-demo:{identifier}"))[..16]);
+
+    private sealed record DemoCompany(string Identifier, string Name, string TimeZone, string Language, string AdminEmail);
+}

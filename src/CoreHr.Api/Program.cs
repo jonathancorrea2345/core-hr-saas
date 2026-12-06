@@ -4,6 +4,7 @@ using CoreHr.Application.Tenancy;
 using CoreHr.Infrastructure.Persistence;
 using CoreHr.Infrastructure.Tenancy;
 using CoreHr.Infrastructure.Accounts;
+using CoreHr.Infrastructure.Demo;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -39,6 +40,12 @@ builder.Services.AddAuthentication(BearerTokenDefaults.AuthenticationScheme).Add
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+
+var demoData = builder.Configuration.GetSection("DemoData").Get<DemoDataOptions>() ?? new DemoDataOptions();
+if (demoData.Enabled)
+{
+    await DemoDataSeeder.SeedAsync(app.Services, demoData, app.Environment.IsDevelopment());
+}
 
 if (app.Environment.IsDevelopment())
 {

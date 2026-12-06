@@ -41,7 +41,8 @@ public sealed class Company
         string name,
         string timeZone,
         string defaultLanguage,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        Guid? id = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(identifier);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -53,7 +54,7 @@ public sealed class Company
         }
 
         return new Company(
-            Guid.CreateVersion7(),
+            id ?? Guid.CreateVersion7(),
             identifier.Trim().ToLowerInvariant(),
             name.Trim(),
             timeZone.Trim(),

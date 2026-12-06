@@ -46,6 +46,8 @@ services:
       <<: *https
       ConnectionStrings__CoreHr: >-
         Host=db;Database=corehr;Username=corehr_app;Password=${COREHR_APP_PASSWORD}
+      # Fictitious demo companies. In Development their passwords come from appsettings.Development.json.
+      DemoData__Enabled: "true"
     ports:
       - "127.0.0.1:7008:8443"
     volumes:
