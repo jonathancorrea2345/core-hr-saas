@@ -35,14 +35,14 @@
         <InputSelect id="timeZone" @bind-Value="Model!.TimeZone">
             @foreach (var zone in TimeZones)
             {
-                <option value="@zone">@zone</option>
+                <option value="@zone" selected="@(zone == Model!.TimeZone)">@zone</option>
             }
         </InputSelect>
 
         <label for="defaultLanguage">@L["DefaultLanguage"]</label>
         <InputSelect id="defaultLanguage" @bind-Value="Model!.DefaultLanguage">
-            <option value="es">Español</option>
-            <option value="en">English</option>
+            <option value="es" selected="@(Model!.DefaultLanguage == "es")">Español</option>
+            <option value="en" selected="@(Model!.DefaultLanguage == "en")">English</option>
         </InputSelect>
 
         <label for="adminEmail">@L["AdminEmail"]</label>

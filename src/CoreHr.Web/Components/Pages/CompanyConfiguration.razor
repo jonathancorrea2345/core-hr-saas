@@ -1,0 +1,144 @@
+@page "/company"
+@attribute [Authorize(Policy = SignInEndpoints.CompanyAdminPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.Companies
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["CompanySettings"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["CompanySettings"]</MudText>
+
+    @if (Saved == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["SettingsSaved"]</MudAlert>
+    }
+
+    @if (_problem is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@_problem</MudAlert>
+    }
+
+    @if (_unavailable)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    @if (_identifier is not null || _posted)
+    {
+        @* A plain server form: what is typed comes back with a rejection. *@
+        <EditForm Model="Model!" FormName="company-configuration" OnSubmit="SubmitAsync" class="sign-in-form">
+            @if (_identifier is not null)
+            {
+                <p><strong>@L["Identifier"]</strong> <span>@_identifier</span></p>
+            }
+
+            <label for="name">@L["CompanyName"]</label>
+            <InputText id="name" @bind-Value="Model!.Name" autocomplete="off" />
+
+            <label for="timeZone">@L["TimeZone"]</label>
+            <InputSelect id="timeZone" @bind-Value="Model!.TimeZone">
+                @foreach (var zone in ZonesOffered())
+                {
+                    <option value="@zone" selected="@(zone == Model!.TimeZone)">@zone</option>
+                }
+            </InputSelect>
+
+            <label for="defaultLanguage">@L["DefaultLanguage"]</label>
+            <InputSelect id="defaultLanguage" @bind-Value="Model!.DefaultLanguage">
+                <option value="es" selected="@(Model!.DefaultLanguage == "es")">Español</option>
+                <option value="en" selected="@(Model!.DefaultLanguage == "en")">English</option>
+            </InputSelect>
+
+            <button type="submit">@L["Save"]</button>
+        </EditForm>
+    }
+</MudPaper>
+
+@code {
+    private string? _identifier;
+    private string? _problem;
+    private bool _unavailable;
+    private bool _posted;
+
+    // The same source the API validates against, so the page offers what the API accepts.
+    private static readonly string[] TimeZones =
+        TimeZoneInfo.GetSystemTimeZones().Select(zone => zone.Id).ToArray();
+
+    [SupplyParameterFromForm]
+    private CompanyConfigurationForm? Model { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Saved { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // A post brings what was typed; the form must be drawn again even if the API cannot answer now.
+        _posted = Model is not null;
+
+        var result = await Api.GetConfigurationAsync(CancellationToken.None);
+        if (!Handle(result.Status))
+        {
+            return;
+        }
+
+        var current = result.Value!;
+        _identifier = current.Identifier;
+        // After a post, Model already holds what was typed; otherwise it starts from what is stored.
+        Model ??= new() { Name = current.Name, TimeZone = current.TimeZone, DefaultLanguage = current.DefaultLanguage };
+    }
+
+    private async Task SubmitAsync()
+    {
+        var result = await Api.UpdateConfigurationAsync(
+            new UpdateCompanyConfigurationRequest(
+                Model!.Name ?? string.Empty, Model.TimeZone ?? string.Empty, Model.DefaultLanguage ?? string.Empty),
+            CancellationToken.None);
+
+        if (result.Status == ApiStatus.Success)
+        {
+            Navigation.NavigateTo("/company?saved=true");
+        }
+        else if (result.Status == ApiStatus.Rejected)
+        {
+            _problem = result.Problem;
+        }
+        else
+        {
+            Handle(result.Status);
+        }
+    }
+
+    // True when the call worked; otherwise it sends the person where the outcome says, or reports it.
+    private bool Handle(ApiStatus status)
+    {
+        switch (status)
+        {
+            case ApiStatus.Success:
+                return true;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+
+        return false;
+    }
+
+    // A stored zone the host does not list, such as a Windows id on Linux, is still offered so it is not lost.
+    private IEnumerable<string> ZonesOffered() =>
+        Model?.TimeZone is { Length: > 0 } stored && !TimeZones.Contains(stored)
+            ? TimeZones.Prepend(stored)
+            : TimeZones;
+}

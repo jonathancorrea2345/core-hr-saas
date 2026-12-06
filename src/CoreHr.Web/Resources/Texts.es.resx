@@ -41,6 +41,8 @@
   <data name="InitialPassword" xml:space="preserve"><value>Contraseña inicial</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancelar</value></data>
   <data name="CompanyRegistered" xml:space="preserve"><value>La empresa se registró.</value></data>
+  <data name="Save" xml:space="preserve"><value>Guardar</value></data>
+  <data name="SettingsSaved" xml:space="preserve"><value>La configuración se guardó.</value></data>
   <data name="Account" xml:space="preserve"><value>Cuenta</value></data>
   <data name="Role" xml:space="preserve"><value>Rol</value></data>
   <data name="Company" xml:space="preserve"><value>Empresa</value></data>

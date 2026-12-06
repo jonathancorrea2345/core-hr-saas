@@ -38,6 +38,19 @@ public class CompanyRegistrationTests
     }
 
     [Fact]
+    public async Task The_form_starts_on_utc_and_on_a_language_marked_as_selected()
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Platform, "en");
+
+        var page = await WebHarness.GetAsync(client, Path);
+
+        // A browser ignores a value on the select itself: the option has to carry selected.
+        Assert.Matches("<option[^>]*value=\"UTC\"[^>]*selected", page);
+        Assert.Matches("<option[^>]*value=\"en\"[^>]*selected", page);
+    }
+
+    [Fact]
     public async Task The_time_zones_offered_are_the_ones_the_host_knows()
     {
         await using var web = new WebHarness();

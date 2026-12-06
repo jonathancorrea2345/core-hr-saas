@@ -51,6 +51,13 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
     public Task<ApiResult<CompanyResponse>> RegisterCompanyAsync(RegisterCompanyRequest request, CancellationToken cancellationToken) =>
         SendAsync<CompanyResponse>(HttpMethod.Post, "/companies", request, cancellationToken);
 
+    public Task<ApiResult<CompanyConfigurationResponse>> GetConfigurationAsync(CancellationToken cancellationToken) =>
+        SendAsync<CompanyConfigurationResponse>(HttpMethod.Get, "/company", null, cancellationToken);
+
+    public Task<ApiResult<CompanyConfigurationResponse>> UpdateConfigurationAsync(
+        UpdateCompanyConfigurationRequest request, CancellationToken cancellationToken) =>
+        SendAsync<CompanyConfigurationResponse>(HttpMethod.Put, "/company", request, cancellationToken);
+
     public async Task<ApiResult> SuspendCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         await SendAsync<object>(HttpMethod.Post, $"/companies/{companyId}/suspend", null, cancellationToken);
 

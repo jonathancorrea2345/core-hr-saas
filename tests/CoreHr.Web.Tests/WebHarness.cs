@@ -34,6 +34,20 @@ internal sealed class FakeApiState
         new("harbor-analytics", "Harbor Analytics", "Suspended"),
     ];
 
+    /// <summary>The configuration of the company that every company account of the simulation belongs to.</summary>
+    public FakeConfiguration Configuration { get; } = new("andina-foods", "Andina Foods", "UTC", "es");
+
+    public sealed class FakeConfiguration(string identifier, string name, string timeZone, string defaultLanguage)
+    {
+        public string Identifier { get; } = identifier;
+
+        public string Name { get; set; } = name;
+
+        public string TimeZone { get; set; } = timeZone;
+
+        public string DefaultLanguage { get; set; } = defaultLanguage;
+    }
+
     public bool Unreachable { get; set; }
 
     /// <summary>Errors on companies answer with an HTML page, as a proxy in front of the API would.</summary>
@@ -215,8 +229,49 @@ internal sealed partial class WebHarness : IAsyncDisposable
                     mustChangePassword = account.MustChangePassword,
                 }),
                 "/auth/change-password" => await ChangePasswordAsync(request, account, token),
+                "/company" => await ConfigurationAsync(request, account, token),
                 _ => new HttpResponseMessage(HttpStatusCode.NotFound),
             };
+        }
+
+        // A role without permission gets a plain 403, as the API gives.
+        private async Task<HttpResponseMessage> ConfigurationAsync(
+            HttpRequestMessage request, FakeApiState.FakeAccount account, CancellationToken token)
+        {
+            if (account.Role != "CompanyAdmin")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            var configuration = state.Configuration;
+            if (request.Method == HttpMethod.Put)
+            {
+                var body = (await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Companies.UpdateCompanyConfigurationRequest>(token))!;
+                string? invalid = null;
+                if (string.IsNullOrWhiteSpace(body.Name))
+                {
+                    invalid = "The name is required.";
+                }
+                else if (TimeZoneInfo.GetSystemTimeZones().All(zone => zone.Id != body.TimeZone))
+                {
+                    invalid = "The time zone is not valid.";
+                }
+                else if (body.DefaultLanguage is not ("es" or "en"))
+                {
+                    invalid = "The language must be es or en.";
+                }
+
+                if (invalid is not null)
+                {
+                    return Problem(HttpStatusCode.BadRequest, "The configuration could not be saved.", invalid);
+                }
+
+                configuration.Name = body.Name;
+                configuration.TimeZone = body.TimeZone;
+                configuration.DefaultLanguage = body.DefaultLanguage;
+            }
+
+            return Json(new { configuration.Identifier, configuration.Name, configuration.TimeZone, configuration.DefaultLanguage });
         }
 
         // A role without permission gets a plain 403, as the API gives.
