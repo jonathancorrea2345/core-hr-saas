@@ -3,6 +3,7 @@ using CoreHr.Infrastructure.Persistence;
 using CoreHr.Infrastructure.Tenancy;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace CoreHr.Infrastructure.Accounts;
 
@@ -10,9 +11,11 @@ public sealed class SignInService(
     AccountTenantLookup tenantLookup,
     MutableTenantContext tenant,
     UserManager<Account> users,
+    IPasswordHasher<Account> hasher,
+    IOptions<IdentityOptions> options,
     CoreHrDbContext context)
 {
-    // Checked when the account does not exist, so a missing account takes as long as a wrong password.
+    // Verified when the account does not exist, so a missing account takes as long as a wrong password.
     private static readonly string DummyHash = new PasswordHasher<Account>().HashPassword(null!, "dummy-password");
 
     /// <returns>The account, or null for any rejection; the caller must not tell the reasons apart.</returns>
@@ -24,35 +27,57 @@ public sealed class SignInService(
         tenant.TenantId = await tenantLookup.FindAsync(email, cancellationToken);
 
         var account = await users.FindByEmailAsync(email);
-        if (account is null)
-        {
-            new PasswordHasher<Account>().VerifyHashedPassword(null!, DummyHash, password);
-            return null;
-        }
 
-        if (account.TenantId is { } companyId)
-        {
-            var company = await context.Companies.SingleOrDefaultAsync(c => c.Id == companyId, cancellationToken);
-            if (company is null || company.Status != CompanyStatus.Active)
-            {
-                return null;
-            }
-        }
+        // Always verify a password, whatever the rejection will be, so the time never tells the cases apart.
+        var passwordIsCorrect = hasher.VerifyHashedPassword(account!, account?.PasswordHash ?? DummyHash, password)
+            != PasswordVerificationResult.Failed;
 
-        if (await users.IsLockedOutAsync(account))
+        if (account is null
+            || !await CompanyAllowsSignInAsync(account, cancellationToken)
+            || await users.IsLockedOutAsync(account))
         {
             return null;
         }
 
-        if (!await users.CheckPasswordAsync(account, password))
+        if (!passwordIsCorrect)
         {
-            // Counts the failure and locks the account when it reaches the limit.
-            await users.AccessFailedAsync(account);
+            await RegisterFailedAttemptAsync(account, cancellationToken);
             return null;
         }
 
-        await users.ResetAccessFailedCountAsync(account);
+        await context.Database.ExecuteSqlAsync(
+            $"UPDATE accounts SET access_failed_count = 0 WHERE id = {account.Id} AND access_failed_count <> 0",
+            cancellationToken);
 
         return account;
+    }
+
+    private async Task<bool> CompanyAllowsSignInAsync(Account account, CancellationToken cancellationToken)
+    {
+        if (account.TenantId is not { } companyId)
+        {
+            return true;
+        }
+
+        var company = await context.Companies.SingleOrDefaultAsync(c => c.Id == companyId, cancellationToken);
+
+        return company is { Status: CompanyStatus.Active };
+    }
+
+    // One statement, so parallel wrong passwords cannot overwrite each other's count and avoid the lock.
+    private Task<int> RegisterFailedAttemptAsync(Account account, CancellationToken cancellationToken)
+    {
+        var lockout = options.Value.Lockout;
+        var limit = lockout.MaxFailedAccessAttempts;
+        var lockedUntil = DateTimeOffset.UtcNow + lockout.DefaultLockoutTimeSpan;
+
+        return context.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE accounts SET
+                lockout_end = CASE WHEN access_failed_count + 1 >= {limit} THEN {lockedUntil} ELSE lockout_end END,
+                access_failed_count = CASE WHEN access_failed_count + 1 >= {limit} THEN 0 ELSE access_failed_count + 1 END
+            WHERE id = {account.Id}
+            """,
+            cancellationToken);
     }
 }

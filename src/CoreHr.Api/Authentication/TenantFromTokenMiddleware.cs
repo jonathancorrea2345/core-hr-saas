@@ -1,3 +1,4 @@
+using CoreHr.Domain.Accounts;
 using CoreHr.Infrastructure.Tenancy;
 
 namespace CoreHr.Api.Authentication;
@@ -8,10 +9,23 @@ internal static class TenantFromTokenMiddleware
     public static IApplicationBuilder UseTenantFromToken(this IApplicationBuilder app) =>
         app.Use(async (context, next) =>
         {
-            var claim = context.User.FindFirst(AuthenticationEndpoints.TenantClaim)?.Value;
-            if (Guid.TryParse(claim, out var tenantId))
+            if (context.User.Identity?.IsAuthenticated == true)
             {
-                context.RequestServices.GetRequiredService<MutableTenantContext>().TenantId = tenantId;
+                var hasCompany = Guid.TryParse(context.User.FindFirst(AuthenticationEndpoints.TenantClaim)?.Value, out var tenantId);
+                var belongsToCompany = !Enum.TryParse<AccountRole>(context.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value, out var role)
+                    || role.BelongsToCompany();
+
+                // A company role without a company would act as the Platform Admin, who sees accounts of no company.
+                if (belongsToCompany && !hasCompany)
+                {
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    return;
+                }
+
+                if (hasCompany)
+                {
+                    context.RequestServices.GetRequiredService<MutableTenantContext>().TenantId = tenantId;
+                }
             }
 
             await next();

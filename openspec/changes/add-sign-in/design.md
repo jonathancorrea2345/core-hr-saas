@@ -28,6 +28,6 @@ La empresa se fija al abrir la conexión (`app.tenant_id`) y hoy ninguna petici�
 
 - La función de búsqueda salta Row-Level Security → devuelve un solo dato, fija `search_path` y solo `corehr_app` puede ejecutarla.
 - Si se despliega con `ASPNETCORE_ENVIRONMENT=Development`, las contraseñas públicas quedarían activas, y el rechazo no lo detecta porque la API cree estar en desarrollo → ASP.NET usa `Production` cuando la variable no está definida, solo `compose.yaml` fija `Development`, y la guía de despliegue deberá exigir otro valor. Fuera de `Development` la API se niega a arrancar con las contraseñas públicas, con prueba automática.
-- Un token emitido sigue valiendo hasta vencer → aceptable mientras no exista suspender ni desactivar (2B).
+- Un token emitido sigue valiendo hasta vencer (1 hora), aunque después se bloquee la cuenta o se suspenda la empresa → 2B, junto con suspender empresas, revalida la empresa y la cuenta en cada petición.
 - El bloqueo por intentos fallidos permite bloquear una cuenta ajena → el bloqueo es temporal.
 - Las claves de DataProtection quedan sin cifrar en el volumen → aceptable en local; se revisa antes de desplegar.
