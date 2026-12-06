@@ -51,7 +51,17 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - La cookie caduca junto con el token (1 hora) y no se renueva sola.
 - Un inicio de sesión rechazado responde igual en todos los casos; solo se distingue que la API no esté disponible.
 - Las claves de DataProtection de la API y de la web se guardan en volúmenes (`/keys`, configuradas con `DataProtection__KeysPath`) para que las sesiones sobrevivan a un reinicio. Cada aplicación usa su propio nombre de aplicación.
-- Pendiente para la entrega 2B: revalidar la empresa y la cuenta en cada petición, porque hoy un cambio solo se nota cuando vence el token.
+- La API revalida en cada petición que la cuenta exista y que su empresa esté activa (401 en caso contrario). Un token emitido antes de cambiar la contraseña sigue siendo válido hasta que vence; cerrarlo exigiría comprobar el sello de seguridad de la cuenta.
+
+
+## 3.2 Administración de empresas
+
+- El Platform Admin no tiene empresa, así que Row-Level Security le oculta `companies`. En lugar de abrirle una política general, la aplicación solo puede llamar a tres funciones `SECURITY DEFINER` con `search_path` fijo y sin acceso público: `list_companies()`, `register_company(...)` y `set_company_status(...)`. Devuelven o escriben datos de la empresa, nunca de sus cuentas ni de su información.
+- `set_company_status` comprueba en la base de datos que la cuenta indicada es un Platform Admin y escribe el cambio y su registro de auditoría en la misma operación. La API toma esa cuenta del token, nunca de la petición.
+- El registro de una empresa y su Company Admin inicial es una sola transacción en una sola conexión: la empresa se crea sin empresa actual y luego se activa su `app.tenant_id` solo dentro de la transacción (`set_config(..., true)`), de modo que la conexión vuelve al pool sin empresa. Un correo repetido lo detecta el índice único, que ve todas las empresas, y revierte todo.
+- El Company Admin recibe una contraseña inicial definida por el Platform Admin y debe cambiarla antes de hacer cualquier otra cosa: hasta entonces la API solo permite consultar su cuenta y cambiar la contraseña.
+- `audit_entries` guarda quién cambió qué y cuándo; el rol de la aplicación solo puede leer e insertar, y cada empresa solo ve las suyas.
+- El identificador de una empresa no cambia nunca. Las zonas horarias son identificadores IANA, y la imagen de ejecución incluye `tzdata`.
 
 ## 4. Contenedores
 
@@ -91,7 +101,7 @@ La solución sigue Clean Architecture (sección 2) y Clean Code.
 ## 7. Orden de entregas
 
 1. Estructura de la solución, base de datos y aislamiento entre empresas
-2. Empresas, usuarios y autenticación, con datos iniciales del Platform Admin y dos empresas demo con sus Company Admins. Las empresas demo se pueden cargar en cualquier entorno, incluido producción, cuando la configuración lo habilita; la carga se puede repetir sin duplicar datos, usa solo datos ficticios y en desarrollo usa las contraseñas ficticias de `appsettings.Development.json`; en cualquier otro entorno las toma de variables de entorno y rechaza las públicas. Las migraciones no cargan datos.
+2. Empresas, usuarios y autenticación (2A inicio de sesión, 2B-1 administración de empresas por la API, 2B-2 usuarios), con datos iniciales del Platform Admin y dos empresas demo con sus Company Admins. Las empresas demo se pueden cargar en cualquier entorno, incluido producción, cuando la configuración lo habilita; la carga se puede repetir sin duplicar datos, usa solo datos ficticios y en desarrollo usa las contraseñas ficticias de `appsettings.Development.json`; en cualquier otro entorno las toma de variables de entorno y rechaza las públicas. Las migraciones no cargan datos.
 3. Departamentos y cargos
 4. Empleados, jefes e historial
 5. Organigrama

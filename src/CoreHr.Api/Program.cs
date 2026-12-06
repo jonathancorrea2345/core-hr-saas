@@ -54,6 +54,9 @@ builder.Services.AddScoped<CompanyRegistration>();
 builder.Services.AddAuthorization(options => options.AddPolicy(
     CompanyEndpoints.PlatformAdminPolicy,
     policy => policy.RequireRole(nameof(AccountRole.PlatformAdmin))));
+builder.Services.AddAuthorizationBuilder().AddPolicy(
+    CompanyConfigurationEndpoints.CompanyAdminPolicy,
+    policy => policy.RequireRole(nameof(AccountRole.CompanyAdmin)));
 
 var app = builder.Build();
 
@@ -77,5 +80,6 @@ app.UseAuthorization();
 app.MapHealthChecks("/health");
 app.MapAuthentication();
 app.MapCompanies();
+app.MapCompanyConfiguration();
 
 app.Run();

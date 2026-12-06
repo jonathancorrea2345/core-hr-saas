@@ -19,5 +19,5 @@ Cada grupo va en su propia rama, con `/code-review` y `/security-review` antes d
 
 ## 4. T14: configuración y cierre
 
-- [ ] 4.1 `GET /company` y `PUT /company` para el Company Admin, con una fila de auditoría por campo cambiado; pruebas de otros roles y de valores inválidos
+- [x] 4.1 `GET /company` y `PUT /company` para el Company Admin, con una fila de auditoría por campo cambiado; pruebas de otros roles y de valores inválidos
 - [ ] 4.2 README, `docs/design.md` y propósito de las especificaciones; archivar `manage-companies`

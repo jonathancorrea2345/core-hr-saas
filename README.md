@@ -2,7 +2,7 @@
 
 Sistema de recursos humanos multiempresa (multi-tenant): cada empresa administra sus empleados, su estructura organizacional y su organigrama. Disponible en español e inglés.
 
-> **Estado: en desarrollo.** Ya se puede iniciar sesión, pero todavía no hay otras funcionalidades. No almacene datos reales.
+> **Estado: en desarrollo.** Ya se puede iniciar sesión y administrar empresas por la API; todavía no hay pantallas para ello ni otras funcionalidades. No almacene datos reales.
 
 ## Avance
 
@@ -19,7 +19,9 @@ Entrega 1, base del proyecto (completada):
 
 Entrega 2A, inicio de sesión (completada): aislamiento de `companies`, cuentas con ASP.NET Core Identity, inicio de sesión con bloqueo temporal, datos de demostración y páginas de inicio y cierre de sesión en la web.
 
-Entregas posteriores: administración de empresas, invitaciones y roles (2B), departamentos y cargos, empleados, organigrama e importación desde CSV.
+Entrega 2B-1, administración de empresas (solo API, completada): el Platform Admin registra, lista, suspende y reactiva empresas (`POST|GET /companies`, `POST /companies/{id}/suspend|reactivate`); el Company Admin lee y edita la configuración de la suya (`GET|PUT /company`) y cada cambio queda en un registro de auditoría inalterable. La API revalida la cuenta y su empresa en cada petición, exige cambiar la contraseña inicial (`POST /auth/change-password`) y cuenta las contraseñas actuales incorrectas para el bloqueo temporal. Las pantallas de estas funciones van en un cambio aparte.
+
+Entregas posteriores: usuarios, invitaciones y roles (2B-2), departamentos y cargos, empleados, organigrama e importación desde CSV.
 
 ## Tecnología
 
