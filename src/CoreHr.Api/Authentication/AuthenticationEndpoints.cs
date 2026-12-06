@@ -18,6 +18,7 @@ internal static class AuthenticationEndpoints
         app.MapPost("/auth/login", LoginAsync).AllowAnonymous();
         app.MapPost("/auth/forgot-password", ForgotPasswordAsync).AllowAnonymous();
         app.MapPost("/auth/reset-password", ResetPasswordAsync).AllowAnonymous();
+        app.MapPost("/auth/accept-invitation", AcceptInvitationAsync).AllowAnonymous();
         // An account that still has its initial password can only look at itself and replace that password.
         app.MapGet("/auth/me", CurrentAccountAsync)
             .RequireAuthorization()
@@ -141,6 +142,26 @@ internal static class AuthenticationEndpoints
                 statusCode: StatusCodes.Status400BadRequest,
                 title: "The password could not be reset.",
                 detail: string.Join(" ", reset.Reasons)),
+        };
+    }
+
+    private static async Task<IResult> AcceptInvitationAsync(
+        AcceptInvitationRequest request,
+        UserInvitations invitations,
+        CancellationToken cancellationToken)
+    {
+        var accepted = await invitations.AcceptAsync(request.Email, request.Token, request.NewPassword, cancellationToken);
+
+        return accepted.Outcome switch
+        {
+            PasswordResetOutcome.Done => Results.NoContent(),
+            // The same answer for a false, used or expired code, an active account and an unknown one.
+            PasswordResetOutcome.InvalidLink => Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest, title: PasswordRecoveryProblem.InvalidLinkTitle),
+            _ => Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "The password could not be set.",
+                detail: string.Join(" ", accepted.Reasons)),
         };
     }
 

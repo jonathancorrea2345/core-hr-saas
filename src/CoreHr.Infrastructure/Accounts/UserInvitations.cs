@@ -24,6 +24,7 @@ public sealed record InviteResult(InviteStatus Status, Account? Account = null);
 
 /// <summary>Inviting people to the company of the authenticated account, who set their own password from a mailed link.</summary>
 public sealed class UserInvitations(
+    AccountTenantLookup tenantLookup,
     MutableTenantContext tenant,
     UserManager<Account> users,
     CoreHrDbContext context,
@@ -67,6 +68,37 @@ public sealed class UserInvitations(
         return await SendAsync(account, cancellationToken)
             ? new InviteResult(InviteStatus.Invited, account)
             : new InviteResult(InviteStatus.MailFailed, account);
+    }
+
+    /// <summary>
+    /// Defines the password of a pending account with the code of a mailed link. Every cause of a bad link (false,
+    /// used, expired, of another account or purpose, unknown email, account that already has a password) ends as
+    /// <see cref="PasswordResetOutcome.InvalidLink"/>, so none tells the others apart.
+    /// </summary>
+    public async Task<PasswordReset> AcceptAsync(string email, string token, string newPassword, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(token) || !PasswordRecovery.TryDecode(token, out var code))
+        {
+            return new PasswordReset(PasswordResetOutcome.InvalidLink, []);
+        }
+
+        email = email.Trim();
+        tenant.TenantId = await tenantLookup.FindAsync(email, cancellationToken);
+        var account = await users.FindByEmailAsync(email);
+        if (account is null
+            || account.PasswordHash is not null
+            || !await users.VerifyUserTokenAsync(account, InvitationTokenProviderOptions.ProviderName, Purpose, code))
+        {
+            return new PasswordReset(PasswordResetOutcome.InvalidLink, []);
+        }
+
+        // Nothing is saved when the password is rejected, so the link goes on working for a weak password. Adding it
+        // changes the security stamp, which is what spends this link and any other pending one of the account.
+        var result = await users.AddPasswordAsync(account, newPassword);
+
+        return result.Succeeded
+            ? new PasswordReset(PasswordResetOutcome.Done, [])
+            : new PasswordReset(PasswordResetOutcome.PasswordRejected, [.. result.Errors.Select(error => error.Description)]);
     }
 
     /// <returns>False when the mail could not be sent, so the caller can tell the person who invited.</returns>

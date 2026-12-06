@@ -101,7 +101,7 @@ public sealed class PasswordRecovery(
         return new PasswordReset(PasswordResetOutcome.Done, []);
     }
 
-    private static bool TryDecode(string token, out string code)
+    internal static bool TryDecode(string token, out string code)
     {
         try
         {
