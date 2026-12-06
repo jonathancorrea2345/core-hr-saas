@@ -7,11 +7,12 @@ internal static class PasswordRecoveryEndpoints
     private const string ForgotPath = "/forgot-password";
     private const string ResetPath = "/reset-password";
 
-    // The address of the reset page holds the code of the link: the browser must not hand it to other sites.
+    // The address of the reset and invitation pages holds the code of the link: the browser must not hand it to other sites.
     public static IApplicationBuilder UseResetPasswordReferrerPolicy(this IApplicationBuilder app) =>
         app.Use(async (context, next) =>
         {
-            if (context.Request.Path.StartsWithSegments(ResetPath, StringComparison.OrdinalIgnoreCase))
+            if (context.Request.Path.StartsWithSegments(ResetPath, StringComparison.OrdinalIgnoreCase)
+                || context.Request.Path.StartsWithSegments(AcceptInvitationEndpoints.AcceptPath, StringComparison.OrdinalIgnoreCase))
             {
                 context.Response.Headers["Referrer-Policy"] = "no-referrer";
             }

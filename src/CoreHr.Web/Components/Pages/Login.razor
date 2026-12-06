@@ -6,6 +6,11 @@
 <MudPaper Class="pa-6" Elevation="1">
     <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["SignIn"]</MudText>
 
+    @if (Accepted == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["InvitationAccepted"]</MudAlert>
+    }
+
     @if (Reset == "true")
     {
         <MudAlert Severity="Severity.Success" Class="mb-4">@L["PasswordWasReset"]</MudAlert>
@@ -50,4 +55,7 @@
 
     [SupplyParameterFromQuery]
     private string? Reset { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Accepted { get; set; }
 }

@@ -11,5 +11,5 @@ Cada grupo va en su propia rama, con `/code-review` antes de integrarlo a `main`
 ## 2. T22: pantallas y cierre
 
 - [x] 2.1 Página `/users` del Company Admin con la lista, el formulario de invitar y el reenvío, entrada «Usuarios» en el menú y textos en español e inglés; pruebas de lista, invitar, rechazo conservando el correo, reenvío, otros roles y API caída
-- [ ] 2.2 Página `/accept-invitation` anónima con su `POST`, aviso en `/login` y `Referrer-Policy: no-referrer`; pruebas de aceptación, enlace no válido, contraseña rechazada sin devolverla, sin sesión y del encabezado
+- [x] 2.2 Página `/accept-invitation` anónima con su `POST`, aviso en `/login` y `Referrer-Policy: no-referrer`; pruebas de aceptación, enlace no válido, contraseña rechazada sin devolverla, sin sesión y del encabezado
 - [ ] 2.3 Recorrido completo contra la API real con Docker Compose y Mailpit (invitar, leer el correo, aceptar, iniciar sesión, enlace usado, reenviar), README, `docs/design.md` y propósito de la especificación; archivar `invite-users`

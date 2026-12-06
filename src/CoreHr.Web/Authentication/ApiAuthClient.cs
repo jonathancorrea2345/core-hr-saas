@@ -86,6 +86,14 @@ internal sealed class ApiAuthClient(HttpClient http)
             HttpStatusCode.NoContent,
             cancellationToken);
 
+    /// <summary>Defines the password of an invited account with the code of the mailed link. The API gives the same refusal for every bad link.</summary>
+    public async Task<RecoveryOutcome> AcceptInvitationAsync(
+        string email, string token, string newPassword, CancellationToken cancellationToken = default) =>
+        await SendRecoveryAsync(
+            () => http.PostAsJsonAsync("/auth/accept-invitation", new AcceptInvitationRequest(email, token, newPassword), cancellationToken),
+            HttpStatusCode.NoContent,
+            cancellationToken);
+
     private static async Task<RecoveryOutcome> SendRecoveryAsync(
         Func<Task<HttpResponseMessage>> send, HttpStatusCode success, CancellationToken cancellationToken)
     {
