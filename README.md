@@ -6,7 +6,7 @@ Sistema de recursos humanos multiempresa (multi-tenant): cada empresa administra
 
 ## Avance
 
-Entrega 1, base del proyecto:
+Entrega 1, base del proyecto (completada):
 
 | Tarea | Estado |
 |---|---|
@@ -105,5 +105,5 @@ Las especificaciones usan OpenSpec (`npm install` y `npx openspec list`; requier
 - [Requerimientos](docs/requirements.md)
 - [Diseño técnico](docs/design.md)
 - [Especificaciones de lo construido](openspec/specs)
-- [Cambio en curso: completar la base](openspec/changes/complete-foundation)
+- [Cambios archivados](openspec/changes/archive)
 - [Historial de la entrega 1](docs/history/entrega-1.md)
