@@ -24,9 +24,20 @@ Repetir la carga MUST NOT duplicar datos ni cambiar las contraseñas existentes.
 - **WHEN** la API arranca otra vez con la carga habilitada
 - **THEN** siguen existiendo las mismas empresas y cuentas
 
-### Requirement: Contraseñas fuera del repositorio
-Las contraseñas demo SHALL venir de variables de entorno.
+### Requirement: Contraseñas de desarrollo
+En `Development`, las contraseñas demo SHALL venir de `appsettings.Development.json`: una compartida por las cuentas de las empresas y otra para el Platform Admin. Son ficticias y públicas.
+
+#### Scenario: Desarrollo
+- **WHEN** la API arranca en `Development` con la carga habilitada
+- **THEN** las cuentas demo usan las contraseñas de `appsettings.Development.json`
+
+### Requirement: Contraseñas fuera de desarrollo
+Fuera de `Development`, las contraseñas demo SHALL venir de variables de entorno. La API MUST NOT arrancar si falta una o si recibe una contraseña pública de desarrollo.
 
 #### Scenario: Contraseña ausente
-- **WHEN** la carga está habilitada y falta una contraseña
+- **WHEN** la carga está habilitada fuera de `Development` y falta una contraseña
 - **THEN** la API no arranca e indica qué variable falta
+
+#### Scenario: Contraseña pública
+- **WHEN** la carga está habilitada fuera de `Development` con una contraseña pública de desarrollo
+- **THEN** la API no arranca

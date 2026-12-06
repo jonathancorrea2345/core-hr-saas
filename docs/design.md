@@ -82,7 +82,7 @@ La solución sigue Clean Architecture (sección 2) y Clean Code.
 ## 7. Orden de entregas
 
 1. Estructura de la solución, base de datos y aislamiento entre empresas
-2. Empresas, usuarios y autenticación, con datos iniciales del Platform Admin y dos empresas demo con sus Company Admins. Las empresas demo se pueden cargar en cualquier entorno, incluido producción, cuando la configuración lo habilita; la carga se puede repetir sin duplicar datos, usa solo datos ficticios y toma las contraseñas de variables de entorno, nunca del repositorio. Las migraciones no cargan datos.
+2. Empresas, usuarios y autenticación, con datos iniciales del Platform Admin y dos empresas demo con sus Company Admins. Las empresas demo se pueden cargar en cualquier entorno, incluido producción, cuando la configuración lo habilita; la carga se puede repetir sin duplicar datos, usa solo datos ficticios y en desarrollo usa las contraseñas ficticias de `appsettings.Development.json`; en cualquier otro entorno las toma de variables de entorno y rechaza las públicas. Las migraciones no cargan datos.
 3. Departamentos y cargos
 4. Empleados, jefes e historial
 5. Organigrama
