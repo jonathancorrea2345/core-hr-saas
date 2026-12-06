@@ -121,9 +121,10 @@ public sealed class UserInvitations(
     /// <summary>Mails a new link to a pending account of the company of the caller. The earlier links go on working until one is used.</summary>
     public async Task<ResendStatus> ResendAsync(Guid accountId, CancellationToken cancellationToken)
     {
-        // The tenant filter and Row-Level Security leave only the accounts of the company, so an account of another
-        // company is as missing as one that does not exist.
-        var account = await users.FindByIdAsync(accountId.ToString());
+        // A query, not FindByIdAsync (which looks up by key and skips the global filter): the tenant filter and
+        // Row-Level Security both leave only the accounts of the company, so an account of another company is as
+        // missing as one that does not exist.
+        var account = await context.Accounts.SingleOrDefaultAsync(found => found.Id == accountId, cancellationToken);
         if (account is null)
         {
             return ResendStatus.NotFound;
@@ -140,13 +141,15 @@ public sealed class UserInvitations(
     /// <returns>False when the mail could not be sent, so the caller can tell the person who invited.</returns>
     internal async Task<bool> SendAsync(Account account, CancellationToken cancellationToken)
     {
+        // Only the delivery is guarded: a fault of the database or of the token keys is not "the mail did not leave",
+        // and sending the administrator to retry would hide it.
+        var company = await context.Companies.SingleAsync(cancellationToken);
+        var code = await users.GenerateUserTokenAsync(account, InvitationTokenProviderOptions.ProviderName, Purpose);
+        var (subject, body) = InvitationMessages.For(
+            company.DefaultLanguage, company.Name, web.Value.LinkTo("/accept-invitation", account.Email!, code));
+
         try
         {
-            var company = await context.Companies.SingleAsync(cancellationToken);
-            var code = await users.GenerateUserTokenAsync(account, InvitationTokenProviderOptions.ProviderName, Purpose);
-            var (subject, body) = InvitationMessages.For(
-                company.DefaultLanguage, company.Name, web.Value.LinkTo("/accept-invitation", account.Email!, code));
-
             await mail.SendAsync(new OutgoingMail(account.Email!, subject, body), cancellationToken);
 
             return true;
