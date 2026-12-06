@@ -15,6 +15,7 @@
   <data name="Password" xml:space="preserve"><value>Contraseña</value></data>
   <data name="InvalidCredentials" xml:space="preserve"><value>Las credenciales no son válidas.</value></data>
   <data name="ServiceUnavailable" xml:space="preserve"><value>El servicio no está disponible. Inténtalo más tarde.</value></data>
+  <data name="SessionEnded" xml:space="preserve"><value>Su sesión terminó. Inicie sesión de nuevo.</value></data>
   <data name="Account" xml:space="preserve"><value>Cuenta</value></data>
   <data name="Role" xml:space="preserve"><value>Rol</value></data>
   <data name="Company" xml:space="preserve"><value>Empresa</value></data>

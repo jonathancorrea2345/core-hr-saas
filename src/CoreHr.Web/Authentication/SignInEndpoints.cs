@@ -8,7 +8,7 @@ namespace CoreHr.Web.Authentication;
 internal static class SignInEndpoints
 {
     public const string CompanyClaim = "company";
-    private const string AccessTokenName = "access_token";
+    internal const string AccessTokenName = "access_token";
     private const string AccountPath = "/account";
 
     public static IServiceCollection AddWebAuthentication(this IServiceCollection services)
@@ -43,6 +43,7 @@ internal static class SignInEndpoints
         // Form binding makes these endpoints validate the antiforgery token.
         endpoints.MapPost("/login", LoginAsync);
         endpoints.MapPost("/logout", LogoutAsync);
+        endpoints.MapGet("/session-ended", SessionEndedAsync);
     }
 
     private static async Task<IResult> LoginAsync(
@@ -99,13 +100,21 @@ internal static class SignInEndpoints
         return Results.LocalRedirect("/login");
     }
 
+    // The API no longer accepts the session. This only clears the cookie of whoever asks, so a plain GET is enough.
+    private static async Task SessionEndedAsync(HttpContext context)
+    {
+        await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+        context.Response.Redirect("/login?error=session-ended");
+    }
+
     // Rejects absolute and protocol-relative addresses, so signing in cannot redirect to another site.
     // It also rejects the sign-in endpoints themselves, which are not pages to land on.
     private static bool IsLocal(string? uri) =>
         !string.IsNullOrEmpty(uri) && uri.StartsWith('/') &&
         !uri.StartsWith("//", StringComparison.Ordinal) && !uri.StartsWith("/\\", StringComparison.Ordinal) &&
         !uri.Any(char.IsControl) &&
-        !IsPath(uri, "/login") && !IsPath(uri, "/logout");
+        !IsPath(uri, "/login") && !IsPath(uri, "/logout") && !IsPath(uri, "/session-ended");
 
     private static bool IsPath(string uri, string path) =>
         uri.StartsWith(path, StringComparison.OrdinalIgnoreCase) &&

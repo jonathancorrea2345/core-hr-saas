@@ -34,6 +34,13 @@ builder.Services.AddHttpClient<ApiAuthClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(5);
 });
 
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient<ApiCompaniesClient>(client =>
+{
+    client.BaseAddress = new Uri(apiBaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
+
 builder.Services.AddHttpClient<ApiStatusClient>(client =>
 {
     client.BaseAddress = new Uri(apiBaseUrl);

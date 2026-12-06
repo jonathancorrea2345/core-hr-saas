@@ -1,0 +1,114 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using CoreHr.Contracts.Authentication;
+using CoreHr.Contracts.Companies;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+
+namespace CoreHr.Web.Authentication;
+
+internal enum ApiStatus
+{
+    Success,
+
+    /// <summary>The API did not accept the data; <see cref="ApiResult.Problem"/> says why.</summary>
+    Rejected,
+
+    /// <summary>The API no longer accepts the session, as when the company was suspended.</summary>
+    SessionRejected,
+
+    /// <summary>The account still has to replace its initial password.</summary>
+    PasswordChangePending,
+
+    Unavailable,
+}
+
+internal record ApiResult(ApiStatus Status, string? Problem = null);
+
+internal sealed record ApiResult<T>(ApiStatus Status, T? Value = default, string? Problem = null) : ApiResult(Status, Problem);
+
+/// <summary>
+/// Calls the API with the token of the current session, which only lives inside the encrypted cookie.
+/// Every call ends in a status, never in an exception the page would have to know about.
+/// </summary>
+internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor accessor)
+{
+    public async Task<ApiResult> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken cancellationToken) =>
+        await SendAsync<object>(
+            HttpMethod.Post, "/auth/change-password", new ChangePasswordRequest(currentPassword, newPassword), cancellationToken);
+
+    public Task<ApiResult<IReadOnlyList<CompanyResponse>>> ListCompaniesAsync(CancellationToken cancellationToken) =>
+        SendAsync<IReadOnlyList<CompanyResponse>>(HttpMethod.Get, "/companies", null, cancellationToken);
+
+    private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+    {
+        var context = accessor.HttpContext;
+        var token = context is null
+            ? null
+            : await context.GetTokenAsync(CookieAuthenticationDefaults.AuthenticationScheme, SignInEndpoints.AccessTokenName);
+        if (string.IsNullOrEmpty(token))
+        {
+            return new ApiResult<T>(ApiStatus.SessionRejected);
+        }
+
+        try
+        {
+            using var request = new HttpRequestMessage(method, path);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (body is not null)
+            {
+                request.Content = JsonContent.Create(body, body.GetType());
+            }
+
+            using var response = await http.SendAsync(request, cancellationToken);
+
+            return response.StatusCode switch
+            {
+                HttpStatusCode.Unauthorized => new ApiResult<T>(ApiStatus.SessionRejected),
+                HttpStatusCode.Forbidden => new ApiResult<T>(ApiStatus.PasswordChangePending),
+                HttpStatusCode.BadRequest or HttpStatusCode.NotFound or HttpStatusCode.Conflict =>
+                    new ApiResult<T>(ApiStatus.Rejected, Problem: await ReadProblemAsync(response, cancellationToken)),
+                _ when response.IsSuccessStatusCode => new ApiResult<T>(ApiStatus.Success, await ReadValueAsync<T>(response, cancellationToken)),
+                _ => new ApiResult<T>(ApiStatus.Unavailable),
+            };
+        }
+        catch (HttpRequestException)
+        {
+            return new ApiResult<T>(ApiStatus.Unavailable);
+        }
+        catch (JsonException)
+        {
+            return new ApiResult<T>(ApiStatus.Unavailable);
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // The request timed out.
+            return new ApiResult<T>(ApiStatus.Unavailable);
+        }
+    }
+
+    private static async Task<T?> ReadValueAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken) =>
+        response.Content.Headers.ContentLength is 0 || typeof(T) == typeof(object)
+            ? default
+            : await response.Content.ReadFromJsonAsync<T>(cancellationToken);
+
+    // The API answers errors as problem details; the title and the detail are what a person needs.
+    private static async Task<string?> ReadProblemAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var problem = await response.Content.ReadFromJsonAsync<Problem>(cancellationToken);
+            var text = string.Join(' ', new[] { problem?.Title, problem?.Detail }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+            return text.Length == 0 ? null : text;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private sealed record Problem(string? Title, string? Detail);
+}

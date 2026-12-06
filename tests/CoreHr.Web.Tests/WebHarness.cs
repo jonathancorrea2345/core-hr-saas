@@ -1,0 +1,213 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http;
+
+namespace CoreHr.Web.Tests;
+
+/// <summary>What the simulated API knows and what happened to it. Tests change it to set up each case.</summary>
+internal sealed class FakeApiState
+{
+    public const string Password = "correct";
+    public const string StrongPassword = "New-Horse-1!";
+
+    /// <summary>Accounts that sign in with <see cref="Password"/>: email, role, company, must change the password.</summary>
+    public Dictionary<string, FakeAccount> Accounts { get; } = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["platform@corehr.example"] = new("PlatformAdmin", null, false),
+        ["admin@andina.example"] = new("CompanyAdmin", "Andina Foods", false),
+        ["new-admin@andina.example"] = new("CompanyAdmin", "Andina Foods", true),
+        ["employee@andina.example"] = new("Employee", "Andina Foods", false),
+    };
+
+    /// <summary>Accounts whose session the API rejects with 401, as when the company is suspended.</summary>
+    public HashSet<string> RejectedSessions { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public bool Unreachable { get; set; }
+
+    /// <summary>The path and bearer token of each call, in order.</summary>
+    public List<(string Method, string Path, string? Bearer)> Calls { get; } = [];
+
+    public sealed class FakeAccount(string role, string? company, bool mustChangePassword)
+    {
+        public string Role { get; } = role;
+
+        public string? Company { get; } = company;
+
+        public bool MustChangePassword { get; set; } = mustChangePassword;
+
+        public string Password { get; set; } = FakeApiState.Password;
+    }
+}
+
+/// <summary>A web application wired to a simulated API, with clients that keep cookies and never follow redirects.</summary>
+internal sealed partial class WebHarness : IAsyncDisposable
+{
+    private const string ApiToken = "api-token-value-1234567890";
+
+    private readonly WebApplicationFactory<Program> _web;
+
+    public WebHarness(Action<IServiceCollection>? configure = null)
+    {
+        _web = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Api:BaseUrl", "http://api.test");
+            builder.ConfigureTestServices(services =>
+            {
+                services.ConfigureAll<HttpClientFactoryOptions>(options =>
+                    options.HttpMessageHandlerBuilderActions.Add(handler =>
+                        handler.PrimaryHandler = new FakeApi(State)));
+                configure?.Invoke(services);
+            });
+        });
+    }
+
+    public FakeApiState State { get; } = new();
+
+    public HttpClient CreateClient(string language = "en")
+    {
+        var client = _web.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            BaseAddress = new Uri("https://localhost"),
+            HandleCookies = true,
+        });
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
+
+        return client;
+    }
+
+    public async Task<HttpClient> SignedInAsync(string email, string language = "en")
+    {
+        var client = CreateClient(language);
+        var response = await PostFormAsync(client, "/login", "/login", new() { ["email"] = email, ["password"] = FakeApiState.Password });
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        return client;
+    }
+
+    // Loads the page first, because the form carries the antiforgery token the endpoint requires.
+    public static async Task<HttpResponseMessage> PostFormAsync(
+        HttpClient client, string pagePath, string postPath, Dictionary<string, string> fields)
+    {
+        var page = await GetAsync(client, pagePath);
+        var token = AntiforgeryToken().Match(page).Groups[1].Value;
+        Assert.NotEmpty(token);
+        fields["__RequestVerificationToken"] = token;
+
+        return await client.PostAsync(postPath, new FormUrlEncodedContent(fields));
+    }
+
+    /// <summary>The page at a path, following redirects, as text.</summary>
+    public static async Task<string> GetAsync(HttpClient client, string path) =>
+        WebUtility.HtmlDecode((await GetFollowingAsync(client, path)).Body);
+
+    public static async Task<(string Path, string Body)> GetFollowingAsync(HttpClient client, string path)
+    {
+        for (var hops = 0; hops < 5; hops++)
+        {
+            using var response = await client.GetAsync(path);
+            if (response.StatusCode is not HttpStatusCode.Redirect)
+            {
+                return (path.Split('?')[0], await response.Content.ReadAsStringAsync());
+            }
+
+            path = response.Headers.Location!.OriginalString;
+        }
+
+        throw new InvalidOperationException("Too many redirects.");
+    }
+
+    public ValueTask DisposeAsync() => _web.DisposeAsync();
+
+    [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
+    private static partial Regex AntiforgeryToken();
+
+    private sealed class FakeApi(FakeApiState state) : HttpMessageHandler
+    {
+        private static readonly string[] AllowedWhilePasswordIsPending = ["/auth/me", "/auth/change-password"];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            if (state.Unreachable)
+            {
+                throw new HttpRequestException("Connection refused.");
+            }
+
+            var path = request.RequestUri!.AbsolutePath;
+            var bearer = request.Headers.Authorization?.Parameter;
+            state.Calls.Add((request.Method.Method, path, bearer));
+
+            if (path == "/auth/login")
+            {
+                var login = await request.Content!.ReadFromJsonAsync<Login>(token);
+
+                return state.Accounts.TryGetValue(login!.Email, out var known) && login.Password == known.Password
+                    ? Json(new { tokenType = "Bearer", accessToken = ApiToken + ":" + login.Email, expiresIn = 3600 })
+                    : new HttpResponseMessage(HttpStatusCode.Unauthorized);
+            }
+
+            if (bearer is null || !bearer.StartsWith(ApiToken + ":", StringComparison.Ordinal))
+            {
+                return new HttpResponseMessage(HttpStatusCode.Unauthorized);
+            }
+
+            var email = bearer[(ApiToken.Length + 1)..];
+            if (!state.Accounts.TryGetValue(email, out var account) || state.RejectedSessions.Contains(email))
+            {
+                return new HttpResponseMessage(HttpStatusCode.Unauthorized);
+            }
+
+            if (account.MustChangePassword && !AllowedWhilePasswordIsPending.Contains(path))
+            {
+                return Problem(HttpStatusCode.Forbidden, "You must change your password before doing anything else.");
+            }
+
+            return path switch
+            {
+                "/auth/me" => Json(new
+                {
+                    email,
+                    role = account.Role,
+                    companyName = account.Company,
+                    mustChangePassword = account.MustChangePassword,
+                }),
+                "/auth/change-password" => await ChangePasswordAsync(request, account, token),
+                _ => new HttpResponseMessage(HttpStatusCode.NotFound),
+            };
+        }
+
+        private static async Task<HttpResponseMessage> ChangePasswordAsync(
+            HttpRequestMessage request, FakeApiState.FakeAccount account, CancellationToken token)
+        {
+            var body = await request.Content!.ReadFromJsonAsync<ChangePassword>(token);
+            if (body!.CurrentPassword != account.Password)
+            {
+                return Problem(HttpStatusCode.BadRequest, "The password could not be changed.", "Incorrect password.");
+            }
+
+            if (body.NewPassword.Length < 8 || body.NewPassword == body.CurrentPassword)
+            {
+                return Problem(HttpStatusCode.BadRequest, "The password could not be changed.", "The new password is not valid.");
+            }
+
+            account.Password = body.NewPassword;
+            account.MustChangePassword = false;
+
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        private static HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
+
+        private static HttpResponseMessage Problem(HttpStatusCode status, string title, string? detail = null) =>
+            new(status) { Content = JsonContent.Create(new { title, detail, status = (int)status }) };
+
+        private sealed record Login(string Email, string Password);
+
+        private sealed record ChangePassword(string CurrentPassword, string NewPassword);
+    }
+}

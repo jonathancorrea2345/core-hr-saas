@@ -10,6 +10,10 @@
     {
         <MudAlert Severity="Severity.Error" Class="mb-4">@L["InvalidCredentials"]</MudAlert>
     }
+    else if (Error == "session-ended")
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4">@L["SessionEnded"]</MudAlert>
+    }
     else if (Error == "unavailable")
     {
         <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
