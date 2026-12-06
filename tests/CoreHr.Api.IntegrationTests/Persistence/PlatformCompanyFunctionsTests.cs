@@ -146,6 +146,30 @@ public class PlatformCompanyFunctionsTests(DatabaseFixture database) : IClassFix
         Assert.Equal(PostgresErrorCodes.InvalidParameterValue, exception.SqlState);
     }
 
+    [Fact]
+    public async Task Only_a_platform_admin_account_can_change_a_status_and_nothing_is_recorded_otherwise()
+    {
+        var company = NewCompany();
+        await RegisterAsync(company);
+        var companyAdmin = Account.Create($"admin-{Guid.NewGuid():N}@example.com", AccountRole.CompanyAdmin, company.Id);
+        await using (var context = database.CreateAppContext(company.Id))
+        {
+            context.Add(companyAdmin);
+            await context.SaveChangesAsync();
+        }
+
+        foreach (var account in new[] { companyAdmin.Id, Guid.NewGuid() })
+        {
+            var exception = await Assert.ThrowsAsync<PostgresException>(
+                () => SetStatusAsync(company.Id, "Suspended", account));
+
+            Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, exception.SqlState);
+        }
+
+        Assert.Equal("Active", await AdminScalarAsync<string>($"SELECT status FROM companies WHERE id = '{company.Id}'"));
+        Assert.Equal(0, await AdminScalarAsync<long>($"SELECT count(*) FROM audit_entries WHERE tenant_id = '{company.Id}'"));
+    }
+
     [Theory]
     [InlineData("list_companies")]
     [InlineData("register_company")]
@@ -217,7 +241,7 @@ public class PlatformCompanyFunctionsTests(DatabaseFixture database) : IClassFix
         return rows;
     }
 
-    private async Task<string> SetStatusAsync(Guid companyId, string status)
+    private async Task<string> SetStatusAsync(Guid companyId, string status, Guid? account = null)
     {
         await using var connection = await OpenAppAsync();
         await using var command = new NpgsqlCommand(
@@ -225,7 +249,7 @@ public class PlatformCompanyFunctionsTests(DatabaseFixture database) : IClassFix
             connection);
         command.Parameters.AddWithValue("id", companyId);
         command.Parameters.AddWithValue("status", status);
-        command.Parameters.AddWithValue("account", _platformAccount);
+        command.Parameters.AddWithValue("account", account ?? _platformAccount);
         command.Parameters.AddWithValue("at", Now);
 
         return (string)(await command.ExecuteScalarAsync())!;

@@ -115,6 +115,14 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                         RAISE EXCEPTION 'Unknown company status: %', p_status USING ERRCODE = 'invalid_parameter_value';
                     END IF;
 
+                    -- Only the Platform Admin changes a status, and the audit entry must name that account.
+                    IF NOT EXISTS (
+                        SELECT 1 FROM public.accounts
+                        WHERE id = p_account_id AND role = 'PlatformAdmin' AND tenant_id IS NULL) THEN
+                        RAISE EXCEPTION 'Only a Platform Admin account can change the status of a company.'
+                            USING ERRCODE = 'insufficient_privilege';
+                    END IF;
+
                     SELECT status INTO v_old FROM public.companies WHERE id = p_company_id FOR UPDATE;
                     IF NOT FOUND THEN
                         RETURN 'not_found';
@@ -146,16 +154,17 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // The functions go first, in the reverse order of Up, so none is left pointing at a missing table.
+            migrationBuilder.Sql("DROP FUNCTION set_company_status(uuid, text, uuid, timestamptz);");
+            migrationBuilder.Sql("DROP FUNCTION register_company(uuid, text, text, text, text, timestamptz);");
+            migrationBuilder.Sql("DROP FUNCTION list_companies();");
+
             migrationBuilder.DropTable(
                 name: "audit_entries");
 
             migrationBuilder.DropColumn(
                 name: "must_change_password",
                 table: "accounts");
-
-            migrationBuilder.Sql("DROP FUNCTION set_company_status(uuid, text, uuid, timestamptz);");
-            migrationBuilder.Sql("DROP FUNCTION register_company(uuid, text, text, text, text, timestamptz);");
-            migrationBuilder.Sql("DROP FUNCTION list_companies();");
         }
     }
 }
