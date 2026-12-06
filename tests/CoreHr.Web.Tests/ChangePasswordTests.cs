@@ -1,4 +1,9 @@
 using System.Net;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreHr.Web.Tests;
 
@@ -97,7 +102,6 @@ public class ChangePasswordTests
     {
         await using var web = new WebHarness();
         var client = await web.SignedInAsync(Pending);
-        var token = web.State.Calls.Last(call => call.Path == "/auth/me").Bearer;
 
         var response = await Change(client, "correct", FakeApiState.StrongPassword);
         var confirmation = await WebHarness.GetAsync(client, response.Headers.Location!.OriginalString);
@@ -108,8 +112,58 @@ public class ChangePasswordTests
         Assert.Equal(HttpStatusCode.OK, account.StatusCode);
         Assert.Equal(FakeApiState.StrongPassword, web.State.Accounts[Pending].Password);
         Assert.False(web.State.Accounts[Pending].MustChangePassword);
-        // The same API token keeps working: the session was kept, not started again.
-        Assert.Equal(token, web.State.Calls.Last(call => call.Path == "/auth/change-password").Bearer);
+    }
+
+    [Fact]
+    public async Task The_session_goes_on_with_the_new_token_the_api_answered_and_its_expiry()
+    {
+        await using var web = new WebHarness(services =>
+            services.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, SessionProbe>());
+        var client = await web.SignedInAsync(Pending);
+        var oldToken = await (await client.GetAsync("/change-password/probe-session")).Content.ReadAsStringAsync();
+
+        await Change(client, "correct", FakeApiState.StrongPassword);
+        var session = (await (await client.GetAsync("/change-password/probe-session")).Content.ReadAsStringAsync()).Split('|');
+
+        // The token is the one in the answer, not the one the change was made with, and it works:
+        // the API has already stopped accepting the old one.
+        Assert.NotEqual(oldToken.Split('|')[0], session[0]);
+        Assert.Equal(web.State.Accounts[Pending].CurrentToken, session[0]);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/company")).StatusCode);
+        Assert.Equal(web.State.Accounts[Pending].CurrentToken, web.State.Calls.Last(call => call.Path == "/company").Bearer);
+        // The cookie expires with the new token (the simulated API answers 30 minutes), not with the first one (1 hour).
+        var remaining = DateTimeOffset.Parse(session[1], System.Globalization.CultureInfo.InvariantCulture) - DateTimeOffset.UtcNow;
+        Assert.InRange(remaining.TotalSeconds, 1700, 1810);
+    }
+
+    [Fact]
+    public async Task A_rejected_change_keeps_the_token_the_session_had()
+    {
+        await using var web = new WebHarness(services =>
+            services.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, SessionProbe>());
+        var client = await web.SignedInAsync(Pending);
+        var before = await (await client.GetAsync("/change-password/probe-session")).Content.ReadAsStringAsync();
+
+        await Change(client, "wrong", FakeApiState.StrongPassword);
+        var after = await (await client.GetAsync("/change-password/probe-session")).Content.ReadAsStringAsync();
+
+        Assert.Equal(before, after);
+    }
+
+    // Shows what the cookie of the session holds, so a test can see the token and expiry without reading the cookie.
+    private sealed class SessionProbe : Microsoft.AspNetCore.Hosting.IStartupFilter
+    {
+        public Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> Configure(
+            Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> next) => app =>
+        {
+            next(app);
+            app.UseEndpoints(endpoints => endpoints.MapGet("/change-password/probe-session", async (HttpContext context) =>
+            {
+                var result = await context.AuthenticateAsync();
+
+                return $"{result.Properties!.GetTokenValue("access_token")}|{result.Properties!.ExpiresUtc:O}";
+            }));
+        };
     }
 
     [Theory]

@@ -81,6 +81,12 @@ internal sealed class FakeApiState
         public bool MustChangePassword { get; set; } = mustChangePassword;
 
         public string Password { get; set; } = FakeApiState.Password;
+
+        /// <summary>Raised each time the password changes; a token of an earlier version is rejected, as with the security stamp.</summary>
+        public int SessionVersion { get; set; } = 1;
+
+        /// <summary>The last token the simulated API issued to this account.</summary>
+        public string? CurrentToken { get; set; }
     }
 }
 
@@ -187,7 +193,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 var login = await request.Content!.ReadFromJsonAsync<Login>(token);
 
                 return state.Accounts.TryGetValue(login!.Email, out var known) && login.Password == known.Password
-                    ? Json(new { tokenType = "Bearer", accessToken = ApiToken + ":" + login.Email, expiresIn = 3600 })
+                    ? Json(new { tokenType = "Bearer", accessToken = IssueToken(login.Email, known), expiresIn = 3600 })
                     : new HttpResponseMessage(HttpStatusCode.Unauthorized);
             }
 
@@ -196,8 +202,10 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 return new HttpResponseMessage(HttpStatusCode.Unauthorized);
             }
 
-            var email = bearer[(ApiToken.Length + 1)..];
-            if (!state.Accounts.TryGetValue(email, out var account) || state.RejectedSessions.Contains(email))
+            var identity = bearer[(ApiToken.Length + 1)..].Split('#');
+            var email = identity[0];
+            var version = identity.Length > 1 ? int.Parse(identity[1]) : 1;
+            if (!state.Accounts.TryGetValue(email, out var account) || state.RejectedSessions.Contains(email) || account.SessionVersion != version)
             {
                 return new HttpResponseMessage(HttpStatusCode.Unauthorized);
             }
@@ -236,7 +244,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                     companyName = account.Company,
                     mustChangePassword = account.MustChangePassword,
                 }),
-                "/auth/change-password" => await ChangePasswordAsync(request, account, token),
+                "/auth/change-password" => await ChangePasswordAsync(request, email, account, token),
                 "/company" => await ConfigurationAsync(request, account, token),
                 _ => new HttpResponseMessage(HttpStatusCode.NotFound),
             };
@@ -369,7 +377,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
         }
 
         private static async Task<HttpResponseMessage> ChangePasswordAsync(
-            HttpRequestMessage request, FakeApiState.FakeAccount account, CancellationToken token)
+            HttpRequestMessage request, string email, FakeApiState.FakeAccount account, CancellationToken token)
         {
             var body = await request.Content!.ReadFromJsonAsync<ChangePassword>(token);
             if (body!.CurrentPassword != account.Password)
@@ -385,7 +393,20 @@ internal sealed partial class WebHarness : IAsyncDisposable
             account.Password = body.NewPassword;
             account.MustChangePassword = false;
 
-            return new HttpResponseMessage(HttpStatusCode.NoContent);
+            // The change replaces the stamp: the token it was made with stops working and the answer carries a new one.
+            account.SessionVersion++;
+
+            return Json(new { tokenType = "Bearer", accessToken = IssueToken(email, account), expiresIn = 1800 });
+        }
+
+        // The first token has the plain form; each later version adds its number, so the version can be told apart.
+        private static string IssueToken(string email, FakeApiState.FakeAccount account)
+        {
+            account.CurrentToken = account.SessionVersion == 1
+                ? $"{ApiToken}:{email}"
+                : $"{ApiToken}:{email}#{account.SessionVersion}";
+
+            return account.CurrentToken;
         }
 
         private static HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };

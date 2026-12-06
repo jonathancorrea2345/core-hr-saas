@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CoreHr.Contracts.Authentication;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
@@ -52,7 +53,7 @@ internal static class PasswordChangeEndpoints
         switch (result.Status)
         {
             case ApiStatus.Success:
-                await ForgetPendingChangeAsync(context);
+                await RenewSessionAsync(context, result.Value!);
                 return Results.LocalRedirect($"{ChangePath}?changed=true");
             case ApiStatus.Rejected:
                 return Results.LocalRedirect($"{ChangePath}?error=rejected");
@@ -63,14 +64,20 @@ internal static class PasswordChangeEndpoints
         }
     }
 
-    // The same session, token and expiry, without the mark: the person does not have to sign in again.
-    private static async Task ForgetPendingChangeAsync(HttpContext context)
+    // The same session with the token the API answered, which lives as long as that token does, and without the mark
+    // of the pending password: the API ended the old token with the change, and the person must not sign in again.
+    private static async Task RenewSessionAsync(HttpContext context, AccessTokenResponse token)
     {
         var scheme = CookieAuthenticationDefaults.AuthenticationScheme;
         var current = await context.AuthenticateAsync(scheme);
         var claims = current.Principal!.Claims.Where(claim => claim.Type != SignInEndpoints.MustChangePasswordClaim);
 
-        await context.SignInAsync(scheme, new ClaimsPrincipal(new ClaimsIdentity(claims, scheme)), current.Properties);
+        var properties = current.Properties!;
+        properties.UpdateTokenValue(SignInEndpoints.AccessTokenName, token.AccessToken);
+        properties.IssuedUtc = DateTimeOffset.UtcNow;
+        properties.ExpiresUtc = DateTimeOffset.UtcNow.AddSeconds(token.ExpiresIn);
+
+        await context.SignInAsync(scheme, new ClaimsPrincipal(new ClaimsIdentity(claims, scheme)), properties);
     }
 
     private static bool IsReachable(PathString path) =>

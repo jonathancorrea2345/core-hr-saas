@@ -41,8 +41,8 @@ internal sealed record ApiResult<T>(ApiStatus Status, T? Value = default, string
 /// </summary>
 internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor accessor)
 {
-    public async Task<ApiResult> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken cancellationToken) =>
-        await SendAsync<object>(
+    public Task<ApiResult<AccessTokenResponse>> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken cancellationToken) =>
+        SendAsync<AccessTokenResponse>(
             HttpMethod.Post, "/auth/change-password", new ChangePasswordRequest(currentPassword, newPassword), cancellationToken);
 
     public Task<ApiResult<IReadOnlyList<CompanyResponse>>> ListCompaniesAsync(CancellationToken cancellationToken) =>
