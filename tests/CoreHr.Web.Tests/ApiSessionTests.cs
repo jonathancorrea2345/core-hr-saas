@@ -65,6 +65,16 @@ public class ApiSessionTests
     }
 
     [Fact]
+    public async Task A_refusal_for_the_role_is_not_taken_for_a_pending_password()
+    {
+        await using var web = CreateHarness();
+        var client = await web.SignedInAsync("admin@andina.example");
+
+        // A company admin may not list companies: the API answers 403 with no mention of the password.
+        Assert.Equal("Forbidden", await (await client.PostAsync("/probe/other", null)).Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Data_the_api_does_not_accept_is_reported_with_its_reason()
     {
         await using var web = CreateHarness();

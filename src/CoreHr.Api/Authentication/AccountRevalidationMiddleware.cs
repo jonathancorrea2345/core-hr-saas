@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CoreHr.Contracts.Authentication;
 using CoreHr.Domain.Accounts;
 using CoreHr.Domain.Companies;
 using CoreHr.Infrastructure.Persistence;
@@ -63,7 +64,7 @@ internal static class AccountRevalidationMiddleware
             {
                 await Results.Problem(
                         statusCode: StatusCodes.Status403Forbidden,
-                        title: "You must change your password before doing anything else.")
+                        title: PasswordChangeProblem.Title)
                     .ExecuteAsync(context);
                 return;
             }

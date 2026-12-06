@@ -164,7 +164,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
 
             if (account.MustChangePassword && !AllowedWhilePasswordIsPending.Contains(path))
             {
-                return Problem(HttpStatusCode.Forbidden, "You must change your password before doing anything else.");
+                return Problem(HttpStatusCode.Forbidden, CoreHr.Contracts.Authentication.PasswordChangeProblem.Title);
             }
 
             return path switch
@@ -177,6 +177,9 @@ internal sealed partial class WebHarness : IAsyncDisposable
                     mustChangePassword = account.MustChangePassword,
                 }),
                 "/auth/change-password" => await ChangePasswordAsync(request, account, token),
+                "/companies" => account.Role == "PlatformAdmin"
+                    ? Json(Array.Empty<object>())
+                    : new HttpResponseMessage(HttpStatusCode.Forbidden),
                 _ => new HttpResponseMessage(HttpStatusCode.NotFound),
             };
         }

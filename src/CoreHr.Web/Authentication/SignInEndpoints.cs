@@ -24,7 +24,6 @@ internal static class SignInEndpoints
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
                 options.Cookie.SameSite = SameSiteMode.Lax;
                 options.LoginPath = "/login";
-                options.AccessDeniedPath = "/not-found";
                 options.ReturnUrlParameter = "returnUrl";
                 // The session ends when the API token does, so the cookie is never extended.
                 options.SlidingExpiration = false;

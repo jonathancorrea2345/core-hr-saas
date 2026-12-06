@@ -22,6 +22,9 @@ internal enum ApiStatus
     /// <summary>The account still has to replace its initial password.</summary>
     PasswordChangePending,
 
+    /// <summary>The account has no permission for this, whatever its password.</summary>
+    Forbidden,
+
     Unavailable,
 }
 
@@ -67,7 +70,11 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
             return response.StatusCode switch
             {
                 HttpStatusCode.Unauthorized => new ApiResult<T>(ApiStatus.SessionRejected),
-                HttpStatusCode.Forbidden => new ApiResult<T>(ApiStatus.PasswordChangePending),
+                // Only this refusal means the password; any other one is a plain lack of permission.
+                HttpStatusCode.Forbidden => new ApiResult<T>(
+                    await ReadProblemTitleAsync(response, cancellationToken) == PasswordChangeProblem.Title
+                        ? ApiStatus.PasswordChangePending
+                        : ApiStatus.Forbidden),
                 HttpStatusCode.BadRequest or HttpStatusCode.NotFound or HttpStatusCode.Conflict =>
                     new ApiResult<T>(ApiStatus.Rejected, Problem: await ReadProblemAsync(response, cancellationToken)),
                 _ when response.IsSuccessStatusCode => new ApiResult<T>(ApiStatus.Success, await ReadValueAsync<T>(response, cancellationToken)),
@@ -106,6 +113,19 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
         }
         catch (JsonException)
         {
+            return null;
+        }
+    }
+
+    private static async Task<string?> ReadProblemTitleAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await response.Content.ReadFromJsonAsync<Problem>(cancellationToken))?.Title;
+        }
+        catch (JsonException)
+        {
+            // A refusal with no problem details, such as the plain 403 of a role.
             return null;
         }
     }
