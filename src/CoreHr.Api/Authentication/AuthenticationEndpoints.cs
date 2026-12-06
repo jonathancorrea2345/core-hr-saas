@@ -16,6 +16,7 @@ internal static class AuthenticationEndpoints
     public static void MapAuthentication(this IEndpointRouteBuilder app)
     {
         app.MapPost("/auth/login", LoginAsync).AllowAnonymous();
+        app.MapPost("/auth/forgot-password", ForgotPasswordAsync).AllowAnonymous();
         // An account that still has its initial password can only look at itself and replace that password.
         app.MapGet("/auth/me", CurrentAccountAsync)
             .RequireAuthorization()
@@ -103,6 +104,29 @@ internal static class AuthenticationEndpoints
         // The new one carries the new stamp and lets the person carry on without signing in again.
         return Results.SignIn(CreatePrincipal(account), authenticationScheme: BearerTokenDefaults.AuthenticationScheme);
     }
+
+    private static async Task<IResult> ForgotPasswordAsync(
+        ForgotPasswordRequest request,
+        PasswordRecovery recovery,
+        CancellationToken cancellationToken)
+    {
+        if (!IsEmailAddress(request.Email))
+        {
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "A valid email is required.");
+        }
+
+        await recovery.RequestAsync(request.Email, cancellationToken);
+
+        // The same answer whether the account exists or not.
+        return Results.Json(
+            new PasswordRecoveryRequestedResponse("If the account exists, an email with the next steps will be sent."),
+            statusCode: StatusCodes.Status202Accepted);
+    }
+
+    private static bool IsEmailAddress(string? value) =>
+        !string.IsNullOrWhiteSpace(value)
+        && System.Net.Mail.MailAddress.TryCreate(value.Trim(), out var address)
+        && address.Address == value.Trim();
 
     private static async Task<IResult> LoginAsync(
         LoginRequest request,

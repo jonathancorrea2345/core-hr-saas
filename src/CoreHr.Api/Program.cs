@@ -46,7 +46,8 @@ builder.Services
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
         options.User.RequireUniqueEmail = true;
     })
-    .AddEntityFrameworkStores<CoreHrDbContext>();
+    .AddEntityFrameworkStores<CoreHrDbContext>()
+    .AddPasswordRecovery(builder.Configuration);
 builder.Services.AddSmtpMail(builder.Configuration);
 builder.Services.AddScoped<AccountTenantLookup>();
 builder.Services.AddScoped<SignInService>();

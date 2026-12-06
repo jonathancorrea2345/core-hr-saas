@@ -14,7 +14,9 @@ public sealed class MailConfigurationTests(DatabaseFixture database) : IClassFix
         // Production has no mail settings in its files, so the environment must bring both.
         using var api = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseEnvironment("Production").UseSetting("ConnectionStrings:CoreHr", database.AppConnectionString);
+            builder.UseEnvironment("Production")
+                .UseSetting("ConnectionStrings:CoreHr", database.AppConnectionString)
+                .UseSetting("Web:BaseUrl", "https://web.example");
             foreach (var setting in new[] { "Mail:Host", "Mail:From" }.Where(setting => setting != missing))
             {
                 builder.UseSetting(setting, "set.example");

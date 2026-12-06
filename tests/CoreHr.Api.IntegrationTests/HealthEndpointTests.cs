@@ -70,5 +70,6 @@ public class HealthEndpointTests(DatabaseFixture database) : IClassFixture<Datab
             .UseEnvironment(environment)
             .UseSetting("ConnectionStrings:CoreHr", connectionString)
             .UseSetting("Mail:Host", "localhost")
-            .UseSetting("Mail:From", "no-reply@corehr.example"));
+            .UseSetting("Mail:From", "no-reply@corehr.example")
+            .UseSetting("Web:BaseUrl", "https://web.example"));
 }
