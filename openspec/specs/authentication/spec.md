@@ -39,7 +39,7 @@ La web SHALL permitir cerrar la sesión.
 - **THEN** las páginas protegidas piden iniciar sesión otra vez
 
 ### Requirement: Cuenta autenticada
-La API SHALL informar el correo, el rol y la empresa de la cuenta autenticada, y MUST rechazar la consulta sin autenticación.
+La API SHALL informar el correo, el rol, la empresa y si debe cambiar su contraseña de la cuenta autenticada, y MUST rechazar la consulta sin autenticación.
 
 #### Scenario: Company Admin
 - **WHEN** un Company Admin consulta su cuenta
@@ -49,6 +49,67 @@ La API SHALL informar el correo, el rol y la empresa de la cuenta autenticada, y
 - **WHEN** el Platform Admin consulta su cuenta
 - **THEN** ve su correo y su rol, sin empresa
 
+#### Scenario: Contraseña inicial
+- **WHEN** una cuenta con contraseña inicial consulta su cuenta
+- **THEN** la respuesta indica que debe cambiar su contraseña
+
 #### Scenario: Sin autenticación
 - **WHEN** se consulta sin sesión
 - **THEN** la API rechaza la petición
+
+### Requirement: Revalidación en cada petición
+En cada petición autenticada, la API MUST comprobar que la cuenta sigue existiendo y que su empresa no está suspendida, aunque el token siga vigente.
+
+#### Scenario: Empresa suspendida con sesión abierta
+- **WHEN** se suspende una empresa y una de sus cuentas hace una petición con un token vigente
+- **THEN** la API rechaza la petición como no autenticada
+
+#### Scenario: Cuenta inexistente
+- **WHEN** una petición llega con un token vigente de una cuenta que ya no existe
+- **THEN** la API rechaza la petición como no autenticada
+
+#### Scenario: Empresa reactivada
+- **WHEN** se reactiva la empresa
+- **THEN** las peticiones con un token vigente vuelven a aceptarse
+
+#### Scenario: Platform Admin
+- **WHEN** el Platform Admin hace una petición
+- **THEN** no depende del estado de ninguna empresa
+
+### Requirement: Cambio obligatorio de la contraseña inicial
+Una cuenta creada con una contraseña que definió otra persona SHALL cambiarla antes de hacer cualquier otra cosa. Mientras no lo haga, la API MUST rechazar toda petición salvo consultar su cuenta y cambiar la contraseña.
+
+#### Scenario: Petición antes de cambiarla
+- **WHEN** una cuenta con contraseña inicial intenta otra operación
+- **THEN** la API la rechaza e indica que debe cambiar su contraseña
+
+#### Scenario: Cambio correcto
+- **WHEN** la cuenta envía su contraseña actual y una nueva contraseña válida
+- **THEN** la contraseña cambia, la obligación termina y la cuenta puede operar con normalidad
+
+#### Scenario: Contraseña actual incorrecta
+- **WHEN** la cuenta envía una contraseña actual incorrecta
+- **THEN** se rechaza y la contraseña no cambia
+
+#### Scenario: Contraseña nueva inválida
+- **WHEN** la contraseña nueva no cumple las reglas, o es igual a la actual
+- **THEN** se rechaza y la obligación sigue en pie
+
+#### Scenario: Cambio sin obligación
+- **WHEN** una cuenta que no tiene la obligación cambia su contraseña con datos correctos
+- **THEN** la contraseña cambia
+
+#### Scenario: Sin autenticación
+- **WHEN** se intenta cambiar la contraseña sin sesión
+- **THEN** la API rechaza la petición
+
+### Requirement: Intentos al cambiar la contraseña
+Una contraseña actual incorrecta al cambiar la contraseña MUST contar como intento fallido del bloqueo temporal, igual que en el inicio de sesión. Mientras la cuenta esté bloqueada, la API MUST rechazar el cambio aunque la contraseña actual sea correcta.
+
+#### Scenario: Quinto intento fallido
+- **WHEN** se envía una contraseña actual incorrecta 5 veces seguidas, al cambiarla o al iniciar sesión
+- **THEN** la cuenta se bloquea y se rechazan tanto el inicio de sesión como el cambio de contraseña, aunque la contraseña actual sea correcta
+
+#### Scenario: Cambio correcto
+- **WHEN** la contraseña se cambia con la contraseña actual correcta
+- **THEN** los intentos fallidos acumulados se olvidan
