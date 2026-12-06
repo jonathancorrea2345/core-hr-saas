@@ -17,6 +17,7 @@ internal static class AuthenticationEndpoints
     {
         app.MapPost("/auth/login", LoginAsync).AllowAnonymous();
         app.MapPost("/auth/forgot-password", ForgotPasswordAsync).AllowAnonymous();
+        app.MapPost("/auth/reset-password", ResetPasswordAsync).AllowAnonymous();
         // An account that still has its initial password can only look at itself and replace that password.
         app.MapGet("/auth/me", CurrentAccountAsync)
             .RequireAuthorization()
@@ -121,6 +122,26 @@ internal static class AuthenticationEndpoints
         return Results.Json(
             new PasswordRecoveryRequestedResponse("If the account exists, an email with the next steps will be sent."),
             statusCode: StatusCodes.Status202Accepted);
+    }
+
+    private static async Task<IResult> ResetPasswordAsync(
+        ResetPasswordRequest request,
+        PasswordRecovery recovery,
+        CancellationToken cancellationToken)
+    {
+        var reset = await recovery.ResetAsync(request.Email, request.Token, request.NewPassword, cancellationToken);
+
+        return reset.Outcome switch
+        {
+            PasswordResetOutcome.Done => Results.NoContent(),
+            // The same answer for a false, used or expired code and for an unknown account.
+            PasswordResetOutcome.InvalidLink => Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest, title: "The link is invalid or expired."),
+            _ => Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "The password could not be reset.",
+                detail: string.Join(" ", reset.Reasons)),
+        };
     }
 
     private static bool IsEmailAddress(string? value) =>

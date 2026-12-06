@@ -64,6 +64,59 @@ public sealed class PasswordRecovery(
         }
     }
 
+    /// <summary>
+    /// Defines a new password with the code of a mailed link. A wrong, used or expired code, an unknown email and the
+    /// code of another account all end as <see cref="PasswordResetOutcome.InvalidLink"/>, so none tells the others apart.
+    /// </summary>
+    public async Task<PasswordReset> ResetAsync(string email, string token, string newPassword, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(token) || !TryDecode(token, out var code))
+        {
+            return new PasswordReset(PasswordResetOutcome.InvalidLink, []);
+        }
+
+        email = email.Trim();
+        tenant.TenantId = await tenantLookup.FindAsync(email, cancellationToken);
+        var account = await users.FindByEmailAsync(email);
+        if (account is null)
+        {
+            return new PasswordReset(PasswordResetOutcome.InvalidLink, []);
+        }
+
+        // Cleared in memory so the single save that replaces the password also ends the obligation of an initial one.
+        // Nothing is saved when the code or the password is rejected, so the link goes on working for a weak password.
+        account.PasswordWasChanged();
+        var result = await users.ResetPasswordAsync(account, code, newPassword);
+        if (!result.Succeeded)
+        {
+            return result.Errors.Any(error => error.Code == nameof(IdentityErrorDescriber.InvalidToken))
+                ? new PasswordReset(PasswordResetOutcome.InvalidLink, [])
+                : new PasswordReset(PasswordResetOutcome.PasswordRejected, [.. result.Errors.Select(error => error.Description)]);
+        }
+
+        // Whoever proved ownership of the mailbox is not locked out by the attempts of someone else.
+        await users.SetLockoutEndDateAsync(account, null);
+        await users.ResetAccessFailedCountAsync(account);
+
+        return new PasswordReset(PasswordResetOutcome.Done, []);
+    }
+
+    private static bool TryDecode(string token, out string code)
+    {
+        try
+        {
+            code = Encoding.UTF8.GetString(Base64Url.DecodeFromChars(token));
+
+            return true;
+        }
+        catch (FormatException)
+        {
+            code = "";
+
+            return false;
+        }
+    }
+
     // The base address comes from the configuration, never from the request, so a forged Host cannot redirect the link.
     private string BuildLink(string email, string code) =>
         $"{web.Value.BaseUrl.TrimEnd('/')}/reset-password?email={Uri.EscapeDataString(email)}&token={Base64Url.EncodeToString(Encoding.UTF8.GetBytes(code))}";
