@@ -97,7 +97,7 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
                 HttpStatusCode.NotFound => new ApiResult<T>(ApiStatus.NotFound, Problem: await ReadProblemAsync(response, cancellationToken)),
                 HttpStatusCode.BadRequest or HttpStatusCode.Conflict =>
                     new ApiResult<T>(ApiStatus.Rejected, Problem: await ReadProblemAsync(response, cancellationToken)),
-                _ when response.IsSuccessStatusCode => new ApiResult<T>(ApiStatus.Success, await ReadValueAsync<T>(response, cancellationToken)),
+                _ when response.IsSuccessStatusCode => await ReadSuccessAsync<T>(response, cancellationToken),
                 _ => new ApiResult<T>(ApiStatus.Unavailable),
             };
         }
@@ -114,6 +114,16 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
             // The request timed out.
             return new ApiResult<T>(ApiStatus.Unavailable);
         }
+    }
+
+    // A call that should bring data and brings none, such as an answer a proxy emptied, is not a success.
+    private static async Task<ApiResult<T>> ReadSuccessAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        var value = await ReadValueAsync<T>(response, cancellationToken);
+
+        return value is null && typeof(T) != typeof(object)
+            ? new ApiResult<T>(ApiStatus.Unavailable)
+            : new ApiResult<T>(ApiStatus.Success, value);
     }
 
     private static async Task<T?> ReadValueAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken) =>

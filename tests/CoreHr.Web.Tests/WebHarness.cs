@@ -53,6 +53,9 @@ internal sealed class FakeApiState
     /// <summary>Errors on companies answer with an HTML page, as a proxy in front of the API would.</summary>
     public bool HtmlErrors { get; set; }
 
+    /// <summary>Successful answers have no body at all, as when a proxy drops it.</summary>
+    public bool EmptyBodies { get; set; }
+
     public HttpStatusCode HtmlErrorStatus { get; set; } = HttpStatusCode.Forbidden;
 
     /// <summary>The path and bearer token of each call, in order.</summary>
@@ -197,6 +200,11 @@ internal sealed partial class WebHarness : IAsyncDisposable
             if (!state.Accounts.TryGetValue(email, out var account) || state.RejectedSessions.Contains(email))
             {
                 return new HttpResponseMessage(HttpStatusCode.Unauthorized);
+            }
+
+            if (state.EmptyBodies)
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK);
             }
 
             if (state.HtmlErrors && path.StartsWith("/companies", StringComparison.Ordinal))

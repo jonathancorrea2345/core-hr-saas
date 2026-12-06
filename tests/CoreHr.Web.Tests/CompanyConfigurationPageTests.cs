@@ -195,6 +195,20 @@ public class CompanyConfigurationPageTests
     }
 
     [Fact]
+    public async Task An_answer_with_no_body_is_reported_as_unavailable_not_as_a_crash()
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(CompanyAdmin);
+        web.State.EmptyBodies = true;
+
+        var response = await client.GetAsync(Path);
+        var page = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("service is unavailable", page);
+    }
+
+    [Fact]
     public async Task An_api_that_does_not_answer_is_reported_when_the_page_is_opened()
     {
         await using var web = new WebHarness();
