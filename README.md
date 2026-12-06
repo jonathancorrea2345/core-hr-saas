@@ -15,7 +15,7 @@ Entrega 1, base del proyecto:
 | Aislamiento entre empresas (filtros de consulta y Row-Level Security) | Completada |
 | Estado de la API y página web de estado | Completada |
 | Entorno con Docker Compose | Completada |
-| Integración continua | Pendiente |
+| Integración continua | Completada |
 
 Entregas posteriores: empresas y autenticación, departamentos y cargos, empleados, organigrama e importación desde CSV.
 

@@ -16,4 +16,4 @@
 
 ## 3. T6: integración continua
 
-- [ ] 3.1 Flujo de GitHub Actions que compila y ejecuta las pruebas
+- [x] 3.1 Flujo de GitHub Actions que compila y ejecuta las pruebas
