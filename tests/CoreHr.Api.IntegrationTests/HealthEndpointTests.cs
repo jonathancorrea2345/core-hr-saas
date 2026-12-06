@@ -68,5 +68,7 @@ public class HealthEndpointTests(DatabaseFixture database) : IClassFixture<Datab
     private static WebApplicationFactory<Program> CreateApi(string connectionString, string environment = "Development") =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
             .UseEnvironment(environment)
-            .UseSetting("ConnectionStrings:CoreHr", connectionString));
+            .UseSetting("ConnectionStrings:CoreHr", connectionString)
+            .UseSetting("Mail:Host", "localhost")
+            .UseSetting("Mail:From", "no-reply@corehr.example"));
 }

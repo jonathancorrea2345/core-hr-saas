@@ -126,7 +126,9 @@ public class DemoDataTests(DatabaseFixture database) : IClassFixture<DatabaseFix
         {
             builder.UseEnvironment(environment)
                 .UseSetting("ConnectionStrings:CoreHr", database.AppConnectionString)
-                .UseSetting("DemoData:Enabled", "true");
+                .UseSetting("DemoData:Enabled", "true")
+                .UseSetting("Mail:Host", "localhost")
+                .UseSetting("Mail:From", "no-reply@corehr.example");
             if (platformPassword is not null)
             {
                 builder.UseSetting("DemoData:PlatformAdminPassword", platformPassword);

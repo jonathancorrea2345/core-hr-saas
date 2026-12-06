@@ -48,6 +48,11 @@ services:
         Host=db;Database=corehr;Username=corehr_app;Password=${COREHR_APP_PASSWORD}
       # Fictitious demo companies. In Development their passwords come from appsettings.Development.json.
       DemoData__Enabled: "true"
+      # Password recovery mail goes to the Mailpit below; the link points at the web.
+      Mail__Host: mail
+      Mail__Port: "1025"
+      Mail__From: no-reply@corehr.example
+      Web__BaseUrl: https://localhost:7255
       DataProtection__KeysPath: /keys
     ports:
       - "127.0.0.1:7008:8443"
@@ -81,6 +86,7 @@ services:
     image: axllent/mailpit:v1
     ports:
       - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
     restart: unless-stopped
 
 volumes:

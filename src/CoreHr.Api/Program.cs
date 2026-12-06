@@ -8,6 +8,7 @@ using CoreHr.Infrastructure.Persistence;
 using CoreHr.Infrastructure.Tenancy;
 using CoreHr.Infrastructure.Accounts;
 using CoreHr.Infrastructure.Demo;
+using CoreHr.Infrastructure.Mail;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -46,6 +47,7 @@ builder.Services
         options.User.RequireUniqueEmail = true;
     })
     .AddEntityFrameworkStores<CoreHrDbContext>();
+builder.Services.AddSmtpMail(builder.Configuration);
 builder.Services.AddScoped<AccountTenantLookup>();
 builder.Services.AddScoped<SignInService>();
 builder.Services.AddAuthentication(BearerTokenDefaults.AuthenticationScheme).AddBearerToken();

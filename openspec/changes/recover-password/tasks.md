@@ -10,7 +10,7 @@ Cada grupo va en su propia rama, con `/code-review` antes de integrarlo a `main`
 
 ## 2. T19: correo y recuperación en la API
 
-- [ ] 2.1 `IMailSender` en `Application`, `SmtpMailSender` con MailKit en `Infrastructure`, configuración `Mail__*` y `Web__BaseUrl` en `compose.yaml` y en la configuración de desarrollo, y un remitente de pruebas que guarda los mensajes; prueba del envío contra un servidor SMTP de pruebas
+- [x] 2.1 `IMailSender` en `Application`, `SmtpMailSender` con MailKit en `Infrastructure`, configuración `Mail__*` y `Web__BaseUrl` en `compose.yaml` y en la configuración de desarrollo, y un remitente de pruebas que guarda los mensajes; prueba del envío contra un servidor SMTP de pruebas
 - [ ] 2.2 `PasswordRecoveryTokenProvider` de 1 hora y `POST /auth/forgot-password` con respuesta idéntica, sin correo para empresa suspendida, idioma de la empresa (español para el Platform Admin) y enlace con la dirección configurada; pruebas de cuenta existente, inexistente, empresa suspendida, Platform Admin, idioma, correo mal formado y envío que falla
 - [ ] 2.3 `POST /auth/reset-password`: contraseña nueva con el enlace, un solo uso, vencimiento, bloqueo temporal levantado y obligación de contraseña inicial terminada; pruebas de enlace usado, vencido, falso, de otra cuenta, contraseña inválida (el enlace sigue sirviendo) y sesiones anteriores rechazadas
 
