@@ -65,6 +65,9 @@ internal static class AuthenticationEndpoints
             return Results.Unauthorized();
         }
 
+        // Cleared in memory first so the single save that replaces the password also ends the obligation.
+        // Nothing is saved when the change is rejected, so a rejection leaves the account as it was.
+        account.PasswordWasChanged();
         var result = await users.ChangePasswordAsync(account, request.CurrentPassword, request.NewPassword);
         if (!result.Succeeded)
         {
@@ -74,10 +77,6 @@ internal static class AuthenticationEndpoints
                 title: "The password could not be changed.",
                 detail: string.Join(" ", result.Errors.Select(error => error.Description)));
         }
-
-        // The password is already replaced; if this second save fails the account just has to change it again.
-        account.PasswordWasChanged();
-        await users.UpdateAsync(account);
 
         return Results.NoContent();
     }

@@ -85,6 +85,20 @@ public sealed class AccountSessionTests(DatabaseFixture database) : IClassFixtur
     }
 
     [Fact]
+    public async Task A_stale_token_does_not_stop_a_new_sign_in()
+    {
+        var company = await CreateCompanyAsync();
+        var gone = await CreateAccountAsync(AccountRole.Employee, company);
+        var staleClient = await SignedInAsync(gone);
+        var other = await CreateAccountAsync(AccountRole.Employee, company);
+        await AdminExecuteAsync($"DELETE FROM accounts WHERE normalized_email = '{gone.ToUpperInvariant()}'");
+
+        var response = await staleClient.PostAsJsonAsync("/auth/login", new LoginRequest(other, Password));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task The_platform_admin_does_not_depend_on_any_company()
     {
         var company = await CreateCompanyAsync();

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CoreHr.Domain.Accounts;
 using CoreHr.Domain.Companies;
 using CoreHr.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoreHr.Api.Authentication;
@@ -26,7 +27,9 @@ internal static class AccountRevalidationMiddleware
     public static IApplicationBuilder UseAccountRevalidation(this IApplicationBuilder app) =>
         app.Use(async (context, next) =>
         {
-            if (context.User.Identity?.IsAuthenticated != true)
+            // An anonymous endpoint, such as sign-in, must work even when the client still sends an old token.
+            if (context.User.Identity?.IsAuthenticated != true
+                || context.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null)
             {
                 await next();
                 return;
