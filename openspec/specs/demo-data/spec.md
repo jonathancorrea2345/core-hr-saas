@@ -1,0 +1,43 @@
+# demo-data Specification
+
+## Purpose
+
+Deja el sistema listo para demostrarlo, con cuentas y empresas ficticias que permiten ver el aislamiento.
+
+## Requirements
+
+### Requirement: Carga habilitada por configuración
+Cuando la configuración lo habilita, el sistema SHALL cargar un Platform Admin y dos empresas ficticias distintas, cada una con su Company Admin. Deshabilitada, MUST NOT cargar nada.
+
+#### Scenario: Habilitada
+- **WHEN** la API arranca con la carga habilitada
+- **THEN** las tres cuentas pueden iniciar sesión
+
+#### Scenario: Deshabilitada
+- **WHEN** la API arranca sin habilitarla
+- **THEN** no se crean empresas ni cuentas
+
+### Requirement: Carga repetible
+Repetir la carga MUST NOT duplicar datos ni cambiar las contraseñas existentes.
+
+#### Scenario: Segundo arranque
+- **WHEN** la API arranca otra vez con la carga habilitada
+- **THEN** siguen existiendo las mismas empresas y cuentas
+
+### Requirement: Contraseñas de desarrollo
+En `Development`, las contraseñas demo SHALL venir de `appsettings.Development.json`: una compartida por las cuentas de las empresas y otra para el Platform Admin. Son ficticias y públicas.
+
+#### Scenario: Desarrollo
+- **WHEN** la API arranca en `Development` con la carga habilitada
+- **THEN** las cuentas demo usan las contraseñas de `appsettings.Development.json`
+
+### Requirement: Contraseñas fuera de desarrollo
+Fuera de `Development`, las contraseñas demo SHALL venir de variables de entorno. La API MUST NOT arrancar si falta una o si recibe una contraseña pública de desarrollo.
+
+#### Scenario: Contraseña ausente
+- **WHEN** la carga está habilitada fuera de `Development` y falta una contraseña
+- **THEN** la API no arranca e indica qué variable falta
+
+#### Scenario: Contraseña pública
+- **WHEN** la carga está habilitada fuera de `Development` con una contraseña pública de desarrollo
+- **THEN** la API no arranca
