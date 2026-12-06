@@ -14,8 +14,8 @@ Cada grupo va en su propia rama, con `/code-review` y `/security-review` antes d
 
 ## 3. T13: empresas del Platform Admin
 
-- [ ] 3.1 Registro atómico de empresa y Company Admin inicial, con `POST /companies` y `GET /companies`; pruebas de duplicados, datos inválidos y reversión
-- [ ] 3.2 `POST /companies/{id}/suspend` y `/reactivate` con su registro de auditoría; pruebas de inicio de sesión y de sesión abierta tras suspender
+- [x] 3.1 Registro atómico de empresa y Company Admin inicial, con `POST /companies` y `GET /companies`; pruebas de duplicados, datos inválidos y reversión
+- [x] 3.2 `POST /companies/{id}/suspend` y `/reactivate` con su registro de auditoría; pruebas de inicio de sesión y de sesión abierta tras suspender
 
 ## 4. T14: configuración y cierre
 

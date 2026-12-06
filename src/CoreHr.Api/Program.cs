@@ -1,4 +1,7 @@
 using CoreHr.Api.Authentication;
+using CoreHr.Api.Companies;
+using CoreHr.Domain.Accounts;
+using CoreHr.Infrastructure.Companies;
 using CoreHr.Api.Health;
 using CoreHr.Application.Tenancy;
 using CoreHr.Infrastructure.Persistence;
@@ -46,7 +49,11 @@ builder.Services
 builder.Services.AddScoped<AccountTenantLookup>();
 builder.Services.AddScoped<SignInService>();
 builder.Services.AddAuthentication(BearerTokenDefaults.AuthenticationScheme).AddBearerToken();
-builder.Services.AddAuthorization();
+builder.Services.AddScoped<PlatformCompanies>();
+builder.Services.AddScoped<CompanyRegistration>();
+builder.Services.AddAuthorization(options => options.AddPolicy(
+    CompanyEndpoints.PlatformAdminPolicy,
+    policy => policy.RequireRole(nameof(AccountRole.PlatformAdmin))));
 
 var app = builder.Build();
 
@@ -69,5 +76,6 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/health");
 app.MapAuthentication();
+app.MapCompanies();
 
 app.Run();
