@@ -1,6 +1,8 @@
+using CoreHr.Web.Authentication;
 using CoreHr.Web.Components;
 using CoreHr.Web.Localization;
 using CoreHr.Web.Status;
+using Microsoft.AspNetCore.DataProtection;
 using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +10,15 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddMudServices();
+builder.Services.AddWebAuthentication();
+
+// Persistent keys keep the sessions valid after a restart; without a path the framework default applies.
+var keysPath = builder.Configuration["DataProtection:KeysPath"];
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("CoreHr.Web");
+if (!string.IsNullOrWhiteSpace(keysPath))
+{
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 
 // Read at startup so a missing setting fails immediately, not on the first request.
@@ -16,6 +27,12 @@ if (string.IsNullOrWhiteSpace(apiBaseUrl))
 {
     throw new InvalidOperationException("Api:BaseUrl is not configured.");
 }
+
+builder.Services.AddHttpClient<ApiAuthClient>(client =>
+{
+    client.BaseAddress = new Uri(apiBaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 
 builder.Services.AddHttpClient<ApiStatusClient>(client =>
 {
@@ -38,10 +55,13 @@ app.UseRequestLocalization(options => options
     .AddSupportedCultures(SupportedCultures.All)
     .AddSupportedUICultures(SupportedCultures.All));
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapCultureSwitch();
+app.MapSignIn();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

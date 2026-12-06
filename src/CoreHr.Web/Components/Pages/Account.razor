@@ -1,0 +1,40 @@
+@page "/account"
+@attribute [Authorize]
+@attribute [ExcludeFromInteractiveRouting]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Web.Authentication
+
+<PageTitle>@L["Account"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["Account"]</MudText>
+
+    <dl class="account-data">
+        <dt>@L["Email"]</dt>
+        <dd>@User?.FindFirstValue(ClaimTypes.Email)</dd>
+
+        <dt>@L["Role"]</dt>
+        <dd>@User?.FindFirstValue(ClaimTypes.Role)</dd>
+
+        @if (User?.FindFirstValue(SignInEndpoints.CompanyClaim) is { } company)
+        {
+            <dt>@L["Company"]</dt>
+            <dd>@company</dd>
+        }
+    </dl>
+
+    <form method="post" action="/logout">
+        <AntiforgeryToken />
+        <button type="submit">@L["SignOut"]</button>
+    </form>
+</MudPaper>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private ClaimsPrincipal? User { get; set; }
+
+    protected override async Task OnInitializedAsync() => User = (await AuthenticationState).User;
+}

@@ -48,10 +48,12 @@ services:
         Host=db;Database=corehr;Username=corehr_app;Password=${COREHR_APP_PASSWORD}
       # Fictitious demo companies. In Development their passwords come from appsettings.Development.json.
       DemoData__Enabled: "true"
+      DataProtection__KeysPath: /keys
     ports:
       - "127.0.0.1:7008:8443"
     volumes:
       - certs:/certs:ro
+      - api-keys:/keys
     depends_on:
       certs: { condition: service_completed_successfully }
       migrations: { condition: service_completed_successfully }
@@ -64,10 +66,12 @@ services:
       Api__BaseUrl: https://api:8443
       # Trust the development certificate for calls to the API.
       SSL_CERT_FILE: /certs/corehr.crt
+      DataProtection__KeysPath: /keys
     ports:
       - "127.0.0.1:7255:8443"
     volumes:
       - certs:/certs:ro
+      - web-keys:/keys
     depends_on:
       certs: { condition: service_completed_successfully }
       api: { condition: service_started }
@@ -81,4 +85,6 @@ services:
 
 volumes:
   db-data:
+  api-keys:
+  web-keys:
   certs:

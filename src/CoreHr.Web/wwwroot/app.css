@@ -27,3 +27,43 @@ h1:focus {
     right: 0.75rem;
     top: 0.5rem;
 }
+
+.sign-in-form {
+    display: grid;
+    gap: 0.5rem;
+    max-width: 24rem;
+}
+
+.sign-in-form input {
+    font: inherit;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #757575;
+    border-radius: 4px;
+}
+
+.sign-in-form button,
+.account-data + form button {
+    font: inherit;
+    margin-top: 0.75rem;
+    padding: 0.6rem 1.25rem;
+    border: 0;
+    border-radius: 4px;
+    background: #594ae2;
+    color: #fff;
+    cursor: pointer;
+}
+
+.account-data {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.5rem 1.5rem;
+}
+
+.account-data dt {
+    font-weight: 600;
+}
+
+.account-data dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}

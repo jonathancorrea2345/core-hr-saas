@@ -1,0 +1,113 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CoreHr.Web.Authentication;
+
+internal static class SignInEndpoints
+{
+    public const string CompanyClaim = "company";
+    private const string AccessTokenName = "access_token";
+    private const string AccountPath = "/account";
+
+    public static IServiceCollection AddWebAuthentication(this IServiceCollection services)
+    {
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
+            {
+                options.Cookie.Name = ".CoreHr.Session";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.LoginPath = "/login";
+                options.AccessDeniedPath = "/login";
+                options.ReturnUrlParameter = "returnUrl";
+                // The session ends when the API token does, so the cookie is never extended.
+                options.SlidingExpiration = false;
+                options.Events.OnRedirectToLogin = context =>
+                {
+                    // A relative address, so it never depends on the Host header of the request.
+                    context.Response.Redirect(new Uri(context.RedirectUri).PathAndQuery);
+                    return Task.CompletedTask;
+                };
+            });
+        services.AddAuthorization();
+        services.AddCascadingAuthenticationState();
+
+        return services;
+    }
+
+    public static void MapSignIn(this IEndpointRouteBuilder endpoints)
+    {
+        // Form binding makes these endpoints validate the antiforgery token.
+        endpoints.MapPost("/login", LoginAsync);
+        endpoints.MapPost("/logout", LogoutAsync);
+    }
+
+    private static async Task<IResult> LoginAsync(
+        [FromForm] string? email,
+        [FromForm] string? password,
+        [FromForm] string? returnUrl,
+        ApiAuthClient api,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var target = IsLocal(returnUrl) ? returnUrl! : AccountPath;
+        // Taken before calling the API, so the cookie never outlives the token it holds.
+        var requestedAt = DateTimeOffset.UtcNow;
+
+        var outcome = string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password)
+            ? new SignInOutcome(SignInStatus.Rejected)
+            : await api.SignInAsync(email.Trim(), password, cancellationToken);
+
+        if (outcome.Status is not SignInStatus.SignedIn)
+        {
+            var error = outcome.Status is SignInStatus.Unavailable ? "unavailable" : "invalid";
+            var suffix = target == AccountPath ? "" : $"&returnUrl={Uri.EscapeDataString(target)}";
+
+            return Results.LocalRedirect($"/login?error={error}{suffix}");
+        }
+
+        var account = outcome.Account!;
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.Name, account.Email),
+            new(ClaimTypes.Email, account.Email),
+            new(ClaimTypes.Role, account.Role),
+        };
+        if (account.CompanyName is not null)
+        {
+            claims.Add(new Claim(CompanyClaim, account.CompanyName));
+        }
+
+        var properties = new AuthenticationProperties { IsPersistent = false, ExpiresUtc = requestedAt + outcome.Lifetime };
+        // The token stays inside the encrypted cookie, out of reach of scripts.
+        properties.StoreTokens([new AuthenticationToken { Name = AccessTokenName, Value = outcome.AccessToken! }]);
+
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
+        await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, properties);
+
+        return Results.LocalRedirect(target);
+    }
+
+    // The unused form parameter is what makes the endpoint validate the antiforgery token.
+    private static async Task<IResult> LogoutAsync([FromForm] string? unused, HttpContext context)
+    {
+        await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+        return Results.LocalRedirect("/login");
+    }
+
+    // Rejects absolute and protocol-relative addresses, so signing in cannot redirect to another site.
+    // It also rejects the sign-in endpoints themselves, which are not pages to land on.
+    private static bool IsLocal(string? uri) =>
+        !string.IsNullOrEmpty(uri) && uri.StartsWith('/') &&
+        !uri.StartsWith("//", StringComparison.Ordinal) && !uri.StartsWith("/\\", StringComparison.Ordinal) &&
+        !uri.Any(char.IsControl) &&
+        !IsPath(uri, "/login") && !IsPath(uri, "/logout");
+
+    private static bool IsPath(string uri, string path) =>
+        uri.StartsWith(path, StringComparison.OrdinalIgnoreCase) &&
+        (uri.Length == path.Length || uri[path.Length] is '?' or '#' or '/');
+}

@@ -6,12 +6,21 @@ using CoreHr.Infrastructure.Tenancy;
 using CoreHr.Infrastructure.Accounts;
 using CoreHr.Infrastructure.Demo;
 using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+
+// Persistent keys keep the issued tokens valid after a restart; without a path the framework default applies.
+var keysPath = builder.Configuration["DataProtection:KeysPath"];
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("CoreHr.Api");
+if (!string.IsNullOrWhiteSpace(keysPath))
+{
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
 
 // One company per request: sign-in or the authenticated account sets it before any data is read.
 builder.Services.AddScoped<MutableTenantContext>();

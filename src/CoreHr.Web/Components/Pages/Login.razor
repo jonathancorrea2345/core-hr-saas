@@ -1,0 +1,39 @@
+@page "/login"
+@attribute [ExcludeFromInteractiveRouting]
+
+<PageTitle>@L["SignIn"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["SignIn"]</MudText>
+
+    @if (Error == "invalid")
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L["InvalidCredentials"]</MudAlert>
+    }
+    else if (Error == "unavailable")
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    @* A plain form: the page is rendered on the server, so the password never travels through a live connection. *@
+    <form method="post" action="/login" class="sign-in-form">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+
+        <label for="email">@L["Email"]</label>
+        <input id="email" name="email" type="email" autocomplete="username" required />
+
+        <label for="password">@L["Password"]</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+
+        <button type="submit">@L["SignIn"]</button>
+    </form>
+</MudPaper>
+
+@code {
+    [SupplyParameterFromQuery]
+    private string? Error { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+}

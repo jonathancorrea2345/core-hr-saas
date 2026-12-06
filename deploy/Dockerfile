@@ -22,11 +22,14 @@ ENTRYPOINT ["./efbundle"]
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS api
 WORKDIR /app
 COPY --from=build /out/api .
+# A named volume mounted here inherits this owner, so the app user can write its keys.
+RUN mkdir /keys && chown $APP_UID /keys
 USER $APP_UID
 ENTRYPOINT ["dotnet", "CoreHr.Api.dll"]
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS web
 WORKDIR /app
 COPY --from=build /out/web .
+RUN mkdir /keys && chown $APP_UID /keys
 USER $APP_UID
 ENTRYPOINT ["dotnet", "CoreHr.Web.dll"]
