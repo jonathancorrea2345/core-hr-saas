@@ -170,6 +170,17 @@ public sealed class AcceptInvitationEndpointTests(DatabaseFixture database) : IC
     }
 
     [Fact]
+    public async Task A_missing_password_is_rejected_as_a_bad_request_and_the_link_still_works()
+    {
+        var (email, token) = await InviteAsync();
+
+        var response = await _api.CreateClient().PostAsJsonAsync("/auth/accept-invitation", new { email, token });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await AcceptAsync(email, token, NewPassword)).StatusCode);
+    }
+
+    [Fact]
     public async Task A_missing_field_is_rejected_as_an_invalid_link()
     {
         var (email, _) = await InviteAsync();

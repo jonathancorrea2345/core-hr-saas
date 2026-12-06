@@ -58,7 +58,10 @@ public sealed class UserInvitations(
                 var created = await users.CreateAsync(account);
                 if (!created.Succeeded)
                 {
-                    return new InviteResult(InviteStatus.DuplicateEmail);
+                    // Only a taken email is a conflict; any other refusal of Identity is an error, not a duplicate.
+                    return created.Errors.Any(error => error.Code is nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName))
+                        ? new InviteResult(InviteStatus.DuplicateEmail)
+                        : throw new InvalidOperationException("The account could not be created: " + string.Join(" ", created.Errors.Select(error => error.Code)));
                 }
 
                 context.AuditEntries.Add(AuditEntry.Create(
@@ -103,6 +106,12 @@ public sealed class UserInvitations(
         // Nothing is saved when the password is rejected, so the link goes on working for a weak password. Adding it
         // changes the security stamp, which is what spends this link and any other pending one of the account.
         var result = await users.AddPasswordAsync(account, newPassword);
+
+        // Two requests with the same link at once: the second finds the password already set and says what any bad link says.
+        if (result.Errors.Any(error => error.Code == "UserAlreadyHasPassword"))
+        {
+            return new PasswordReset(PasswordResetOutcome.InvalidLink, []);
+        }
 
         return result.Succeeded
             ? new PasswordReset(PasswordResetOutcome.Done, [])
