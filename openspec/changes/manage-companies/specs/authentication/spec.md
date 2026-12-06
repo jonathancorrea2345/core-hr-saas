@@ -68,3 +68,14 @@ Una cuenta creada con una contraseña que definió otra persona SHALL cambiarla 
 #### Scenario: Sin autenticación
 - **WHEN** se intenta cambiar la contraseña sin sesión
 - **THEN** la API rechaza la petición
+
+### Requirement: Intentos al cambiar la contraseña
+Una contraseña actual incorrecta al cambiar la contraseña MUST contar como intento fallido del bloqueo temporal, igual que en el inicio de sesión. Mientras la cuenta esté bloqueada, la API MUST rechazar el cambio aunque la contraseña actual sea correcta.
+
+#### Scenario: Quinto intento fallido
+- **WHEN** se envía una contraseña actual incorrecta 5 veces seguidas, al cambiarla o al iniciar sesión
+- **THEN** la cuenta se bloquea y se rechazan tanto el inicio de sesión como el cambio de contraseña, aunque la contraseña actual sea correcta
+
+#### Scenario: Cambio correcto
+- **WHEN** la contraseña se cambia con la contraseña actual correcta
+- **THEN** los intentos fallidos acumulados se olvidan

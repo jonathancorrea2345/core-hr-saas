@@ -47,7 +47,9 @@ internal static class AuthenticationEndpoints
     private static async Task<IResult> ChangePasswordAsync(
         ChangePasswordRequest request,
         ClaimsPrincipal user,
-        UserManager<Account> users)
+        UserManager<Account> users,
+        SignInService signIn,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(request.CurrentPassword) || string.IsNullOrEmpty(request.NewPassword))
         {
@@ -65,6 +67,22 @@ internal static class AuthenticationEndpoints
             return Results.Unauthorized();
         }
 
+        // A session is not enough to guess the current password: wrong ones count toward the same lock as sign-in.
+        // While the account is locked nothing is counted, as at sign-in, so the lock is never extended from here.
+        var isLockedOut = await users.IsLockedOutAsync(account);
+        if (isLockedOut || !await users.CheckPasswordAsync(account, request.CurrentPassword))
+        {
+            if (!isLockedOut)
+            {
+                await signIn.RegisterFailedAttemptAsync(account, cancellationToken);
+            }
+
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "The password could not be changed.",
+                detail: "The current password is not correct.");
+        }
+
         // Cleared in memory first so the single save that replaces the password also ends the obligation.
         // Nothing is saved when the change is rejected, so a rejection leaves the account as it was.
         account.PasswordWasChanged();
@@ -77,6 +95,8 @@ internal static class AuthenticationEndpoints
                 title: "The password could not be changed.",
                 detail: string.Join(" ", result.Errors.Select(error => error.Description)));
         }
+
+        await signIn.ResetFailedAttemptsAsync(account, cancellationToken);
 
         return Results.NoContent();
     }

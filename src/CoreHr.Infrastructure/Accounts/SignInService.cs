@@ -45,12 +45,16 @@ public sealed class SignInService(
             return null;
         }
 
-        await context.Database.ExecuteSqlAsync(
-            $"UPDATE accounts SET access_failed_count = 0 WHERE id = {account.Id} AND access_failed_count <> 0",
-            cancellationToken);
+        await ResetFailedAttemptsAsync(account, cancellationToken);
 
         return account;
     }
+
+    /// <summary>Forgets the failed attempts of an account that just proved its password.</summary>
+    public Task<int> ResetFailedAttemptsAsync(Account account, CancellationToken cancellationToken) =>
+        context.Database.ExecuteSqlAsync(
+            $"UPDATE accounts SET access_failed_count = 0 WHERE id = {account.Id} AND access_failed_count <> 0",
+            cancellationToken);
 
     private async Task<bool> CompanyAllowsSignInAsync(Account account, CancellationToken cancellationToken)
     {
@@ -65,7 +69,8 @@ public sealed class SignInService(
     }
 
     // One statement, so parallel wrong passwords cannot overwrite each other's count and avoid the lock.
-    private Task<int> RegisterFailedAttemptAsync(Account account, CancellationToken cancellationToken)
+    // Changing the password also proves it, so a wrong one there counts the same as a wrong one at sign-in.
+    public Task<int> RegisterFailedAttemptAsync(Account account, CancellationToken cancellationToken)
     {
         var lockout = options.Value.Lockout;
         var limit = lockout.MaxFailedAccessAttempts;

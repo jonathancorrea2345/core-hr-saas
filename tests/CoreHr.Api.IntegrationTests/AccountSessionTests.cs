@@ -170,6 +170,62 @@ public sealed class AccountSessionTests(DatabaseFixture database) : IClassFixtur
     }
 
     [Fact]
+    public async Task Five_wrong_current_passwords_lock_the_account_even_for_the_right_one()
+    {
+        var email = await CreateAccountAsync(AccountRole.Employee, await CreateCompanyAsync());
+        var client = await SignedInAsync(email);
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var wrong = await client.PostAsJsonAsync("/auth/change-password", new ChangePasswordRequest("Wrong-Horse-1", NewPassword));
+            Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+        }
+
+        var correct = await client.PostAsJsonAsync("/auth/change-password", new ChangePasswordRequest(Password, NewPassword));
+
+        Assert.Equal(HttpStatusCode.BadRequest, correct.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(email, Password)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(email, NewPassword)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Wrong_passwords_at_sign_in_and_when_changing_it_share_one_count()
+    {
+        var email = await CreateAccountAsync(AccountRole.Employee, await CreateCompanyAsync());
+        var client = await SignedInAsync(email);
+
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            await LoginAsync(email, "Wrong-Horse-1");
+        }
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            await client.PostAsJsonAsync("/auth/change-password", new ChangePasswordRequest("Wrong-Horse-1", NewPassword));
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(email, Password)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_correct_change_clears_the_failed_attempts()
+    {
+        var email = await CreateAccountAsync(AccountRole.Employee, await CreateCompanyAsync());
+        var client = await SignedInAsync(email);
+        for (var attempt = 0; attempt < 4; attempt++)
+        {
+            await client.PostAsJsonAsync("/auth/change-password", new ChangePasswordRequest("Wrong-Horse-1", NewPassword));
+        }
+
+        var changed = await client.PostAsJsonAsync("/auth/change-password", new ChangePasswordRequest(Password, NewPassword));
+
+        Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
+        Assert.Equal(
+            0,
+            await AdminScalarAsync<int>($"SELECT access_failed_count FROM accounts WHERE normalized_email = '{email.ToUpperInvariant()}'"));
+    }
+
+    [Fact]
     public async Task An_account_without_the_obligation_can_change_its_password_too()
     {
         var email = await CreateAccountAsync(AccountRole.Employee, await CreateCompanyAsync());
@@ -254,6 +310,15 @@ public sealed class AccountSessionTests(DatabaseFixture database) : IClassFixtur
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync();
+    }
+
+    private async Task<T> AdminScalarAsync<T>(string sql)
+    {
+        await using var connection = new NpgsqlConnection(database.AdminConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+
+        return (T)(await command.ExecuteScalarAsync())!;
     }
 
     private sealed record TokenResponse(string AccessToken);
