@@ -11,6 +11,7 @@ namespace CoreHr.Api.Authentication;
 internal static class AuthenticationEndpoints
 {
     public const string TenantClaim = "tenant_id";
+    public const string SecurityStampClaim = "security_stamp";
 
     public static void MapAuthentication(this IEndpointRouteBuilder app)
     {
@@ -98,7 +99,9 @@ internal static class AuthenticationEndpoints
 
         await signIn.ResetFailedAttemptsAsync(account, cancellationToken);
 
-        return Results.NoContent();
+        // The change replaced the security stamp, so the token it was made with no longer works.
+        // The new one carries the new stamp and lets the person carry on without signing in again.
+        return Results.SignIn(CreatePrincipal(account), authenticationScheme: BearerTokenDefaults.AuthenticationScheme);
     }
 
     private static async Task<IResult> LoginAsync(
@@ -118,19 +121,27 @@ internal static class AuthenticationEndpoints
             return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "The credentials are not valid.");
         }
 
+        return Results.SignIn(CreatePrincipal(account), authenticationScheme: BearerTokenDefaults.AuthenticationScheme);
+    }
+
+    /// <summary>
+    /// The notifications of a session. The security stamp ties the token to the password it was issued under:
+    /// when the password changes the stamp does too, and every earlier token stops being accepted.
+    /// </summary>
+    internal static ClaimsPrincipal CreatePrincipal(Account account)
+    {
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, account.Id.ToString()),
             new(ClaimTypes.Email, account.Email!),
             new(ClaimTypes.Role, account.Role.ToString()),
+            new(SecurityStampClaim, account.SecurityStamp!),
         };
         if (account.TenantId is { } tenantId)
         {
             claims.Add(new Claim(TenantClaim, tenantId.ToString()));
         }
 
-        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, BearerTokenDefaults.AuthenticationScheme));
-
-        return Results.SignIn(principal, authenticationScheme: BearerTokenDefaults.AuthenticationScheme);
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, BearerTokenDefaults.AuthenticationScheme));
     }
 }

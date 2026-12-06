@@ -4,8 +4,8 @@ Cada grupo va en su propia rama, con `/code-review` antes de integrarlo a `main`
 
 ## 1. T18: sello de seguridad en el token y cambio de contraseña con token nuevo
 
-- [ ] 1.1 Notificación del sello de seguridad en el token del inicio de sesión y comparación en la revalidación de cada petición; pruebas de token anterior a un cambio de contraseña, token sin sello, y que una petición con el sello vigente siga aceptándose
-- [ ] 1.2 `POST /auth/change-password` devuelve un token nuevo (misma función que arma las notificaciones del inicio de sesión) e invalida el anterior; tipo de respuesta en `Contracts`; pruebas de cambio con y sin obligación, de contraseña actual incorrecta (el token actual sigue valiendo) y de contraseña inválida
+- [x] 1.1 Notificación del sello de seguridad en el token del inicio de sesión y comparación en la revalidación de cada petición; pruebas de token anterior a un cambio de contraseña, token sin sello, y que una petición con el sello vigente siga aceptándose
+- [x] 1.2 `POST /auth/change-password` devuelve un token nuevo (misma función que arma las notificaciones del inicio de sesión) e invalida el anterior; tipo de respuesta en `Contracts`; pruebas de cambio con y sin obligación, de contraseña actual incorrecta (el token actual sigue valiendo) y de contraseña inválida
 - [ ] 1.3 La web guarda el token nuevo y su vencimiento en la cookie al cambiar la contraseña, sin volver a iniciar sesión; ajusta el cliente, el endpoint `/change-password` y la API simulada de las pruebas
 
 ## 2. T19: correo y recuperación en la API

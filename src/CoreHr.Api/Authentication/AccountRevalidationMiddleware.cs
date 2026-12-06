@@ -47,10 +47,16 @@ internal static class AccountRevalidationMiddleware
 
             var account = await db.Accounts
                 .Where(a => a.Id == accountId)
-                .Select(a => new { a.Role, a.MustChangePassword })
+                .Select(a => new { a.Role, a.MustChangePassword, a.SecurityStamp })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            if (account is null || !await CompanyAllowsRequestsAsync(db, account.Role, cancellationToken))
+            // A token issued before the last password change, or with no stamp at all, is not accepted.
+            var tokenStamp = context.User.FindFirstValue(AuthenticationEndpoints.SecurityStampClaim);
+
+            if (account is null
+                || string.IsNullOrEmpty(tokenStamp)
+                || !string.Equals(tokenStamp, account.SecurityStamp, StringComparison.Ordinal)
+                || !await CompanyAllowsRequestsAsync(db, account.Role, cancellationToken))
             {
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 return;

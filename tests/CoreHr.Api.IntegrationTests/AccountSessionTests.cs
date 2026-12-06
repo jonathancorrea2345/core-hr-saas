@@ -109,6 +109,73 @@ public sealed class AccountSessionTests(DatabaseFixture database) : IClassFixtur
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/auth/me")).StatusCode);
     }
 
+    // ---- The session ends when the password changes (the security stamp changes with it)
+
+    [Fact]
+    public async Task A_session_from_before_the_security_stamp_changed_is_rejected()
+    {
+        var email = await CreateAccountAsync(AccountRole.Employee, await CreateCompanyAsync());
+        var client = await SignedInAsync(email);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/probe")).StatusCode);
+
+        await ChangeSecurityStampAsync(email);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/probe")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/auth/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_new_sign_in_after_the_stamp_changed_works()
+    {
+        var email = await CreateAccountAsync(AccountRole.Employee, await CreateCompanyAsync());
+        await ChangeSecurityStampAsync(email);
+
+        var client = await SignedInAsync(email);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/probe")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Changing_the_stamp_of_one_account_leaves_the_sessions_of_others()
+    {
+        var company = await CreateCompanyAsync();
+        var first = await CreateAccountAsync(AccountRole.Employee, company);
+        var second = await CreateAccountAsync(AccountRole.Employee, company);
+        var secondClient = await SignedInAsync(second);
+
+        await ChangeSecurityStampAsync(first);
+
+        Assert.Equal(HttpStatusCode.OK, (await secondClient.GetAsync("/probe")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_platform_admin_session_also_ends_when_its_stamp_changes()
+    {
+        var email = await CreateAccountAsync(AccountRole.PlatformAdmin, null);
+        var client = await SignedInAsync(email);
+
+        await ChangeSecurityStampAsync(email);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/probe")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_valid_token_that_carries_no_stamp_is_rejected()
+    {
+        var email = await CreateAccountAsync(AccountRole.Employee, await CreateCompanyAsync());
+        var withStamp = await IssueTokenAsync(email, includeStamp: true);
+        var withoutStamp = await IssueTokenAsync(email, includeStamp: false);
+
+        var accepted = _api.CreateClient();
+        accepted.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", withStamp);
+        var rejected = _api.CreateClient();
+        rejected.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", withoutStamp);
+
+        // The first proves the hand-made token is otherwise good, so the second fails only for the missing stamp.
+        Assert.Equal(HttpStatusCode.OK, (await accepted.GetAsync("/probe")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await rejected.GetAsync("/probe")).StatusCode);
+    }
+
     // ---- Password that someone else defined
 
     [Fact]
@@ -132,12 +199,48 @@ public sealed class AccountSessionTests(DatabaseFixture database) : IClassFixtur
         var client = await SignedInAsync(email);
 
         var changed = await client.PostAsJsonAsync("/auth/change-password", new ChangePasswordRequest(Password, NewPassword));
+        var token = (await changed.Content.ReadFromJsonAsync<AccessTokenResponse>())!;
+        var renewed = _api.CreateClient();
+        renewed.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
 
-        Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
-        Assert.False((await client.GetFromJsonAsync<CurrentAccountResponse>("/auth/me"))!.MustChangePassword);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/probe")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        Assert.False((await renewed.GetFromJsonAsync<CurrentAccountResponse>("/auth/me"))!.MustChangePassword);
+        Assert.Equal(HttpStatusCode.OK, (await renewed.GetAsync("/probe")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await LoginAsync(email, NewPassword)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(email, Password)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Changing_the_password_answers_a_new_token_like_the_sign_in_and_ends_the_old_one()
+    {
+        var email = await CreateAccountAsync(AccountRole.Employee, await CreateCompanyAsync());
+        var client = await SignedInAsync(email);
+
+        var changed = await client.PostAsJsonAsync("/auth/change-password", new ChangePasswordRequest(Password, NewPassword));
+        var token = (await changed.Content.ReadFromJsonAsync<AccessTokenResponse>())!;
+
+        Assert.Equal("Bearer", token.TokenType);
+        Assert.False(string.IsNullOrEmpty(token.AccessToken));
+        Assert.InRange(token.ExpiresIn, 1, 3600);
+        // The token the change was made with no longer works; the new one does.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/probe")).StatusCode);
+        var renewed = _api.CreateClient();
+        renewed.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, (await renewed.GetAsync("/probe")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_rejected_change_keeps_the_current_token_valid()
+    {
+        var email = await CreateAccountAsync(AccountRole.Employee, await CreateCompanyAsync());
+        var client = await SignedInAsync(email);
+
+        var wrong = await client.PostAsJsonAsync("/auth/change-password", new ChangePasswordRequest("Wrong-Horse-1", NewPassword));
+        var weak = await client.PostAsJsonAsync("/auth/change-password", new ChangePasswordRequest(Password, "short"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/probe")).StatusCode);
     }
 
     [Fact]
@@ -219,7 +322,7 @@ public sealed class AccountSessionTests(DatabaseFixture database) : IClassFixtur
 
         var changed = await client.PostAsJsonAsync("/auth/change-password", new ChangePasswordRequest(Password, NewPassword));
 
-        Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
         Assert.Equal(
             0,
             await AdminScalarAsync<int>($"SELECT access_failed_count FROM accounts WHERE normalized_email = '{email.ToUpperInvariant()}'"));
@@ -233,7 +336,8 @@ public sealed class AccountSessionTests(DatabaseFixture database) : IClassFixtur
 
         var response = await client.PostAsJsonAsync("/auth/change-password", new ChangePasswordRequest(Password, NewPassword));
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False(string.IsNullOrEmpty((await response.Content.ReadFromJsonAsync<AccessTokenResponse>())!.AccessToken));
         Assert.Equal(HttpStatusCode.OK, (await LoginAsync(email, NewPassword)).StatusCode);
     }
 
@@ -302,6 +406,43 @@ public sealed class AccountSessionTests(DatabaseFixture database) : IClassFixtur
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         return client;
+    }
+
+    // What any password change does to the account: Identity replaces the stamp.
+    private Task ChangeSecurityStampAsync(string email) =>
+        AdminExecuteAsync($"UPDATE accounts SET security_stamp = '{Guid.NewGuid():N}' WHERE normalized_email = '{email.ToUpperInvariant()}'");
+
+    // Builds the token the sign-in would, with or without the stamp, using the protector of the host itself.
+    private async Task<string> IssueTokenAsync(string email, bool includeStamp)
+    {
+        var normalized = email.ToUpperInvariant();
+        var id = await AdminScalarAsync<Guid>($"SELECT id FROM accounts WHERE normalized_email = '{normalized}'");
+        var tenant = await AdminScalarAsync<Guid>($"SELECT tenant_id FROM accounts WHERE normalized_email = '{normalized}'");
+        var stamp = await AdminScalarAsync<string>($"SELECT security_stamp FROM accounts WHERE normalized_email = '{normalized}'");
+
+        var claims = new List<System.Security.Claims.Claim>
+        {
+            new(System.Security.Claims.ClaimTypes.NameIdentifier, id.ToString()),
+            new(System.Security.Claims.ClaimTypes.Email, email),
+            new(System.Security.Claims.ClaimTypes.Role, AccountRole.Employee.ToString()),
+            new("tenant_id", tenant.ToString()),
+        };
+        if (includeStamp)
+        {
+            claims.Add(new System.Security.Claims.Claim("security_stamp", stamp));
+        }
+
+        var scheme = Microsoft.AspNetCore.Authentication.BearerToken.BearerTokenDefaults.AuthenticationScheme;
+        var principal = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(claims, scheme));
+        var options = _api.Services
+            .GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.BearerToken.BearerTokenOptions>>()
+            .Get(scheme);
+        var ticket = new Microsoft.AspNetCore.Authentication.AuthenticationTicket(
+            principal,
+            new Microsoft.AspNetCore.Authentication.AuthenticationProperties { ExpiresUtc = DateTimeOffset.UtcNow.AddHours(1) },
+            scheme);
+
+        return options.BearerTokenProtector.Protect(ticket);
     }
 
     private async Task AdminExecuteAsync(string sql)
