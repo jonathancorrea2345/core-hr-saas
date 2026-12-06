@@ -1,0 +1,62 @@
+using System.Security.Claims;
+using CoreHr.Api.Authentication;
+using CoreHr.Api.Companies;
+using CoreHr.Contracts.Users;
+using CoreHr.Domain.Accounts;
+using CoreHr.Infrastructure.Accounts;
+
+namespace CoreHr.Api.Users;
+
+internal static class UserEndpoints
+{
+    public static void MapUsers(this IEndpointRouteBuilder app)
+    {
+        // The company is the one of the authenticated account: the tenant filter and Row-Level Security leave
+        // only that one, so nothing in the request can point at another company.
+        var users = app.MapGroup("/users").RequireAuthorization(CompanyConfigurationEndpoints.CompanyAdminPolicy);
+
+        users.MapPost("/invitations", InviteAsync);
+    }
+
+    private static async Task<IResult> InviteAsync(
+        InviteUserRequest request,
+        ClaimsPrincipal user,
+        UserInvitations invitations,
+        CancellationToken cancellationToken)
+    {
+        if (!EmailAddresses.IsValid(request.Email))
+        {
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "A valid email is required.");
+        }
+
+        // By name, and only the roles of a company: the Platform Admin belongs to none.
+        if (request.Role is null
+            || !Enum.IsDefined(typeof(AccountRole), request.Role)
+            || !Enum.Parse<AccountRole>(request.Role).BelongsToCompany())
+        {
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "The role is not valid.",
+                detail: "Use CompanyAdmin, Hr, Manager or Employee.");
+        }
+
+        var invitedBy = Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var result = await invitations.InviteAsync(
+            request.Email.Trim(), Enum.Parse<AccountRole>(request.Role), invitedBy, cancellationToken);
+
+        return result.Status switch
+        {
+            // The same answer whether the email has an account here or in another company.
+            InviteStatus.DuplicateEmail => Results.Problem(
+                statusCode: StatusCodes.Status409Conflict, title: "An account with this email already exists."),
+            InviteStatus.MailFailed => Results.Problem(
+                statusCode: StatusCodes.Status502BadGateway,
+                title: "The account was created but the invitation email could not be sent.",
+                detail: "Send the invitation again from the list of users."),
+            _ => Results.Created($"/users/{result.Account!.Id}", ToResponse(result.Account)),
+        };
+    }
+
+    internal static UserResponse ToResponse(Account account) =>
+        new(account.Id, account.Email!, account.Role.ToString(), account.PasswordHash is null ? "Pending" : "Active");
+}

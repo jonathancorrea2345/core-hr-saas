@@ -26,3 +26,14 @@ public static class PasswordRecoveryExtensions
         return builder.AddTokenProvider<PasswordRecoveryTokenProvider>(PasswordRecoveryTokenProviderOptions.ProviderName);
     }
 }
+
+public static class UserInvitationsExtensions
+{
+    /// <summary>Registers the invitations: their own token provider (7 days) and the service that invites. Needs the web address that <c>AddPasswordRecovery</c> already requires.</summary>
+    public static IdentityBuilder AddUserInvitations(this IdentityBuilder builder)
+    {
+        builder.Services.AddScoped<UserInvitations>();
+
+        return builder.AddTokenProvider<InvitationTokenProvider>(InvitationTokenProviderOptions.ProviderName);
+    }
+}

@@ -111,7 +111,7 @@ internal static class AuthenticationEndpoints
         PasswordRecovery recovery,
         CancellationToken cancellationToken)
     {
-        if (!IsEmailAddress(request.Email))
+        if (!EmailAddresses.IsValid(request.Email))
         {
             return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "A valid email is required.");
         }
@@ -143,11 +143,6 @@ internal static class AuthenticationEndpoints
                 detail: string.Join(" ", reset.Reasons)),
         };
     }
-
-    private static bool IsEmailAddress(string? value) =>
-        !string.IsNullOrWhiteSpace(value)
-        && System.Net.Mail.MailAddress.TryCreate(value.Trim(), out var address)
-        && address.Address == value.Trim();
 
     private static async Task<IResult> LoginAsync(
         LoginRequest request,

@@ -1,5 +1,6 @@
 using CoreHr.Api.Authentication;
 using CoreHr.Api.Companies;
+using CoreHr.Api.Users;
 using CoreHr.Domain.Accounts;
 using CoreHr.Api.Health;
 using CoreHr.Application.Tenancy;
@@ -47,7 +48,8 @@ builder.Services
         options.User.RequireUniqueEmail = true;
     })
     .AddEntityFrameworkStores<CoreHrDbContext>()
-    .AddPasswordRecovery(builder.Configuration);
+    .AddPasswordRecovery(builder.Configuration)
+    .AddUserInvitations();
 builder.Services.AddSmtpMail(builder.Configuration);
 builder.Services.AddScoped<AccountTenantLookup>();
 builder.Services.AddScoped<SignInService>();
@@ -83,5 +85,6 @@ app.MapHealthChecks("/health");
 app.MapAuthentication();
 app.MapCompanies();
 app.MapCompanyConfiguration();
+app.MapUsers();
 
 app.Run();

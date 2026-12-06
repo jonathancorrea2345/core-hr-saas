@@ -6,6 +6,7 @@ public sealed class AuditEntry
     public const string CompanyConfigured = "company.configured";
     public const string CompanySuspended = "company.suspended";
     public const string CompanyReactivated = "company.reactivated";
+    public const string AccountInvited = "account.invited";
 
     // For EF Core.
     private AuditEntry()

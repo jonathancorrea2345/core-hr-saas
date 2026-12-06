@@ -53,7 +53,7 @@ public sealed class PasswordRecovery(
             }
 
             var code = await users.GeneratePasswordResetTokenAsync(account);
-            var (subject, body) = PasswordRecoveryMessages.For(language, BuildLink(account.Email!, code));
+            var (subject, body) = PasswordRecoveryMessages.For(language, web.Value.LinkTo("/reset-password", account.Email!, code));
 
             await mail.SendAsync(new OutgoingMail(account.Email!, subject, body), cancellationToken);
         }
@@ -116,8 +116,4 @@ public sealed class PasswordRecovery(
             return false;
         }
     }
-
-    // The base address comes from the configuration, never from the request, so a forged Host cannot redirect the link.
-    private string BuildLink(string email, string code) =>
-        $"{web.Value.BaseUrl.TrimEnd('/')}/reset-password?email={Uri.EscapeDataString(email)}&token={Base64Url.EncodeToString(Encoding.UTF8.GetBytes(code))}";
 }
