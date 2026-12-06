@@ -35,7 +35,7 @@ builder.Services
     .AddEntityFrameworkStores<CoreHrDbContext>();
 builder.Services.AddScoped<AccountTenantLookup>();
 builder.Services.AddScoped<SignInService>();
-builder.Services.AddAuthentication().AddBearerToken(BearerTokenDefaults.AuthenticationScheme);
+builder.Services.AddAuthentication(BearerTokenDefaults.AuthenticationScheme).AddBearerToken();
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
@@ -47,6 +47,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
+app.UseTenantFromToken();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health");

@@ -2,6 +2,8 @@ using System.Security.Claims;
 using CoreHr.Contracts.Authentication;
 using CoreHr.Infrastructure.Accounts;
 using Microsoft.AspNetCore.Authentication.BearerToken;
+using CoreHr.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoreHr.Api.Authentication;
 
@@ -12,6 +14,21 @@ internal static class AuthenticationEndpoints
     public static void MapAuthentication(this IEndpointRouteBuilder app)
     {
         app.MapPost("/auth/login", LoginAsync).AllowAnonymous();
+        app.MapGet("/auth/me", CurrentAccountAsync).RequireAuthorization();
+    }
+
+    private static async Task<IResult> CurrentAccountAsync(
+        ClaimsPrincipal user,
+        CoreHrDbContext context,
+        CancellationToken cancellationToken)
+    {
+        // The tenant filter and Row-Level Security leave only the company of the authenticated account.
+        var companyName = await context.Companies.Select(company => company.Name).SingleOrDefaultAsync(cancellationToken);
+
+        return Results.Ok(new CurrentAccountResponse(
+            user.FindFirstValue(ClaimTypes.Email)!,
+            user.FindFirstValue(ClaimTypes.Role)!,
+            companyName));
     }
 
     private static async Task<IResult> LoginAsync(
