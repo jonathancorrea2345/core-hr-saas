@@ -1,9 +1,9 @@
 using CoreHr.Api.Authentication;
 using CoreHr.Api.Companies;
 using CoreHr.Domain.Accounts;
-using CoreHr.Infrastructure.Companies;
 using CoreHr.Api.Health;
 using CoreHr.Application.Tenancy;
+using CoreHr.Infrastructure.Companies;
 using CoreHr.Infrastructure.Persistence;
 using CoreHr.Infrastructure.Tenancy;
 using CoreHr.Infrastructure.Accounts;

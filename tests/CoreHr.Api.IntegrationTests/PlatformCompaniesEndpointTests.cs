@@ -125,6 +125,32 @@ public sealed class PlatformCompaniesEndpointTests(DatabaseFixture database) : I
             await AdminScalarAsync<long>($"SELECT count(*) FROM companies WHERE identifier = '{uniqueIdentifier}'"));
     }
 
+    [Theory]
+    [InlineData("adminEmail")]
+    [InlineData("adminPassword")]
+    [InlineData("name")]
+    public async Task A_missing_field_is_rejected_and_nothing_is_created(string missing)
+    {
+        var request = NewRequest();
+        var body = new Dictionary<string, string?>
+        {
+            ["identifier"] = request.Identifier,
+            ["name"] = request.Name,
+            ["timeZone"] = request.TimeZone,
+            ["defaultLanguage"] = request.DefaultLanguage,
+            ["adminEmail"] = request.AdminEmail,
+            ["adminPassword"] = request.AdminPassword,
+            [missing] = null,
+        };
+
+        var response = await _platform.PostAsJsonAsync("/companies", body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(
+            0,
+            await AdminScalarAsync<long>($"SELECT count(*) FROM companies WHERE identifier = '{request.Identifier}'"));
+    }
+
     [Fact]
     public async Task Registering_leaves_the_connection_acting_for_no_company()
     {

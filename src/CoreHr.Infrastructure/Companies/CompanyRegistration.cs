@@ -42,10 +42,15 @@ public sealed class CompanyRegistration(
     public async Task<RegistrationResult> RegisterAsync(RegisterCompany request, CancellationToken cancellationToken)
     {
         Company company;
+        Account admin;
         try
         {
             company = Company.Create(
                 request.Identifier, request.Name, request.TimeZone, request.DefaultLanguage, DateTimeOffset.UtcNow);
+
+            // Built before anything is written, so a missing email or password never reaches the database.
+            ArgumentException.ThrowIfNullOrEmpty(request.AdminPassword);
+            admin = Account.Create(request.AdminEmail, AccountRole.CompanyAdmin, company.Id, mustChangePassword: true);
         }
         catch (ArgumentException exception)
         {
@@ -71,7 +76,6 @@ public sealed class CompanyRegistration(
                 $"SELECT set_config('app.tenant_id', {company.Id.ToString()}, true)",
                 cancellationToken);
 
-            var admin = Account.Create(request.AdminEmail, AccountRole.CompanyAdmin, company.Id, mustChangePassword: true);
             var created = await users.CreateAsync(admin, request.AdminPassword);
             if (!created.Succeeded)
             {
