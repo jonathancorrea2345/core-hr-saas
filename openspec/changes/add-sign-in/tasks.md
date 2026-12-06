@@ -4,8 +4,8 @@ Cada grupo va en su propia rama, con `/code-review` y `/security-review` antes d
 
 ## 1. T7: aislamiento de empresas
 
-- [ ] 1.1 Migración con Row-Level Security y filtro de consulta en `companies`, con pruebas de aislamiento
-- [ ] 1.2 Resolver que un contexto con la conexión ya abierta conserve la empresa anterior
+- [x] 1.1 Migración con Row-Level Security y filtro de consulta en `companies`, con pruebas de aislamiento
+- [x] 1.2 Resolver que un contexto con la conexión ya abierta conserve la empresa anterior
 
 ## 2. T8: cuentas y autenticación en la API
 

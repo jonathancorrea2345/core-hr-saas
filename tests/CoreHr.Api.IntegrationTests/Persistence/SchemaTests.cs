@@ -46,8 +46,12 @@ public class SchemaTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
     [Fact]
     public async Task A_company_identifier_is_unique()
     {
-        await using var context = database.CreateAppContext();
-        context.AddRange(NewCompany("duplicated"), NewCompany("duplicated"));
+        var first = NewCompany("duplicated");
+        var second = NewCompany("duplicated");
+        await SaveCompanyAsync(first);
+
+        await using var context = database.CreateAppContext(second.Id);
+        context.Add(second);
 
         await AssertViolationAsync(context, PostgresErrorCodes.UniqueViolation);
     }
@@ -70,9 +74,10 @@ public class SchemaTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         var foreignParent = Department.Create(first.Id, "Finance", Now);
         var department = Department.Create(second.Id, "Treasury", Now);
 
+        await SaveCompanyAsync(second);
         await using (var owner = database.CreateAppContext(first.Id))
         {
-            owner.AddRange(first, second, foreignParent);
+            owner.AddRange(first, foreignParent);
             await owner.SaveChangesAsync();
         }
 
@@ -124,6 +129,13 @@ public class SchemaTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         await using var context = database.CreateAppContext();
 
         Assert.False(context.Database.HasPendingModelChanges());
+    }
+
+    private async Task SaveCompanyAsync(Company company)
+    {
+        await using var context = database.CreateAppContext(company.Id);
+        context.Add(company);
+        await context.SaveChangesAsync();
     }
 
     private static Company NewCompany(string identifier) =>
