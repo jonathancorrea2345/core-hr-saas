@@ -57,6 +57,8 @@ internal static class PasswordRecoveryEndpoints
             return Results.LocalRedirect($"{ResetPath}?error=invalid-link");
         }
 
+        email = email.Trim();
+
         // The form comes back with the same link, never with the password.
         var link = $"{ResetPath}?email={Uri.EscapeDataString(email)}&token={Uri.EscapeDataString(token)}";
         if (string.IsNullOrEmpty(newPassword))
@@ -64,7 +66,7 @@ internal static class PasswordRecoveryEndpoints
             return Results.LocalRedirect($"{link}&error=rejected");
         }
 
-        var outcome = await api.ResetPasswordAsync(email.Trim(), token, newPassword, cancellationToken);
+        var outcome = await api.ResetPasswordAsync(email, token, newPassword, cancellationToken);
 
         return outcome.Status switch
         {

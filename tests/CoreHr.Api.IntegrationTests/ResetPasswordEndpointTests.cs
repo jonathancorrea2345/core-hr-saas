@@ -128,6 +128,22 @@ public sealed class ResetPasswordEndpointTests(DatabaseFixture database) : IClas
         Assert.Equal(HttpStatusCode.NoContent, (await ResetAsync(email, token, NewPassword)).StatusCode);
     }
 
+    [Theory]
+    [InlineData("{\"email\":\"{0}\",\"token\":\"{1}\"}")]
+    [InlineData("{\"email\":\"{0}\",\"token\":\"{1}\",\"newPassword\":null}")]
+    [InlineData("{\"email\":\"{0}\",\"token\":\"{1}\",\"newPassword\":\"\"}")]
+    public async Task A_missing_new_password_is_rejected_with_a_400_and_the_link_still_works(string template)
+    {
+        var email = await CreateAccountAsync(AccountRole.Employee);
+        var token = await RequestLinkAsync(email);
+        var body = new StringContent(template.Replace("{0}", email).Replace("{1}", token), Encoding.UTF8, "application/json");
+
+        var response = await _api.CreateClient().PostAsync("/auth/reset-password", body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await ResetAsync(email, token, NewPassword)).StatusCode);
+    }
+
     [Fact]
     public async Task A_missing_field_is_rejected_as_an_invalid_link()
     {

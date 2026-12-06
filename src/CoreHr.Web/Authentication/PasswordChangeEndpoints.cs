@@ -73,7 +73,8 @@ internal static class PasswordChangeEndpoints
         var claims = current.Principal!.Claims.Where(claim => claim.Type != SignInEndpoints.MustChangePasswordClaim);
 
         var properties = current.Properties!;
-        properties.UpdateTokenValue(SignInEndpoints.AccessTokenName, token.AccessToken);
+        // Replaces the token whether or not the cookie still held one, so the session never keeps the token the API ended.
+        properties.StoreTokens([new AuthenticationToken { Name = SignInEndpoints.AccessTokenName, Value = token.AccessToken }]);
         properties.IssuedUtc = DateTimeOffset.UtcNow;
         properties.ExpiresUtc = DateTimeOffset.UtcNow.AddSeconds(token.ExpiresIn);
 
