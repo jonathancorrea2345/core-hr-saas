@@ -9,8 +9,8 @@ Cada grupo va en su propia rama, con `/code-review` y `/security-review` antes d
 
 ## 2. T12: revalidación y cambio de contraseña
 
-- [ ] 2.1 Middleware que rechaza con 401 la cuenta inexistente o de una empresa suspendida, y con 403 la que debe cambiar su contraseña; pruebas con un token vigente
-- [ ] 2.2 `POST /auth/change-password` y `MustChangePassword` en la respuesta de `/auth/me`; pruebas de contraseña actual incorrecta, nueva inválida y cambio correcto
+- [x] 2.1 Middleware que rechaza con 401 la cuenta inexistente o de una empresa suspendida, y con 403 la que debe cambiar su contraseña; pruebas con un token vigente
+- [x] 2.2 `POST /auth/change-password` y `MustChangePassword` en la respuesta de `/auth/me`; pruebas de contraseña actual incorrecta, nueva inválida y cambio correcto
 
 ## 3. T13: empresas del Platform Admin
 

@@ -64,6 +64,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseTenantFromToken();
+app.UseAccountRevalidation();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health");

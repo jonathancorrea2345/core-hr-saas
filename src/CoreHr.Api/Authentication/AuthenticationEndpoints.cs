@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CoreHr.Contracts.Authentication;
 using CoreHr.Infrastructure.Accounts;
 using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.Identity;
 using CoreHr.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +15,13 @@ internal static class AuthenticationEndpoints
     public static void MapAuthentication(this IEndpointRouteBuilder app)
     {
         app.MapPost("/auth/login", LoginAsync).AllowAnonymous();
-        app.MapGet("/auth/me", CurrentAccountAsync).RequireAuthorization();
+        // An account that still has its initial password can only look at itself and replace that password.
+        app.MapGet("/auth/me", CurrentAccountAsync)
+            .RequireAuthorization()
+            .WithMetadata(AllowWhenPasswordChangePending.Instance);
+        app.MapPost("/auth/change-password", ChangePasswordAsync)
+            .RequireAuthorization()
+            .WithMetadata(AllowWhenPasswordChangePending.Instance);
     }
 
     private static async Task<IResult> CurrentAccountAsync(
@@ -24,11 +31,55 @@ internal static class AuthenticationEndpoints
     {
         // The tenant filter and Row-Level Security leave only the company of the authenticated account.
         var companyName = await context.Companies.Select(company => company.Name).SingleOrDefaultAsync(cancellationToken);
+        var accountId = Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var mustChangePassword = await context.Accounts
+            .Where(account => account.Id == accountId)
+            .Select(account => account.MustChangePassword)
+            .SingleOrDefaultAsync(cancellationToken);
 
         return Results.Ok(new CurrentAccountResponse(
             user.FindFirstValue(ClaimTypes.Email)!,
             user.FindFirstValue(ClaimTypes.Role)!,
-            companyName));
+            companyName,
+            mustChangePassword));
+    }
+
+    private static async Task<IResult> ChangePasswordAsync(
+        ChangePasswordRequest request,
+        ClaimsPrincipal user,
+        UserManager<Account> users)
+    {
+        if (string.IsNullOrEmpty(request.CurrentPassword) || string.IsNullOrEmpty(request.NewPassword))
+        {
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "The current and the new password are required.");
+        }
+
+        if (request.NewPassword == request.CurrentPassword)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "The new password must be different from the current one.");
+        }
+
+        var account = await users.FindByIdAsync(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        if (account is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        var result = await users.ChangePasswordAsync(account, request.CurrentPassword, request.NewPassword);
+        if (!result.Succeeded)
+        {
+            // Wrong current password and weak new password are told apart by the message, never by the account.
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "The password could not be changed.",
+                detail: string.Join(" ", result.Errors.Select(error => error.Description)));
+        }
+
+        // The password is already replaced; if this second save fails the account just has to change it again.
+        account.PasswordWasChanged();
+        await users.UpdateAsync(account);
+
+        return Results.NoContent();
     }
 
     private static async Task<IResult> LoginAsync(

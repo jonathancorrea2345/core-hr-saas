@@ -18,6 +18,9 @@ public sealed class Account : IdentityUser<Guid>
     /// <summary>True while the account still has a password that someone else defined.</summary>
     public bool MustChangePassword { get; private set; }
 
+    /// <summary>Called once the person has replaced the password someone else defined.</summary>
+    public void PasswordWasChanged() => MustChangePassword = false;
+
     public static Account Create(string email, AccountRole role, Guid? tenantId, bool mustChangePassword = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
