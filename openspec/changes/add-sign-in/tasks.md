@@ -10,7 +10,7 @@ Cada grupo va en su propia rama, con `/code-review` y `/security-review` antes d
 ## 2. T8: cuentas y autenticación en la API
 
 - [x] 2.1 Cuentas con Identity: migración, permisos de `corehr_app`, Row-Level Security y filtro de consulta
-- [ ] 2.2 Función de búsqueda de la empresa por correo, con pruebas de permisos
+- [x] 2.2 Función de búsqueda de la empresa por correo, con pruebas de permisos
 - [ ] 2.3 Inicio de sesión con bloqueo temporal y rechazo de empresas suspendidas
 - [ ] 2.4 Empresa tomada del token y endpoint de la cuenta autenticada
 
