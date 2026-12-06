@@ -1,18 +1,23 @@
 using CoreHr.Application.Tenancy;
 using CoreHr.Domain.Companies;
+using CoreHr.Infrastructure.Accounts;
 using CoreHr.Domain.Organization;
 using CoreHr.Infrastructure.Tenancy;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace CoreHr.Infrastructure.Persistence;
 
 public sealed class CoreHrDbContext(DbContextOptions<CoreHrDbContext> options, ITenantContext tenant)
-    : DbContext(options)
+    : IdentityUserContext<Account, Guid>(options)
 {
     private Guid? CurrentTenantId => tenant.TenantId;
 
     public DbSet<Company> Companies => Set<Company>();
+
+    public DbSet<Account> Accounts => Set<Account>();
 
     public DbSet<Department> Departments => Set<Department>();
 
@@ -31,11 +36,18 @@ public sealed class CoreHrDbContext(DbContextOptions<CoreHrDbContext> options, I
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CoreHrDbContext).Assembly);
+
+        // Claims, external logins and tokens are not used, so they get no tables (they would have no tenant).
+        modelBuilder.Ignore<IdentityUserClaim<Guid>>();
+        modelBuilder.Ignore<IdentityUserLogin<Guid>>();
+        modelBuilder.Ignore<IdentityUserToken<Guid>>();
 
         // Every tenant-owned entity needs a filter here and a Row-Level Security policy in its migration.
         // A company is its own tenant.
         modelBuilder.Entity<Company>().HasQueryFilter(company => company.Id == CurrentTenantId);
+        modelBuilder.Entity<Account>().HasQueryFilter(account => account.TenantId == CurrentTenantId);
         modelBuilder.Entity<Department>().HasQueryFilter(department => department.TenantId == CurrentTenantId);
     }
 }
