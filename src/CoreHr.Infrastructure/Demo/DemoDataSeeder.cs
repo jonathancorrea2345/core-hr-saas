@@ -8,6 +8,8 @@ using CoreHr.Infrastructure.Tenancy;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Npgsql;
 
 namespace CoreHr.Infrastructure.Demo;
 
@@ -35,8 +37,11 @@ public static class DemoDataSeeder
         var context = scope.ServiceProvider.GetRequiredService<CoreHrDbContext>();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<Account>>();
 
+        var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(DemoDataSeeder));
+
         tenant.TenantId = null;
-        await EnsureAccountAsync(users, PlatformAdminEmail, AccountRole.PlatformAdmin, null, options.PlatformAdminPassword!);
+        await EnsureAccountAsync(
+            context, users, logger, PlatformAdminEmail, AccountRole.PlatformAdmin, null, options.PlatformAdminPassword!);
 
         foreach (var demo in Companies)
         {
@@ -44,15 +49,53 @@ public static class DemoDataSeeder
             var companyId = IdFor(demo.Identifier);
             tenant.TenantId = companyId;
 
-            if (!await context.Companies.AnyAsync(cancellationToken))
+            if (await EnsureCompanyAsync(context, logger, demo, companyId, cancellationToken))
             {
-                context.Add(Company.Create(demo.Identifier, demo.Name, demo.TimeZone, demo.Language, DateTimeOffset.UtcNow, companyId));
-                await context.SaveChangesAsync(cancellationToken);
+                await EnsureAccountAsync(
+                    context, users, logger, demo.AdminEmail, AccountRole.CompanyAdmin, companyId, options.CompanyPassword!);
             }
-
-            await EnsureAccountAsync(users, demo.AdminEmail, AccountRole.CompanyAdmin, companyId, options.CompanyPassword!);
         }
     }
+
+    // Anything already in place, from another instance starting at the same moment or from data that is
+    // not the demo, is left alone: the demo must never stop the API from starting.
+    private static async Task<bool> EnsureCompanyAsync(
+        CoreHrDbContext context,
+        ILogger logger,
+        DemoCompany demo,
+        Guid companyId,
+        CancellationToken cancellationToken)
+    {
+        if (await context.Companies.AnyAsync(cancellationToken))
+        {
+            return true;
+        }
+
+        try
+        {
+            context.Add(Company.Create(demo.Identifier, demo.Name, demo.TimeZone, demo.Language, DateTimeOffset.UtcNow, companyId));
+            await context.SaveChangesAsync(cancellationToken);
+
+            return true;
+        }
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        {
+            context.ChangeTracker.Clear();
+            if (await context.Companies.AnyAsync(cancellationToken))
+            {
+                return true;
+            }
+
+            logger.LogWarning(
+                "The demo company {Identifier} was skipped: its identifier belongs to another company.",
+                demo.Identifier);
+
+            return false;
+        }
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
     private static void Validate(DemoDataOptions options, bool isDevelopment)
     {
@@ -75,7 +118,9 @@ public static class DemoDataSeeder
     }
 
     private static async Task EnsureAccountAsync(
+        CoreHrDbContext context,
         UserManager<Account> users,
+        ILogger logger,
         string email,
         AccountRole role,
         Guid? companyId,
@@ -86,11 +131,24 @@ public static class DemoDataSeeder
             return;
         }
 
-        var result = await users.CreateAsync(Account.Create(email, role, companyId), password);
-        if (!result.Succeeded)
+        try
         {
-            throw new InvalidOperationException(
-                $"The demo account {email} could not be created: {string.Join(" ", result.Errors.Select(e => e.Description))}");
+            var result = await users.CreateAsync(Account.Create(email, role, companyId), password);
+            if (!result.Succeeded && result.Errors.All(error => error.Code is "DuplicateEmail" or "DuplicateUserName"))
+            {
+                // Another instance created it between the check and now.
+                logger.LogInformation("The demo account {Email} already exists.", email);
+            }
+            else if (!result.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    $"The demo account {email} could not be created: {string.Join(" ", result.Errors.Select(e => e.Description))}");
+            }
+        }
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        {
+            context.ChangeTracker.Clear();
+            logger.LogWarning("The demo account {Email} was skipped: the email is already used.", email);
         }
     }
 
