@@ -34,6 +34,13 @@
   <data name="CompanyStatusChanged" xml:space="preserve"><value>El estado de la empresa se cambió.</value></data>
   <data name="CompanyNotFound" xml:space="preserve"><value>La empresa no existe.</value></data>
   <data name="CompanyChangeRejected" xml:space="preserve"><value>No se pudo cambiar el estado de la empresa.</value></data>
+  <data name="RegisterCompany" xml:space="preserve"><value>Registrar empresa</value></data>
+  <data name="TimeZone" xml:space="preserve"><value>Zona horaria</value></data>
+  <data name="DefaultLanguage" xml:space="preserve"><value>Idioma por defecto</value></data>
+  <data name="AdminEmail" xml:space="preserve"><value>Correo del administrador</value></data>
+  <data name="InitialPassword" xml:space="preserve"><value>Contraseña inicial</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="CompanyRegistered" xml:space="preserve"><value>La empresa se registró.</value></data>
   <data name="Account" xml:space="preserve"><value>Cuenta</value></data>
   <data name="Role" xml:space="preserve"><value>Rol</value></data>
   <data name="Company" xml:space="preserve"><value>Empresa</value></data>

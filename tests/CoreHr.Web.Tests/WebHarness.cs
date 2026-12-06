@@ -182,7 +182,9 @@ internal sealed partial class WebHarness : IAsyncDisposable
 
             if (path == "/companies" || path.StartsWith("/companies/", StringComparison.Ordinal))
             {
-                return account.MustChangePassword ? Problem(HttpStatusCode.Forbidden, CoreHr.Contracts.Authentication.PasswordChangeProblem.Title) : Companies(request, account, path);
+                return account.MustChangePassword
+                    ? Problem(HttpStatusCode.Forbidden, CoreHr.Contracts.Authentication.PasswordChangeProblem.Title)
+                    : await CompaniesAsync(request, account, path, token);
             }
 
             if (account.MustChangePassword && !AllowedWhilePasswordIsPending.Contains(path))
@@ -205,7 +207,8 @@ internal sealed partial class WebHarness : IAsyncDisposable
         }
 
         // A role without permission gets a plain 403, as the API gives.
-        private HttpResponseMessage Companies(HttpRequestMessage request, FakeApiState.FakeAccount account, string path)
+        private async Task<HttpResponseMessage> CompaniesAsync(
+            HttpRequestMessage request, FakeApiState.FakeAccount account, string path, CancellationToken token)
         {
             if (account.Role != "PlatformAdmin")
             {
@@ -215,6 +218,11 @@ internal sealed partial class WebHarness : IAsyncDisposable
             if (path == "/companies" && request.Method == HttpMethod.Get)
             {
                 return Json(state.Companies.Select(c => new { c.Id, c.Identifier, c.Name, c.Status, CreatedAt = DateTimeOffset.UtcNow }));
+            }
+
+            if (path == "/companies" && request.Method == HttpMethod.Post)
+            {
+                return Register((await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Companies.RegisterCompanyRequest>(token))!);
             }
 
             var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
@@ -232,6 +240,56 @@ internal sealed partial class WebHarness : IAsyncDisposable
             }
 
             return new HttpResponseMessage(HttpStatusCode.NotFound);
+        }
+
+        // The rules of the real API that the screens depend on: duplicates are 409, any other bad data is 400.
+        private HttpResponseMessage Register(CoreHr.Contracts.Companies.RegisterCompanyRequest body)
+        {
+            string? invalid = null;
+            if (string.IsNullOrWhiteSpace(body.Identifier) || string.IsNullOrWhiteSpace(body.Name))
+            {
+                invalid = "The identifier and the name are required.";
+            }
+            else if (!body.AdminEmail.Contains('@'))
+            {
+                invalid = "The administrator email is not valid.";
+            }
+            else if (body.AdminPassword.Length < 8)
+            {
+                invalid = "The initial password is not valid.";
+            }
+            else if (body.DefaultLanguage is not ("es" or "en"))
+            {
+                invalid = "The language must be es or en.";
+            }
+            else if (TimeZoneInfo.GetSystemTimeZones().All(zone => zone.Id != body.TimeZone))
+            {
+                invalid = "The time zone is not valid.";
+            }
+
+            if (invalid is not null)
+            {
+                return Problem(HttpStatusCode.BadRequest, "The company could not be registered.", invalid);
+            }
+
+            if (state.Companies.Any(c => string.Equals(c.Identifier, body.Identifier, StringComparison.OrdinalIgnoreCase)))
+            {
+                return Problem(HttpStatusCode.Conflict, "A company with this identifier already exists.");
+            }
+
+            if (state.Accounts.ContainsKey(body.AdminEmail))
+            {
+                return Problem(HttpStatusCode.Conflict, "An account with this email already exists.");
+            }
+
+            var company = new FakeApiState.FakeCompany(body.Identifier, body.Name, "Active");
+            state.Companies.Add(company);
+            state.Accounts[body.AdminEmail] = new("CompanyAdmin", body.Name, true) { Password = body.AdminPassword };
+
+            return new HttpResponseMessage(HttpStatusCode.Created)
+            {
+                Content = JsonContent.Create(new { company.Id, company.Identifier, company.Name, company.Status, CreatedAt = DateTimeOffset.UtcNow }),
+            };
         }
 
         private static async Task<HttpResponseMessage> ChangePasswordAsync(

@@ -1,0 +1,114 @@
+@page "/companies/new"
+@attribute [Authorize(Policy = SignInEndpoints.PlatformAdminPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.Companies
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["RegisterCompany"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["RegisterCompany"]</MudText>
+
+    @if (_problem is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@_problem</MudAlert>
+    }
+
+    @if (_unavailable)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    @* A plain server form: what is typed comes back with the rejection, and the password never does. *@
+    <EditForm Model="Model!" FormName="register-company" OnSubmit="SubmitAsync" class="sign-in-form">
+        <label for="identifier">@L["Identifier"]</label>
+        <InputText id="identifier" @bind-Value="Model!.Identifier" autocomplete="off" />
+
+        <label for="name">@L["CompanyName"]</label>
+        <InputText id="name" @bind-Value="Model!.Name" autocomplete="off" />
+
+        <label for="timeZone">@L["TimeZone"]</label>
+        <InputSelect id="timeZone" @bind-Value="Model!.TimeZone">
+            @foreach (var zone in TimeZones)
+            {
+                <option value="@zone">@zone</option>
+            }
+        </InputSelect>
+
+        <label for="defaultLanguage">@L["DefaultLanguage"]</label>
+        <InputSelect id="defaultLanguage" @bind-Value="Model!.DefaultLanguage">
+            <option value="es">Español</option>
+            <option value="en">English</option>
+        </InputSelect>
+
+        <label for="adminEmail">@L["AdminEmail"]</label>
+        <InputText id="adminEmail" type="email" @bind-Value="Model!.AdminEmail" autocomplete="off" />
+
+        <label for="adminPassword">@L["InitialPassword"]</label>
+        <InputText id="adminPassword" type="password" @bind-Value="Model!.AdminPassword" autocomplete="new-password" />
+
+        <button type="submit">@L["RegisterCompany"]</button>
+        <a href="/companies">@L["Cancel"]</a>
+    </EditForm>
+</MudPaper>
+
+@code {
+    private string? _problem;
+    private bool _unavailable;
+
+    [SupplyParameterFromForm]
+    private RegisterCompanyForm? Model { get; set; }
+
+    // The same source the API validates against, so the page offers what the API accepts.
+    private static readonly string[] TimeZones =
+        TimeZoneInfo.GetSystemTimeZones().Select(zone => zone.Id).ToArray();
+
+    protected override void OnInitialized()
+    {
+        Model ??= new();
+        Model.TimeZone ??= TimeZones.Contains("UTC") ? "UTC" : TimeZones.FirstOrDefault();
+        Model.DefaultLanguage ??= CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? "en" : "es";
+    }
+
+    private async Task SubmitAsync()
+    {
+        var result = await Api.RegisterCompanyAsync(
+            new RegisterCompanyRequest(
+                Model!.Identifier ?? string.Empty,
+                Model.Name ?? string.Empty,
+                Model.TimeZone ?? string.Empty,
+                Model.DefaultLanguage ?? string.Empty,
+                Model.AdminEmail ?? string.Empty,
+                Model.AdminPassword ?? string.Empty),
+            CancellationToken.None);
+
+        // Whatever happens, the password does not travel back to the browser.
+        Model!.AdminPassword = null;
+
+        switch (result.Status)
+        {
+            case ApiStatus.Success:
+                Navigation.NavigateTo("/companies?registered=true");
+                break;
+            case ApiStatus.Rejected:
+                _problem = result.Problem;
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+    }
+}

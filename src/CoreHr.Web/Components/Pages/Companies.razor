@@ -12,6 +12,13 @@
 <MudPaper Class="pa-6" Elevation="1">
     <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["Companies"]</MudText>
 
+    <MudButton Href="/companies/new" Variant="Variant.Filled" Color="Color.Primary" Class="mb-4" data-enhance-nav="false">@L["RegisterCompany"]</MudButton>
+
+    @if (Registered == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["CompanyRegistered"]</MudAlert>
+    }
+
     @if (Changed == "true")
     {
         <MudAlert Severity="Severity.Success" Class="mb-4">@L["CompanyStatusChanged"]</MudAlert>
@@ -71,6 +78,9 @@
 
     [SupplyParameterFromQuery]
     private string? Changed { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Registered { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
