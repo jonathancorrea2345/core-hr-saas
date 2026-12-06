@@ -71,6 +71,7 @@ app.MapStaticAssets();
 app.MapCultureSwitch();
 app.MapSignIn();
 app.MapPasswordChange();
+app.MapCompanyStatusChanges();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

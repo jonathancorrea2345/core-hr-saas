@@ -24,6 +24,16 @@
   <data name="PasswordRejected" xml:space="preserve"><value>The password could not be changed. Check the current password and the rules for the new one.</value></data>
   <data name="Companies" xml:space="preserve"><value>Companies</value></data>
   <data name="CompanySettings" xml:space="preserve"><value>Company settings</value></data>
+  <data name="Identifier" xml:space="preserve"><value>Identifier</value></data>
+  <data name="CompanyName" xml:space="preserve"><value>Name</value></data>
+  <data name="Status" xml:space="preserve"><value>Status</value></data>
+  <data name="CompanyActive" xml:space="preserve"><value>Active</value></data>
+  <data name="CompanySuspended" xml:space="preserve"><value>Suspended</value></data>
+  <data name="Suspend" xml:space="preserve"><value>Suspend</value></data>
+  <data name="Reactivate" xml:space="preserve"><value>Reactivate</value></data>
+  <data name="CompanyStatusChanged" xml:space="preserve"><value>The company status was changed.</value></data>
+  <data name="CompanyNotFound" xml:space="preserve"><value>The company does not exist.</value></data>
+  <data name="CompanyChangeRejected" xml:space="preserve"><value>The company status could not be changed.</value></data>
   <data name="Account" xml:space="preserve"><value>Account</value></data>
   <data name="Role" xml:space="preserve"><value>Role</value></data>
   <data name="Company" xml:space="preserve"><value>Company</value></data>

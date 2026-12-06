@@ -10,7 +10,7 @@ Cada grupo va en su propia rama, con `/code-review` antes de integrarlo a `main`
 
 ## 2. T16: empresas del Platform Admin
 
-- [ ] 2.1 Página `/companies` con la lista y los botones de suspender y reactivar; pruebas de lista, suspensión, reactivación, sesión rechazada y API no disponible
+- [x] 2.1 Página `/companies` con la lista y los botones de suspender y reactivar; pruebas de lista, suspensión, reactivación, sesión rechazada y API no disponible
 - [ ] 2.2 Página `/companies/new` con el formulario de registro y lista de zonas horarias; pruebas de registro correcto y de identificador repetido, correo repetido y datos inválidos conservando lo escrito salvo la contraseña
 
 ## 3. T17: configuración y cierre

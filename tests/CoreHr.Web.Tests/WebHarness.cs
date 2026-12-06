@@ -27,10 +27,28 @@ internal sealed class FakeApiState
     /// <summary>Accounts whose session the API rejects with 401, as when the company is suspended.</summary>
     public HashSet<string> RejectedSessions { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The companies the platform admin sees, in the order the API lists them.</summary>
+    public List<FakeCompany> Companies { get; } =
+    [
+        new("andina-foods", "Andina Foods", "Active"),
+        new("harbor-analytics", "Harbor Analytics", "Suspended"),
+    ];
+
     public bool Unreachable { get; set; }
 
     /// <summary>The path and bearer token of each call, in order.</summary>
     public List<(string Method, string Path, string? Bearer)> Calls { get; } = [];
+
+    public sealed class FakeCompany(string identifier, string name, string status)
+    {
+        public Guid Id { get; } = Guid.NewGuid();
+
+        public string Identifier { get; } = identifier;
+
+        public string Name { get; } = name;
+
+        public string Status { get; set; } = status;
+    }
 
     public sealed class FakeAccount(string role, string? company, bool mustChangePassword)
     {
@@ -162,6 +180,11 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 return new HttpResponseMessage(HttpStatusCode.Unauthorized);
             }
 
+            if (path == "/companies" || path.StartsWith("/companies/", StringComparison.Ordinal))
+            {
+                return account.MustChangePassword ? Problem(HttpStatusCode.Forbidden, CoreHr.Contracts.Authentication.PasswordChangeProblem.Title) : Companies(request, account, path);
+            }
+
             if (account.MustChangePassword && !AllowedWhilePasswordIsPending.Contains(path))
             {
                 return Problem(HttpStatusCode.Forbidden, CoreHr.Contracts.Authentication.PasswordChangeProblem.Title);
@@ -177,11 +200,38 @@ internal sealed partial class WebHarness : IAsyncDisposable
                     mustChangePassword = account.MustChangePassword,
                 }),
                 "/auth/change-password" => await ChangePasswordAsync(request, account, token),
-                "/companies" => account.Role == "PlatformAdmin"
-                    ? Json(Array.Empty<object>())
-                    : new HttpResponseMessage(HttpStatusCode.Forbidden),
                 _ => new HttpResponseMessage(HttpStatusCode.NotFound),
             };
+        }
+
+        // A role without permission gets a plain 403, as the API gives.
+        private HttpResponseMessage Companies(HttpRequestMessage request, FakeApiState.FakeAccount account, string path)
+        {
+            if (account.Role != "PlatformAdmin")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            if (path == "/companies" && request.Method == HttpMethod.Get)
+            {
+                return Json(state.Companies.Select(c => new { c.Id, c.Identifier, c.Name, c.Status, CreatedAt = DateTimeOffset.UtcNow }));
+            }
+
+            var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 3 && request.Method == HttpMethod.Post && Guid.TryParse(parts[1], out var id))
+            {
+                var company = state.Companies.FirstOrDefault(c => c.Id == id);
+                if (company is null)
+                {
+                    return Problem(HttpStatusCode.NotFound, "The company does not exist.");
+                }
+
+                company.Status = parts[2] == "suspend" ? "Suspended" : "Active";
+
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
         }
 
         private static async Task<HttpResponseMessage> ChangePasswordAsync(

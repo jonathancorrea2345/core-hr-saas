@@ -25,6 +25,9 @@ internal enum ApiStatus
     /// <summary>The account has no permission for this, whatever its password.</summary>
     Forbidden,
 
+    /// <summary>The API says the thing asked for does not exist.</summary>
+    NotFound,
+
     Unavailable,
 }
 
@@ -44,6 +47,12 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
 
     public Task<ApiResult<IReadOnlyList<CompanyResponse>>> ListCompaniesAsync(CancellationToken cancellationToken) =>
         SendAsync<IReadOnlyList<CompanyResponse>>(HttpMethod.Get, "/companies", null, cancellationToken);
+
+    public async Task<ApiResult> SuspendCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Post, $"/companies/{companyId}/suspend", null, cancellationToken);
+
+    public async Task<ApiResult> ReactivateCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Post, $"/companies/{companyId}/reactivate", null, cancellationToken);
 
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {
@@ -75,7 +84,8 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
                     await ReadProblemTitleAsync(response, cancellationToken) == PasswordChangeProblem.Title
                         ? ApiStatus.PasswordChangePending
                         : ApiStatus.Forbidden),
-                HttpStatusCode.BadRequest or HttpStatusCode.NotFound or HttpStatusCode.Conflict =>
+                HttpStatusCode.NotFound => new ApiResult<T>(ApiStatus.NotFound, Problem: await ReadProblemAsync(response, cancellationToken)),
+                HttpStatusCode.BadRequest or HttpStatusCode.Conflict =>
                     new ApiResult<T>(ApiStatus.Rejected, Problem: await ReadProblemAsync(response, cancellationToken)),
                 _ when response.IsSuccessStatusCode => new ApiResult<T>(ApiStatus.Success, await ReadValueAsync<T>(response, cancellationToken)),
                 _ => new ApiResult<T>(ApiStatus.Unavailable),
