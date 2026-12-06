@@ -4,6 +4,8 @@ using CoreHr.Api.Companies;
 using CoreHr.Contracts.Users;
 using CoreHr.Domain.Accounts;
 using CoreHr.Infrastructure.Accounts;
+using CoreHr.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoreHr.Api.Users;
 
@@ -15,7 +17,9 @@ internal static class UserEndpoints
         // only that one, so nothing in the request can point at another company.
         var users = app.MapGroup("/users").RequireAuthorization(CompanyConfigurationEndpoints.CompanyAdminPolicy);
 
+        users.MapGet("/", ListAsync);
         users.MapPost("/invitations", InviteAsync);
+        users.MapPost("/{id:guid}/invitation", ResendAsync);
     }
 
     private static async Task<IResult> InviteAsync(
@@ -56,6 +60,26 @@ internal static class UserEndpoints
             _ => Results.Created($"/users/{result.Account!.Id}", ToResponse(result.Account)),
         };
     }
+
+    private static async Task<IResult> ListAsync(CoreHrDbContext context, CancellationToken cancellationToken)
+    {
+        // The tenant filter and Row-Level Security leave only the accounts of the company of the caller.
+        var accounts = await context.Accounts.OrderBy(account => account.NormalizedEmail).ToListAsync(cancellationToken);
+
+        return Results.Ok(accounts.Select(ToResponse));
+    }
+
+    private static async Task<IResult> ResendAsync(Guid id, UserInvitations invitations, CancellationToken cancellationToken) =>
+        await invitations.ResendAsync(id, cancellationToken) switch
+        {
+            ResendStatus.Sent => Results.NoContent(),
+            ResendStatus.AlreadyActive => Results.Problem(
+                statusCode: StatusCodes.Status409Conflict, title: "The account already has a password."),
+            ResendStatus.MailFailed => Results.Problem(
+                statusCode: StatusCodes.Status502BadGateway, title: "The invitation email could not be sent."),
+            // The same answer for an account of another company and for one that does not exist.
+            _ => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "The account does not exist."),
+        };
 
     internal static UserResponse ToResponse(Account account) =>
         new(account.Id, account.Email!, account.Role.ToString(), account.PasswordHash is null ? "Pending" : "Active");

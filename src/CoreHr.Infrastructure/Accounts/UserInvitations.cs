@@ -20,6 +20,14 @@ public enum InviteStatus
     MailFailed,
 }
 
+public enum ResendStatus
+{
+    Sent,
+    NotFound,
+    AlreadyActive,
+    MailFailed,
+}
+
 public sealed record InviteResult(InviteStatus Status, Account? Account = null);
 
 /// <summary>Inviting people to the company of the authenticated account, who set their own password from a mailed link.</summary>
@@ -99,6 +107,25 @@ public sealed class UserInvitations(
         return result.Succeeded
             ? new PasswordReset(PasswordResetOutcome.Done, [])
             : new PasswordReset(PasswordResetOutcome.PasswordRejected, [.. result.Errors.Select(error => error.Description)]);
+    }
+
+    /// <summary>Mails a new link to a pending account of the company of the caller. The earlier links go on working until one is used.</summary>
+    public async Task<ResendStatus> ResendAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        // The tenant filter and Row-Level Security leave only the accounts of the company, so an account of another
+        // company is as missing as one that does not exist.
+        var account = await users.FindByIdAsync(accountId.ToString());
+        if (account is null)
+        {
+            return ResendStatus.NotFound;
+        }
+
+        if (account.PasswordHash is not null)
+        {
+            return ResendStatus.AlreadyActive;
+        }
+
+        return await SendAsync(account, cancellationToken) ? ResendStatus.Sent : ResendStatus.MailFailed;
     }
 
     /// <returns>False when the mail could not be sent, so the caller can tell the person who invited.</returns>
