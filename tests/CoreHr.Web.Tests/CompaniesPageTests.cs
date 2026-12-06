@@ -161,6 +161,21 @@ public class CompaniesPageTests
     }
 
     [Fact]
+    public async Task An_error_page_that_is_not_json_is_a_refusal_not_a_crash()
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Platform);
+        web.State.HtmlErrors = true;
+
+        var response = await client.GetAsync("/companies");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var location = response.Headers.Location!;
+        Assert.Equal("/not-found", location.IsAbsoluteUri ? location.AbsolutePath : location.OriginalString);
+    }
+
+[Theory]    [InlineData(HttpStatusCode.OK)]    [InlineData(HttpStatusCode.BadGateway)]    public async Task A_page_that_is_not_json_where_data_was_expected_is_reported_as_unavailable(HttpStatusCode status)    {        await using var web = new WebHarness();        var client = await web.SignedInAsync(Platform);        web.State.HtmlErrors = true;        web.State.HtmlErrorStatus = status;        var page = await client.GetAsync("/companies");        var body = WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync());        Assert.Equal(HttpStatusCode.OK, page.StatusCode);        Assert.Contains("service is unavailable", body);    }
+    [Fact]
     public async Task An_api_that_does_not_answer_is_reported_and_the_session_stays()
     {
         await using var web = new WebHarness();

@@ -36,6 +36,11 @@ internal sealed class FakeApiState
 
     public bool Unreachable { get; set; }
 
+    /// <summary>Errors on companies answer with an HTML page, as a proxy in front of the API would.</summary>
+    public bool HtmlErrors { get; set; }
+
+    public HttpStatusCode HtmlErrorStatus { get; set; } = HttpStatusCode.Forbidden;
+
     /// <summary>The path and bearer token of each call, in order.</summary>
     public List<(string Method, string Path, string? Bearer)> Calls { get; } = [];
 
@@ -178,6 +183,14 @@ internal sealed partial class WebHarness : IAsyncDisposable
             if (!state.Accounts.TryGetValue(email, out var account) || state.RejectedSessions.Contains(email))
             {
                 return new HttpResponseMessage(HttpStatusCode.Unauthorized);
+            }
+
+            if (state.HtmlErrors && path.StartsWith("/companies", StringComparison.Ordinal))
+            {
+                return new HttpResponseMessage(state.HtmlErrorStatus)
+                {
+                    Content = new StringContent("<html>Forbidden</html>", System.Text.Encoding.UTF8, "text/html"),
+                };
             }
 
             if (path == "/companies" || path.StartsWith("/companies/", StringComparison.Ordinal))
