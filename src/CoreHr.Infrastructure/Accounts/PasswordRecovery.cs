@@ -86,6 +86,10 @@ public sealed class PasswordRecovery(
         // Cleared in memory so the single save that replaces the password also ends the obligation of an initial one.
         // Nothing is saved when the code or the password is rejected, so the link goes on working for a weak password.
         account.PasswordWasChanged();
+        // The lock and the failed attempts go in the same save: whoever proved ownership of the mailbox is not locked
+        // out by the attempts of someone else, and a failure cannot leave the password changed with the lock in place.
+        account.LockoutEnd = null;
+        account.AccessFailedCount = 0;
         var result = await users.ResetPasswordAsync(account, code, newPassword);
         if (!result.Succeeded)
         {
@@ -93,10 +97,6 @@ public sealed class PasswordRecovery(
                 ? new PasswordReset(PasswordResetOutcome.InvalidLink, [])
                 : new PasswordReset(PasswordResetOutcome.PasswordRejected, [.. result.Errors.Select(error => error.Description)]);
         }
-
-        // Whoever proved ownership of the mailbox is not locked out by the attempts of someone else.
-        await users.SetLockoutEndDateAsync(account, null);
-        await users.ResetAccessFailedCountAsync(account);
 
         return new PasswordReset(PasswordResetOutcome.Done, []);
     }
