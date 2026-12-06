@@ -57,6 +57,36 @@ internal sealed class FakeApiState
     /// <summary>The reset calls the API accepted: email and new password.</summary>
     public List<(string Email, string NewPassword)> Resets { get; } = [];
 
+    /// <summary>The accounts of the company that the Company Admin sees in the list of users.</summary>
+    public List<FakeUser> Users { get; } =
+    [
+        new("admin@andina.example", "CompanyAdmin", "Active"),
+        new("maria@andina.example", "Hr", "Active"),
+        new("pending@andina.example", "Employee", "Pending"),
+    ];
+
+    /// <summary>The resends the API received, by account id.</summary>
+    public List<Guid> Resends { get; } = [];
+
+    /// <summary>When set, the API answers 502 to an invitation or a resend: the mail did not leave.</summary>
+    public bool MailFails { get; set; }
+
+    public sealed class FakeUser(string email, string role, string status)
+    {
+        public Guid Id { get; } = Guid.NewGuid();
+
+        public string Email { get; } = email;
+
+        public string Role { get; } = role;
+
+        public string Status { get; set; } = status;
+    }
+
+    public const string ValidInvitationCode = "valid-invitation";
+
+    /// <summary>The passwords defined by accepting an invitation, by email.</summary>
+    public List<(string Email, string NewPassword)> Accepted { get; } = [];
+
     public bool Unreachable { get; set; }
 
     /// <summary>Errors on companies answer with an HTML page, as a proxy in front of the API would.</summary>
@@ -241,6 +271,25 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 return new HttpResponseMessage(HttpStatusCode.NoContent);
             }
 
+            if (path == "/auth/accept-invitation")
+            {
+                var accept = (await request.Content!.ReadFromJsonAsync<Reset>(token))!;
+                if (accept.Token != FakeApiState.ValidInvitationCode || state.Users.All(u => u.Email != accept.Email || u.Status != "Pending"))
+                {
+                    return Problem(HttpStatusCode.BadRequest, "The link is invalid or expired.");
+                }
+
+                if (accept.NewPassword.Length < 8)
+                {
+                    return Problem(HttpStatusCode.BadRequest, "The password could not be set.", "Passwords must be at least 8 characters.");
+                }
+
+                state.Accepted.Add((accept.Email, accept.NewPassword));
+                state.Users.Single(u => u.Email == accept.Email).Status = "Active";
+
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
             if (bearer is null || !bearer.StartsWith(ApiToken + ":", StringComparison.Ordinal))
             {
                 return new HttpResponseMessage(HttpStatusCode.Unauthorized);
@@ -259,7 +308,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 return new HttpResponseMessage(HttpStatusCode.OK);
             }
 
-            if (state.HtmlErrors && path.StartsWith("/companies", StringComparison.Ordinal))
+            if (state.HtmlErrors && (path.StartsWith("/companies", StringComparison.Ordinal) || path.StartsWith("/users", StringComparison.Ordinal)))
             {
                 return new HttpResponseMessage(state.HtmlErrorStatus)
                 {
@@ -290,8 +339,81 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 }),
                 "/auth/change-password" => await ChangePasswordAsync(request, email, account, token),
                 "/company" => await ConfigurationAsync(request, account, token),
+                _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, account, path, token),
                 _ => new HttpResponseMessage(HttpStatusCode.NotFound),
             };
+        }
+
+        // A role without permission gets a plain 403, as the API gives.
+        private async Task<HttpResponseMessage> UsersAsync(
+            HttpRequestMessage request, FakeApiState.FakeAccount account, string path, CancellationToken token)
+        {
+            if (account.Role != "CompanyAdmin")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            if (path == "/users" && request.Method == HttpMethod.Get)
+            {
+                return Json(state.Users.Select(u => new { u.Id, u.Email, u.Role, u.Status }));
+            }
+
+            if (path == "/users/invitations" && request.Method == HttpMethod.Post)
+            {
+                var body = (await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Users.InviteUserRequest>(token))!;
+                if (!body.Email.Contains('@'))
+                {
+                    return Problem(HttpStatusCode.BadRequest, "A valid email is required.");
+                }
+
+                if (body.Role is not ("CompanyAdmin" or "Hr" or "Manager" or "Employee"))
+                {
+                    return Problem(HttpStatusCode.BadRequest, "The role is not valid.", "Use CompanyAdmin, Hr, Manager or Employee.");
+                }
+
+                if (state.Users.Any(u => string.Equals(u.Email, body.Email, StringComparison.OrdinalIgnoreCase)) || state.Accounts.ContainsKey(body.Email))
+                {
+                    return Problem(HttpStatusCode.Conflict, "An account with this email already exists.");
+                }
+
+                var user = new FakeApiState.FakeUser(body.Email, body.Role, "Pending");
+                state.Users.Add(user);
+                if (state.MailFails)
+                {
+                    return Problem(HttpStatusCode.BadGateway, "The account was created but the invitation email could not be sent.");
+                }
+
+                return new HttpResponseMessage(HttpStatusCode.Created)
+                {
+                    Content = JsonContent.Create(new { user.Id, user.Email, user.Role, user.Status }),
+                };
+            }
+
+            var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 3 && parts[2] == "invitation" && request.Method == HttpMethod.Post)
+            {
+                var user = Guid.TryParse(parts[1], out var id) ? state.Users.FirstOrDefault(u => u.Id == id) : null;
+                if (user is null)
+                {
+                    return Problem(HttpStatusCode.NotFound, "The account does not exist.");
+                }
+
+                if (user.Status != "Pending")
+                {
+                    return Problem(HttpStatusCode.Conflict, "The account already has a password.");
+                }
+
+                if (state.MailFails)
+                {
+                    return Problem(HttpStatusCode.BadGateway, "The invitation email could not be sent.");
+                }
+
+                state.Resends.Add(id);
+
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
         }
 
         // A role without permission gets a plain 403, as the API gives.

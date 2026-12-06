@@ -71,4 +71,24 @@
   <data name="InvalidLink" xml:space="preserve"><value>Este enlace no es válido o ya venció.</value></data>
   <data name="RequestAnotherLink" xml:space="preserve"><value>Pedir un enlace nuevo</value></data>
   <data name="PasswordWasReset" xml:space="preserve"><value>Tu contraseña se restableció. Inicia sesión con la nueva.</value></data>
+  <data name="Users" xml:space="preserve"><value>Usuarios</value></data>
+  <data name="InviteUser" xml:space="preserve"><value>Invitar a una persona</value></data>
+  <data name="Invite" xml:space="preserve"><value>Invitar</value></data>
+  <data name="Resend" xml:space="preserve"><value>Reenviar</value></data>
+  <data name="UserPending" xml:space="preserve"><value>Pendiente</value></data>
+  <data name="UserActive" xml:space="preserve"><value>Activa</value></data>
+  <data name="RoleCompanyAdmin" xml:space="preserve"><value>Administrador de empresa</value></data>
+  <data name="RoleHr" xml:space="preserve"><value>RR. HH.</value></data>
+  <data name="RoleManager" xml:space="preserve"><value>Jefatura</value></data>
+  <data name="RoleEmployee" xml:space="preserve"><value>Empleado</value></data>
+  <data name="InvitationSent" xml:space="preserve"><value>La invitación se envió.</value></data>
+  <data name="InvitationResent" xml:space="preserve"><value>La invitación se envió de nuevo.</value></data>
+  <data name="InvitationRejected" xml:space="preserve"><value>No se pudo enviar la invitación. Revisa el correo y el rol; el correo puede tener ya una cuenta.</value></data>
+  <data name="InvitationMailFailed" xml:space="preserve"><value>La cuenta quedó pendiente, pero el correo de la invitación no se pudo enviar. Reenvíalo desde la lista.</value></data>
+  <data name="UserNotFound" xml:space="preserve"><value>La cuenta no existe.</value></data>
+  <data name="AccountAlreadyActive" xml:space="preserve"><value>La cuenta ya tiene una contraseña.</value></data>
+  <data name="AcceptInvitation" xml:space="preserve"><value>Aceptar la invitación</value></data>
+  <data name="InvitationLinkInvalid" xml:space="preserve"><value>El enlace de la invitación no es válido o venció. Pide una invitación nueva a tu administrador.</value></data>
+  <data name="InvitationAccepted" xml:space="preserve"><value>Tu cuenta está activa. Inicia sesión con tu nueva contraseña.</value></data>
+  <data name="ChoosePassword" xml:space="preserve"><value>Elige tu contraseña</value></data>
 </root>

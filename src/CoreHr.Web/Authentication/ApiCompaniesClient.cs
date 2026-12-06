@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using CoreHr.Contracts.Authentication;
 using CoreHr.Contracts.Companies;
+using CoreHr.Contracts.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
@@ -24,6 +25,9 @@ internal enum ApiStatus
 
     /// <summary>The account has no permission for this, whatever its password.</summary>
     Forbidden,
+
+    /// <summary>The API did its work but the mail did not leave, as when an invitation is created and cannot be sent.</summary>
+    MailFailed,
 
     /// <summary>The API says the thing asked for does not exist.</summary>
     NotFound,
@@ -64,6 +68,15 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
     public async Task<ApiResult> ReactivateCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         await SendAsync<object>(HttpMethod.Post, $"/companies/{companyId}/reactivate", null, cancellationToken);
 
+    public Task<ApiResult<IReadOnlyList<UserResponse>>> ListUsersAsync(CancellationToken cancellationToken) =>
+        SendAsync<IReadOnlyList<UserResponse>>(HttpMethod.Get, "/users", null, cancellationToken);
+
+    public Task<ApiResult<UserResponse>> InviteUserAsync(string email, string role, CancellationToken cancellationToken) =>
+        SendAsync<UserResponse>(HttpMethod.Post, "/users/invitations", new InviteUserRequest(email, role), cancellationToken);
+
+    public async Task<ApiResult> ResendInvitationAsync(Guid userId, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Post, $"/users/{userId}/invitation", null, cancellationToken);
+
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {
         var context = accessor.HttpContext;
@@ -97,6 +110,9 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
                 HttpStatusCode.NotFound => new ApiResult<T>(ApiStatus.NotFound, Problem: await ReadProblemAsync(response, cancellationToken)),
                 HttpStatusCode.BadRequest or HttpStatusCode.Conflict =>
                     new ApiResult<T>(ApiStatus.Rejected, Problem: await ReadProblemAsync(response, cancellationToken)),
+                // A 502 with problem details is the API saying the mail did not leave; one without them is a proxy failing.
+                HttpStatusCode.BadGateway when await ReadProblemTitleAsync(response, cancellationToken) is not null =>
+                    new ApiResult<T>(ApiStatus.MailFailed),
                 _ when response.IsSuccessStatusCode => await ReadSuccessAsync<T>(response, cancellationToken),
                 _ => new ApiResult<T>(ApiStatus.Unavailable),
             };

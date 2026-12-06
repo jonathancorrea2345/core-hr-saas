@@ -1,0 +1,149 @@
+@page "/users"
+@attribute [Authorize(Policy = SignInEndpoints.CompanyAdminPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.Users
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["Users"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["Users"]</MudText>
+
+    @if (Invited == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["InvitationSent"]</MudAlert>
+    }
+    else if (Resent == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["InvitationResent"]</MudAlert>
+    }
+    else if (Error == "rejected")
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L["InvitationRejected"]</MudAlert>
+    }
+    else if (Error == "mail-failed")
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["InvitationMailFailed"]</MudAlert>
+    }
+    else if (Error == "not-found")
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L["UserNotFound"]</MudAlert>
+    }
+    else if (Error == "already-active")
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L["AccountAlreadyActive"]</MudAlert>
+    }
+
+    @if (_unavailable || Error == "unavailable")
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@L["InviteUser"]</MudText>
+    @* A plain form: it comes back with what was typed when the API refuses it. *@
+    <form method="post" action="/users/invite" class="sign-in-form">
+        <AntiforgeryToken />
+
+        <label for="email">@L["Email"]</label>
+        <input id="email" name="email" type="email" autocomplete="off" value="@Email" required />
+
+        <label for="role">@L["Role"]</label>
+        <select id="role" name="role">
+            @foreach (var (value, label) in Roles)
+            {
+                <option value="@value" selected="@(value == (Role ?? "Employee"))">@L[label]</option>
+            }
+        </select>
+
+        <button type="submit">@L["Invite"]</button>
+    </form>
+
+    @if (_users.Count > 0)
+    {
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@L["Email"]</th>
+                    <th>@L["Role"]</th>
+                    <th>@L["Status"]</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in _users)
+                {
+                    var pending = user.Status == "Pending";
+                    <tr>
+                        <td>@user.Email</td>
+                        <td>@user.Role</td>
+                        <td>@(pending ? L["UserPending"] : L["UserActive"])</td>
+                        <td>
+                            @if (pending)
+                            {
+                                <form method="post" action="/users/@user.Id/resend">
+                                    <AntiforgeryToken />
+                                    <button type="submit">@L["Resend"]</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</MudPaper>
+
+@code {
+    private static readonly (string Value, string Label)[] Roles =
+    [
+        ("Employee", "RoleEmployee"),
+        ("Manager", "RoleManager"),
+        ("Hr", "RoleHr"),
+        ("CompanyAdmin", "RoleCompanyAdmin"),
+    ];
+
+    private IReadOnlyList<UserResponse> _users = [];
+    private bool _unavailable;
+
+    [SupplyParameterFromQuery]
+    private string? Error { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Invited { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Resent { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Email { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Role { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.ListUsersAsync(CancellationToken.None);
+
+        switch (result.Status)
+        {
+            case ApiStatus.Success:
+                _users = result.Value ?? [];
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+    }
+}
