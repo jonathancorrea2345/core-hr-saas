@@ -53,6 +53,15 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - Las claves de DataProtection de la API y de la web se guardan en volúmenes (`/keys`, configuradas con `DataProtection__KeysPath`) para que las sesiones sobrevivan a un reinicio. Cada aplicación usa su propio nombre de aplicación.
 - La API revalida en cada petición que la cuenta exista y que su empresa esté activa (401 en caso contrario). Un token emitido antes de cambiar la contraseña sigue siendo válido hasta que vence; cerrarlo exigiría comprobar el sello de seguridad de la cuenta.
 
+## 3.2 Pantallas de administración de empresas
+
+- La web llama a la API con el token de la sesión, que solo vive dentro de la cookie cifrada: un cliente tipado lo lee y devuelve un estado (correcto, rechazado con su motivo, sesión rechazada, contraseña inicial pendiente, sin permiso o no disponible), de modo que ninguna página maneja excepciones de red.
+- Una sesión que la API rechaza (401, como cuando la empresa se suspende) lleva a `GET /session-ended`, que cierra la cookie y redirige a `/login?error=session-ended`.
+- Una cuenta con contraseña inicial pendiente lleva una marca en la cookie; un middleware la redirige a `/change-password` desde cualquier otra página. Es una comodidad: quien lo impone es la API (403). Al cambiarla se reemite la cookie sin la marca, con el mismo token y la misma caducidad.
+- `/companies` (lista, suspender y reactivar) y `/companies/new` son del Platform Admin; `/company` es del Company Admin; `/change-password` es de toda cuenta. Otro rol recibe `/not-found`, sin datos ni pistas de que la página existe. La API repite siempre la comprobación del rol.
+- Los formularios que deben conservar lo escrito (registro y configuración) son páginas con `EditForm` renderizadas en el servidor: ante un rechazo vuelven con lo escrito y el motivo, nunca con la contraseña. Cambiar la contraseña, suspender y reactivar son `POST` con redirección. Todos validan el token antiforgery.
+- Las listas de zonas horarias salen de `TimeZoneInfo.GetSystemTimeZones()`, la misma fuente con la que valida la API; cada `<option>` lleva `selected`, porque el navegador ignora el valor puesto en el `<select>`. Una zona guardada que el servidor no lista se sigue ofreciendo.
+
 
 ## 3.2 Administración de empresas
 
@@ -101,7 +110,7 @@ La solución sigue Clean Architecture (sección 2) y Clean Code.
 ## 7. Orden de entregas
 
 1. Estructura de la solución, base de datos y aislamiento entre empresas
-2. Empresas, usuarios y autenticación (2A inicio de sesión, 2B-1 administración de empresas por la API, 2B-2 usuarios), con datos iniciales del Platform Admin y dos empresas demo con sus Company Admins. Las empresas demo se pueden cargar en cualquier entorno, incluido producción, cuando la configuración lo habilita; la carga se puede repetir sin duplicar datos, usa solo datos ficticios y en desarrollo usa las contraseñas ficticias de `appsettings.Development.json`; en cualquier otro entorno las toma de variables de entorno y rechaza las públicas. Las migraciones no cargan datos.
+2. Empresas, usuarios y autenticación (2A inicio de sesión, 2B-1 administración de empresas por la API y sus pantallas, 2B-2 usuarios), con datos iniciales del Platform Admin y dos empresas demo con sus Company Admins. Las empresas demo se pueden cargar en cualquier entorno, incluido producción, cuando la configuración lo habilita; la carga se puede repetir sin duplicar datos, usa solo datos ficticios y en desarrollo usa las contraseñas ficticias de `appsettings.Development.json`; en cualquier otro entorno las toma de variables de entorno y rechaza las públicas. Las migraciones no cargan datos.
 3. Departamentos y cargos
 4. Empleados, jefes e historial
 5. Organigrama

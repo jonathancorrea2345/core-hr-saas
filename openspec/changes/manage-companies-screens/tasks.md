@@ -16,4 +16,4 @@ Cada grupo va en su propia rama, con `/code-review` antes de integrarlo a `main`
 ## 3. T17: configuración y cierre
 
 - [x] 3.1 Página `/company` con el identificador de solo lectura y el formulario de nombre, zona horaria e idioma; pruebas de ver, guardar, valores inválidos y otros roles
-- [ ] 3.2 Recorrido completo contra la API real con Docker Compose, README, `docs/design.md` y propósito de la especificación; archivar `manage-companies-screens`
+- [x] 3.2 Recorrido completo contra la API real con Docker Compose, README, `docs/design.md` y propósito de la especificación; archivar `manage-companies-screens`
