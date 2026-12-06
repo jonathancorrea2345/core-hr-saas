@@ -6,6 +6,11 @@
 <MudPaper Class="pa-6" Elevation="1">
     <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["SignIn"]</MudText>
 
+    @if (Reset == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["PasswordWasReset"]</MudAlert>
+    }
+
     @if (Error == "invalid")
     {
         <MudAlert Severity="Severity.Error" Class="mb-4">@L["InvalidCredentials"]</MudAlert>
@@ -32,6 +37,8 @@
 
         <button type="submit">@L["SignIn"]</button>
     </form>
+
+    <MudText Class="mt-4"><a href="/forgot-password">@L["ForgotPassword"]</a></MudText>
 </MudPaper>
 
 @code {
@@ -40,4 +47,7 @@
 
     [SupplyParameterFromQuery]
     private string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Reset { get; set; }
 }

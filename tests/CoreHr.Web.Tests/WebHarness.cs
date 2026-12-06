@@ -48,6 +48,15 @@ internal sealed class FakeApiState
         public string DefaultLanguage { get; set; } = defaultLanguage;
     }
 
+    /// <summary>The code of the one recovery link the simulated API accepts.</summary>
+    public const string ValidResetCode = "valid-code";
+
+    /// <summary>The emails the web asked the API to send a recovery link to, in order.</summary>
+    public List<string> RecoveryRequests { get; } = [];
+
+    /// <summary>The reset calls the API accepted: email and new password.</summary>
+    public List<(string Email, string NewPassword)> Resets { get; } = [];
+
     public bool Unreachable { get; set; }
 
     /// <summary>Errors on companies answer with an HTML page, as a proxy in front of the API would.</summary>
@@ -195,6 +204,41 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 return state.Accounts.TryGetValue(login!.Email, out var known) && login.Password == known.Password
                     ? Json(new { tokenType = "Bearer", accessToken = IssueToken(login.Email, known), expiresIn = 3600 })
                     : new HttpResponseMessage(HttpStatusCode.Unauthorized);
+            }
+
+            if (path == "/auth/forgot-password")
+            {
+                var asked = (await request.Content!.ReadFromJsonAsync<Forgot>(token))!.Email;
+                if (!asked.Contains('@', StringComparison.Ordinal))
+                {
+                    return Problem(HttpStatusCode.BadRequest, "A valid email is required.");
+                }
+
+                state.RecoveryRequests.Add(asked);
+
+                return new HttpResponseMessage(HttpStatusCode.Accepted)
+                {
+                    Content = JsonContent.Create(new { message = "If the account exists, an email with the next steps will be sent." }),
+                };
+            }
+
+            if (path == "/auth/reset-password")
+            {
+                var reset = (await request.Content!.ReadFromJsonAsync<Reset>(token))!;
+                if (reset.Token != FakeApiState.ValidResetCode || !state.Accounts.ContainsKey(reset.Email))
+                {
+                    return Problem(HttpStatusCode.BadRequest, "The link is invalid or expired.");
+                }
+
+                if (reset.NewPassword.Length < 8)
+                {
+                    return Problem(HttpStatusCode.BadRequest, "The password could not be reset.", "Passwords must be at least 8 characters.");
+                }
+
+                state.Resets.Add((reset.Email, reset.NewPassword));
+                state.Accounts[reset.Email].Password = reset.NewPassword;
+
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
             }
 
             if (bearer is null || !bearer.StartsWith(ApiToken + ":", StringComparison.Ordinal))
@@ -417,5 +461,9 @@ internal sealed partial class WebHarness : IAsyncDisposable
         private sealed record Login(string Email, string Password);
 
         private sealed record ChangePassword(string CurrentPassword, string NewPassword);
+
+        private sealed record Forgot(string Email);
+
+        private sealed record Reset(string Email, string Token, string NewPassword);
     }
 }

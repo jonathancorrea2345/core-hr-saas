@@ -61,4 +61,14 @@
   <data name="SessionPaused" xml:space="preserve"><value>El servidor pausó la sesión.</value></data>
   <data name="SessionResumeFailed" xml:space="preserve"><value>No se pudo reanudar la sesión. Reintente o recargue la página.</value></data>
   <data name="Resume" xml:space="preserve"><value>Reanudar</value></data>
+  <data name="ForgotPassword" xml:space="preserve"><value>¿Olvidaste tu contraseña?</value></data>
+  <data name="ForgotPasswordIntro" xml:space="preserve"><value>Escribe tu correo y te enviaremos un enlace para elegir una contraseña nueva.</value></data>
+  <data name="SendLink" xml:space="preserve"><value>Enviar enlace</value></data>
+  <data name="BackToSignIn" xml:space="preserve"><value>Volver a iniciar sesión</value></data>
+  <data name="RecoveryRequested" xml:space="preserve"><value>Si la cuenta existe, recibirás un correo con los pasos a seguir.</value></data>
+  <data name="EmailRejected" xml:space="preserve"><value>Escribe un correo válido.</value></data>
+  <data name="ResetPassword" xml:space="preserve"><value>Elige una contraseña nueva</value></data>
+  <data name="InvalidLink" xml:space="preserve"><value>Este enlace no es válido o ya venció.</value></data>
+  <data name="RequestAnotherLink" xml:space="preserve"><value>Pedir un enlace nuevo</value></data>
+  <data name="PasswordWasReset" xml:space="preserve"><value>Tu contraseña se restableció. Inicia sesión con la nueva.</value></data>
 </root>

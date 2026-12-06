@@ -63,6 +63,7 @@ app.UseRequestLocalization(options => options
     .AddSupportedUICultures(SupportedCultures.All));
 
 app.UseAuthentication();
+app.UseResetPasswordReferrerPolicy();
 app.UsePasswordChangeRedirect();
 app.UseAuthorization();
 app.UseAntiforgery();
@@ -71,6 +72,7 @@ app.MapStaticAssets();
 app.MapCultureSwitch();
 app.MapSignIn();
 app.MapPasswordChange();
+app.MapPasswordRecovery();
 app.MapCompanyStatusChanges();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

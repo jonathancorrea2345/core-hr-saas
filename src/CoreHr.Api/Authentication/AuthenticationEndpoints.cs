@@ -136,7 +136,7 @@ internal static class AuthenticationEndpoints
             PasswordResetOutcome.Done => Results.NoContent(),
             // The same answer for a false, used or expired code and for an unknown account.
             PasswordResetOutcome.InvalidLink => Results.Problem(
-                statusCode: StatusCodes.Status400BadRequest, title: "The link is invalid or expired."),
+                statusCode: StatusCodes.Status400BadRequest, title: PasswordRecoveryProblem.InvalidLinkTitle),
             _ => Results.Problem(
                 statusCode: StatusCodes.Status400BadRequest,
                 title: "The password could not be reset.",
