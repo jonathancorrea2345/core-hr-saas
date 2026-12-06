@@ -30,7 +30,12 @@ internal static class CompanyConfigurationEndpoints
         CoreHrDbContext context,
         CancellationToken cancellationToken)
     {
-        var company = await context.Companies.SingleAsync(cancellationToken);
+        // The row is locked until the edit and its entries are saved, so two edits at the same moment run one after
+        // the other and each one's old values are what the previous one left.
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var company = await context.Companies
+            .FromSql($"SELECT * FROM companies FOR UPDATE")
+            .SingleAsync(cancellationToken);
 
         IReadOnlyList<CompanyChange> changes;
         try
@@ -55,6 +60,7 @@ internal static class CompanyConfigurationEndpoints
         }
 
         await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return Results.Ok(ToResponse(company));
     }

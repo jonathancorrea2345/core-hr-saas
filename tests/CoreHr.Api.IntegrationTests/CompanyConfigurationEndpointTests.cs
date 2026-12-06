@@ -134,6 +134,29 @@ public sealed class CompanyConfigurationEndpointTests(DatabaseFixture database) 
     }
 
     [Fact]
+    public async Task Edits_at_the_same_moment_leave_a_chain_of_old_and_new_values()
+    {
+        var (company, _, admin) = await CompanyWithAdminAsync();
+        var names = Enumerable.Range(0, 8).Select(i => $"Name {i}").ToList();
+
+        await Task.WhenAll(names.Select(name =>
+            admin.PutAsJsonAsync("/company", new UpdateCompanyConfigurationRequest(name, "UTC", "en"))));
+
+        var entries = await AdminScalarAsync<string>(
+            $"""
+            SELECT string_agg(old_value || '>' || new_value, ',' ORDER BY occurred_at, id)
+            FROM audit_entries WHERE tenant_id = '{company.Id}' AND field = 'name'
+            """);
+        var steps = entries.Split(',').Select(step => step.Split('>')).ToList();
+
+        // Each edit started from what the previous one left, so no old value repeats and the last new value is the name.
+        Assert.Equal(steps.Count, steps.Select(step => step[0]).Distinct().Count());
+        Assert.Equal(
+            steps[^1][1],
+            await AdminScalarAsync<string>($"SELECT name FROM companies WHERE id = '{company.Id}'"));
+    }
+
+    [Fact]
     public async Task Saving_the_same_values_records_nothing()
     {
         var (company, _, admin) = await CompanyWithAdminAsync();

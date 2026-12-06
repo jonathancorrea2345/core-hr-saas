@@ -51,12 +51,11 @@ builder.Services.AddScoped<SignInService>();
 builder.Services.AddAuthentication(BearerTokenDefaults.AuthenticationScheme).AddBearerToken();
 builder.Services.AddScoped<PlatformCompanies>();
 builder.Services.AddScoped<CompanyRegistration>();
-builder.Services.AddAuthorization(options => options.AddPolicy(
-    CompanyEndpoints.PlatformAdminPolicy,
-    policy => policy.RequireRole(nameof(AccountRole.PlatformAdmin))));
-builder.Services.AddAuthorizationBuilder().AddPolicy(
-    CompanyConfigurationEndpoints.CompanyAdminPolicy,
-    policy => policy.RequireRole(nameof(AccountRole.CompanyAdmin)));
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(CompanyEndpoints.PlatformAdminPolicy, policy => policy.RequireRole(nameof(AccountRole.PlatformAdmin)));
+    options.AddPolicy(CompanyConfigurationEndpoints.CompanyAdminPolicy, policy => policy.RequireRole(nameof(AccountRole.CompanyAdmin)));
+});
 
 var app = builder.Build();
 
