@@ -61,7 +61,7 @@ public class ApiSessionTests
         web.State.Calls.Clear();
 
         // The account can change its password, but a call to anything else answers 403.
-        Assert.Equal("PasswordChangePending", await client.GetStringAsync("/probe/other"));
+        Assert.Equal("PasswordChangePending", await (await client.PostAsync("/probe/other", null)).Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class ApiSessionTests
             {
                 endpoints.MapGet("/probe/change-password", async (string? current, ApiCompaniesClient api, CancellationToken token) =>
                     Describe(await api.ChangePasswordAsync(current ?? "correct", "New-Horse-1!", token)));
-                endpoints.MapGet("/probe/other", async (ApiCompaniesClient api, CancellationToken token) =>
+                endpoints.MapPost("/probe/other", async (ApiCompaniesClient api, CancellationToken token) =>
                     Describe(await api.ListCompaniesAsync(token)));
             });
         };

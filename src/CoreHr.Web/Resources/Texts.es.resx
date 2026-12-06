@@ -16,6 +16,12 @@
   <data name="InvalidCredentials" xml:space="preserve"><value>Las credenciales no son válidas.</value></data>
   <data name="ServiceUnavailable" xml:space="preserve"><value>El servicio no está disponible. Inténtalo más tarde.</value></data>
   <data name="SessionEnded" xml:space="preserve"><value>Su sesión terminó. Inicie sesión de nuevo.</value></data>
+  <data name="ChangePassword" xml:space="preserve"><value>Cambiar contraseña</value></data>
+  <data name="CurrentPassword" xml:space="preserve"><value>Contraseña actual</value></data>
+  <data name="NewPassword" xml:space="preserve"><value>Nueva contraseña</value></data>
+  <data name="MustChangeNotice" xml:space="preserve"><value>Debe cambiar su contraseña antes de continuar.</value></data>
+  <data name="PasswordChanged" xml:space="preserve"><value>La contraseña se cambió.</value></data>
+  <data name="PasswordRejected" xml:space="preserve"><value>No se pudo cambiar la contraseña. Revise la contraseña actual y las reglas de la nueva.</value></data>
   <data name="Account" xml:space="preserve"><value>Cuenta</value></data>
   <data name="Role" xml:space="preserve"><value>Rol</value></data>
   <data name="Company" xml:space="preserve"><value>Empresa</value></data>

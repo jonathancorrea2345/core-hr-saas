@@ -8,6 +8,7 @@ namespace CoreHr.Web.Authentication;
 internal static class SignInEndpoints
 {
     public const string CompanyClaim = "company";
+    public const string MustChangePasswordClaim = "must_change_password";
     internal const string AccessTokenName = "access_token";
     private const string AccountPath = "/account";
 
@@ -80,6 +81,11 @@ internal static class SignInEndpoints
         if (account.CompanyName is not null)
         {
             claims.Add(new Claim(CompanyClaim, account.CompanyName));
+        }
+
+        if (account.MustChangePassword)
+        {
+            claims.Add(new Claim(MustChangePasswordClaim, "true"));
         }
 
         var properties = new AuthenticationProperties { IsPersistent = false, ExpiresUtc = requestedAt + outcome.Lifetime };
