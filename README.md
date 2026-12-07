@@ -66,6 +66,18 @@ dotnet build
 dotnet test
 ```
 
+### Pruebas de extremo a extremo
+
+Usan un navegador real contra la aplicación levantada (ver «Ejecutar el sistema») y quedan omitidas en `dotnet test` mientras no se indique `E2E_BASE_URL`. Chromium se instala una vez, y otra vez si se actualiza Playwright:
+
+```bash
+dotnet build
+powershell -NoProfile -File tests/CoreHr.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install chromium
+E2E_BASE_URL=https://localhost:7255 dotnet test tests/CoreHr.E2E.Tests
+```
+
+La última línea usa la sintaxis de Bash; en PowerShell, ejecute antes `$env:E2E_BASE_URL = "https://localhost:7255"`.
+
 ## Ejecutar el sistema
 
 Solo necesita Docker.

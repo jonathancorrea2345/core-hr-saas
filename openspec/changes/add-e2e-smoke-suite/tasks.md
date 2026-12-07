@@ -3,7 +3,7 @@
 ## 1. Base y sesión
 
 - [x] 1.1 Crear `tests/CoreHr.E2E.Tests` en la solución, omitido sin `E2E_BASE_URL`, y verificar que `dotnet test` pasa con la aplicación apagada
-- [ ] 1.2 Recorrido de sesión; verificar que pasa contra Compose y documentar en el README cómo instalar Chromium y ejecutar la suite
+- [x] 1.2 Recorrido de sesión; verificar que pasa contra Compose y documentar en el README cómo instalar Chromium y ejecutar la suite
 
 ## 2. Recorridos
 
