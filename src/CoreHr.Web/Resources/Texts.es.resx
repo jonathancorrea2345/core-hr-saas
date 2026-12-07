@@ -179,6 +179,9 @@
   <data name="WorkEmail" xml:space="preserve"><value>Correo laboral</value></data>
   <data name="CheckFields" xml:space="preserve"><value>Revisa estos campos: {0}.</value></data>
   <data name="ChooseOne" xml:space="preserve"><value>(elige uno)</value></data>
+  <data name="EmployeeManagerEmail" xml:space="preserve"><value>Correo laboral del jefe</value></data>
+  <data name="CurrentManager" xml:space="preserve"><value>Jefe actual: {0}</value></data>
+  <data name="ReportingCycle" xml:space="preserve"><value>El jefe no puede ser la misma persona ni alguien que le reporta.</value></data>
   <data name="StaleEmployee" xml:space="preserve"><value>Otra persona cambió este empleado, así que no se guardó nada.</value></data>
   <data name="OpenCurrentData" xml:space="preserve"><value>Abrir los datos actuales</value></data>
   <data name="DuplicateEmployeeDocument" xml:space="preserve"><value>Otro empleado ya tiene este documento.</value></data>

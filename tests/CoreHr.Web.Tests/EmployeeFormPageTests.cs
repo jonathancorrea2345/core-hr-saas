@@ -23,11 +23,12 @@ public class EmployeeFormPageTests
         ["Model.PersonalEmail"] = "marta@home.example",
         ["Model.Address"] = "Calle 10 # 4-20",
         ["Model.Version"] = "1",
+        ["Model.ManagerEmail"] = "luis@andina.example",
     };
 
     private static void AssertKept(WebHarness web, string page)
     {
-        foreach (var text in new[] { "Marta", "Ruiz", "ZX-9", "marta@andina.example", "2026-04-15", "300 123", "marta@home.example", "Calle 10 # 4-20" })
+        foreach (var text in new[] { "Marta", "Ruiz", "ZX-9", "marta@andina.example", "2026-04-15", "300 123", "marta@home.example", "Calle 10 # 4-20", "luis@andina.example" })
         {
             Assert.Contains($"value=\"{text}\"", page);
         }
@@ -229,6 +230,73 @@ public class EmployeeFormPageTests
         // Saving again stays rejected until the current data is opened.
         Assert.Matches(new Regex("name=\"Model.Version\" value=\"1\""), page);
         Assert.Equal("Changed", ana.LastName);
+    }
+
+    [Theory]
+    [InlineData("en", "Manager's work email (optional)", "Current manager: Luis Pérez")]
+    [InlineData("es", "Correo laboral del jefe (opcional)", "Jefe actual: Luis Pérez")]
+    public async Task Editing_shows_the_manager_and_saving_keeps_it(string language, string label, string current)
+    {
+        await using var web = new WebHarness();
+        var (ana, luis) = (web.State.Employees[0], web.State.Employees[1]);
+        ana.ManagerId = luis.Id;
+        var path = $"/employees/{ana.Id}/edit";
+        var client = await web.SignedInAsync(Hr, language);
+
+        var form = await BodyAsync(await client.GetAsync(path));
+        // Sends back exactly what the form holds.
+        var typed = Typed(web);
+        typed["Model.ManagerEmail"] = Regex.Match(form, "name=\"Model.ManagerEmail\"[^>]*value=\"([^\"]*)\"").Groups[1].Value;
+        var response = await WebHarness.PostFormAsync(client, path, path, typed);
+
+        Assert.Contains(label, form);
+        Assert.Contains(current, form);
+        Assert.Equal(luis.WorkEmail, typed["Model.ManagerEmail"]);
+        Assert.Equal("/employees?saved=true", response.Headers.Location!.PathAndQuery());
+        Assert.Equal(luis.Id, ana.ManagerId);
+    }
+
+    [Fact]
+    public async Task Leaving_the_manager_empty_removes_it()
+    {
+        await using var web = new WebHarness();
+        var ana = web.State.Employees[0];
+        ana.ManagerId = web.State.Employees[1].Id;
+        var path = $"/employees/{ana.Id}/edit";
+        var client = await web.SignedInAsync(Hr);
+        var typed = Typed(web);
+        typed["Model.ManagerEmail"] = "";
+
+        var response = await WebHarness.PostFormAsync(client, path, path, typed);
+
+        Assert.Equal("/employees?saved=true", response.Headers.Location!.PathAndQuery());
+        Assert.Null(ana.ManagerId);
+    }
+
+    [Theory]
+    [InlineData("en", "luis@andina.example", "The manager cannot be the employee or someone who reports to them.")]
+    [InlineData("es", "luis@andina.example", "El jefe no puede ser la misma persona ni alguien que le reporta.")]
+    [InlineData("en", "nobody@andina.example", "Check these fields: Manager's work email.")]
+    [InlineData("es", "nobody@andina.example", "Revisa estos campos: Correo laboral del jefe.")]
+    public async Task A_refused_manager_is_explained_and_everything_typed_stays(string language, string email, string reason)
+    {
+        await using var web = new WebHarness();
+        var (ana, luis) = (web.State.Employees[0], web.State.Employees[1]);
+        // Luis already reports to Ana, so he cannot be her manager.
+        luis.ManagerId = ana.Id;
+        var path = $"/employees/{ana.Id}/edit";
+        var client = await web.SignedInAsync(Hr, language);
+        var typed = Typed(web);
+        typed["Model.ManagerEmail"] = email;
+        typed["Model.ManagerName"] = "Carla Soto";
+
+        var page = await BodyAsync(await WebHarness.PostFormAsync(client, path, path, typed));
+
+        Assert.Contains(reason, page);
+        Assert.Contains($"value=\"{email}\"", page);
+        Assert.Contains("value=\"Ruiz\"", page);
+        Assert.Contains("Carla Soto", page);
+        Assert.Null(ana.ManagerId);
     }
 
     [Fact]

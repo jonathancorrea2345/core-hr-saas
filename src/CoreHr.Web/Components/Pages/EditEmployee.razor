@@ -92,6 +92,14 @@
                 }
             </InputSelect>
 
+            <label for="managerEmail">@L["Optional", L["EmployeeManagerEmail"]]</label>
+            <InputText id="managerEmail" type="email" @bind-Value="Model.ManagerEmail" autocomplete="off" />
+            @if (!string.IsNullOrEmpty(Model.ManagerName))
+            {
+                <small>@L["CurrentManager", Model.ManagerName]</small>
+                <input type="hidden" name="Model.ManagerName" value="@Model.ManagerName" />
+            }
+
             <label for="phone">@L["Optional", L["EmployeePhone"]]</label>
             <InputText id="phone" type="tel" @bind-Value="Model.Phone" autocomplete="off" />
 
@@ -119,6 +127,7 @@
         ["hire_date"] = "EmployeeHireDate",
         ["position"] = "Position",
         ["department"] = "Department",
+        ["manager"] = "EmployeeManagerEmail",
         ["phone"] = "EmployeePhone",
         ["personal_email"] = "EmployeePersonalEmail",
         ["address"] = "EmployeeAddress",
@@ -212,6 +221,7 @@
         EmployeeProblem.DuplicateDocumentTitle => L["DuplicateEmployeeDocument"],
         EmployeeProblem.DuplicateWorkEmailTitle => L["DuplicateEmployeeWorkEmail"],
         EmployeeProblem.StaleTitle => L["StaleEmployee"],
+        EmployeeProblem.ReportingCycleTitle => L["ReportingCycle"],
         _ when result.InvalidFields is { Count: > 0 } fields => L["CheckFields", string.Join(", ", fields
             .Where(FieldTexts.ContainsKey)
             .OrderBy(field => FieldTexts.Keys.ToList().IndexOf(field))

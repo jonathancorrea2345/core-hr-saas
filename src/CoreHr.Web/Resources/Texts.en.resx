@@ -179,6 +179,9 @@
   <data name="WorkEmail" xml:space="preserve"><value>Work email</value></data>
   <data name="CheckFields" xml:space="preserve"><value>Check these fields: {0}.</value></data>
   <data name="ChooseOne" xml:space="preserve"><value>(choose one)</value></data>
+  <data name="EmployeeManagerEmail" xml:space="preserve"><value>Manager's work email</value></data>
+  <data name="CurrentManager" xml:space="preserve"><value>Current manager: {0}</value></data>
+  <data name="ReportingCycle" xml:space="preserve"><value>The manager cannot be the employee or someone who reports to them.</value></data>
   <data name="StaleEmployee" xml:space="preserve"><value>Someone else changed this employee, so nothing was saved.</value></data>
   <data name="OpenCurrentData" xml:space="preserve"><value>Open the current data</value></data>
   <data name="DuplicateEmployeeDocument" xml:space="preserve"><value>Another employee already has this document.</value></data>

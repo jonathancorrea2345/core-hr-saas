@@ -30,6 +30,11 @@ public sealed class EmployeeForm
 
     public string? Address { get; set; }
 
+    public string? ManagerEmail { get; set; }
+
+    /// <summary>The manager when the form was filled, only to show it; the API reads the email.</summary>
+    public string? ManagerName { get; set; }
+
     /// <summary>The version the form was filled from; a rejection keeps it.</summary>
     public int? Version { get; set; }
 
@@ -47,6 +52,8 @@ public sealed class EmployeeForm
         PersonalEmail = employee.PersonalEmail,
         Address = employee.Address,
         Version = employee.Version,
+        ManagerEmail = employee.ManagerEmail,
+        ManagerName = employee.ManagerName,
     };
 
     // What cannot be read goes as missing, and the API names the field.
@@ -62,7 +69,8 @@ public sealed class EmployeeForm
         Phone,
         PersonalEmail,
         Address,
-        Version);
+        Version,
+        ManagerEmail);
 
     private static Guid? Id(string? value) => Guid.TryParse(value, out var id) ? id : null;
 }

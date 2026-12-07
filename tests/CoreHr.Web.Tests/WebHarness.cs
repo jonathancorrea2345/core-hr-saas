@@ -169,6 +169,8 @@ internal sealed class FakeApiState
         public string? Address { get; set; }
 
         public int Version { get; set; } = 1;
+
+        public Guid? ManagerId { get; set; }
     }
 
     /// <summary>The identity document types of the company that its Company Admin sees.</summary>
@@ -817,6 +819,27 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Employees.EmployeeProblem.StaleTitle);
             }
 
+            var manager = string.IsNullOrWhiteSpace(body.ManagerEmail)
+                ? null
+                : state.Employees.SingleOrDefault(e => string.Equals(e.WorkEmail, body.ManagerEmail.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (manager is null && !string.IsNullOrWhiteSpace(body.ManagerEmail))
+            {
+                return new HttpResponseMessage(HttpStatusCode.BadRequest)
+                {
+                    Content = JsonContent.Create(new
+                    {
+                        title = CoreHr.Contracts.Employees.EmployeeProblem.InvalidTitle,
+                        status = 400,
+                        errors = new Dictionary<string, string[]> { ["manager"] = ["It does not exist."] },
+                    }),
+                };
+            }
+
+            if (manager is not null && (manager == employee || (employee is not null && manager.ManagerId == employee.Id)))
+            {
+                return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Employees.EmployeeProblem.ReportingCycleTitle);
+            }
+
             var created = employee is null;
             if (employee is null)
             {
@@ -835,6 +858,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
             employee.Phone = body.Phone;
             employee.PersonalEmail = body.PersonalEmail;
             employee.Address = body.Address;
+            employee.ManagerId = manager?.Id;
             employee.Version += created ? 0 : 1;
 
             return created
@@ -842,9 +866,14 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 : new HttpResponseMessage(HttpStatusCode.NoContent);
         }
 
-        private static CoreHr.Contracts.Employees.EmployeeResponse Detail(FakeApiState.FakeEmployee e) =>
-            new(e.Id, e.FirstName, e.LastName, e.DocumentTypeId, e.DocumentNumber, e.WorkEmail, e.HireDate, e.PositionId,
-                e.DepartmentId, e.Phone, e.PersonalEmail, e.Address, e.Version);
+        private CoreHr.Contracts.Employees.EmployeeResponse Detail(FakeApiState.FakeEmployee e)
+        {
+            var manager = state.Employees.SingleOrDefault(other => other.Id == e.ManagerId);
+
+            return new(e.Id, e.FirstName, e.LastName, e.DocumentTypeId, e.DocumentNumber, e.WorkEmail, e.HireDate, e.PositionId,
+                e.DepartmentId, e.Phone, e.PersonalEmail, e.Address, e.Version, manager?.WorkEmail,
+                manager is null ? null : $"{manager.FirstName} {manager.LastName}");
+        }
 
         private async Task<HttpResponseMessage> DepartmentsAsync(
             HttpRequestMessage request, FakeApiState.FakeAccount account, string path, CancellationToken token)
