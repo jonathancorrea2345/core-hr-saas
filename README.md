@@ -76,7 +76,7 @@ powershell -NoProfile -File tests/CoreHr.E2E.Tests/bin/Debug/net10.0/playwright.
 E2E_BASE_URL=https://localhost:7255 dotnet test tests/CoreHr.E2E.Tests
 ```
 
-La última línea usa la sintaxis de Bash; en PowerShell, ejecute antes `$env:E2E_BASE_URL = "https://localhost:7255"`. Los correos se leen de Mailpit en `http://127.0.0.1:8025` (se cambia con `E2E_MAIL_URL`). Cada ejecución deja en la base local una cuenta ficticia nueva.
+La última línea usa la sintaxis de Bash; en PowerShell, ejecute antes `$env:E2E_BASE_URL = "https://localhost:7255"`. Los correos se leen de Mailpit en `http://127.0.0.1:8025` (se cambia con `E2E_MAIL_URL`). Cada ejecución deja en la base local varias cuentas ficticias nuevas.
 
 ## Ejecutar el sistema
 
