@@ -51,7 +51,8 @@ jobs:
 
       - run: dotnet build tests/CoreHr.E2E.Tests --configuration Release
 
-      - run: pwsh tests/CoreHr.E2E.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+      # Without --with-deps: the runner image already has the libraries, and installing them took minutes some runs.
+      - run: pwsh tests/CoreHr.E2E.Tests/bin/Release/net10.0/playwright.ps1 install chromium
 
       - name: Wait for the application
         run: |
