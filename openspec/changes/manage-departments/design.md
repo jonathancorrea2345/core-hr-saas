@@ -22,7 +22,7 @@ Ver `proposal.md` para el motivo. Cuatro hechos del código condicionan este cam
 
 ## Decisions
 
-**1. La regla de ciclos vive en `Domain`.** `Department` gana `Rename(name)` y `MoveTo(parentId)`, y una función pura `DepartmentHierarchy.WouldCreateCycle(departmentId, newParentId, parentOf)` recorre los ancestros del nuevo padre por una consulta `parentOf(id)` y devuelve verdadero si llega al propio departamento. Es pura, así que se prueba en `Domain.Tests` sin base de datos. La validación del nombre (obligatorio, sin espacios en los extremos, hasta 100 caracteres) también es de `Domain`, y `Create` la reutiliza.
+**1. La regla de ciclos vive en `Domain`.** `Department` gana `Rename(name)` y `MoveTo(parentId, parentOf)`, que lanza si habría un ciclo para que el propio dominio proteja la regla, y una función pura `DepartmentHierarchy.WouldCreateCycle(departmentId, newParentId, parentOf)` recorre los ancestros del nuevo padre por una consulta `parentOf(id)` y devuelve verdadero si llega al propio departamento. Es pura, así que se prueba en `Domain.Tests` sin base de datos. La validación del nombre (obligatorio, sin espacios en los extremos, hasta 100 caracteres) también es de `Domain`, y `Create` la reutiliza.
 
 **2. Un servicio, `DepartmentAdministration`, en `Infrastructure`.** Métodos `CreateAsync`, `ListAsync`, `UpdateAsync(id, name, parentId)` y `DeleteAsync(id)`, con la empresa tomada de `MutableTenantContext`. Se registra con `AddDepartmentAdministration()` como las demás. No se añade ninguna abstracción nueva: las reglas de negocio quedan en `Domain` y el servicio solo coordina.
 

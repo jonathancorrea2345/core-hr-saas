@@ -2,6 +2,8 @@ namespace CoreHr.Domain.Organization;
 
 public sealed class Department
 {
+    public const int MaxNameLength = 100;
+
     private Department(Guid id, Guid tenantId, string name, Guid? parentId, DateTimeOffset createdAt)
     {
         Id = id;
@@ -28,13 +30,43 @@ public sealed class Department
             throw new ArgumentException("A tenant is required.", nameof(tenantId));
         }
 
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var validName = ValidName(name);
 
         if (parent is not null && parent.TenantId != tenantId)
         {
             throw new ArgumentException("The parent belongs to another tenant.", nameof(parent));
         }
 
-        return new Department(Guid.CreateVersion7(), tenantId, name.Trim(), parent?.Id, now.ToUniversalTime());
+        return new Department(Guid.CreateVersion7(), tenantId, validName, parent?.Id, now.ToUniversalTime());
+    }
+
+    /// <summary>Gives the department another name: required, trimmed and at most <see cref="MaxNameLength"/> characters.</summary>
+    public void Rename(string name) => Name = ValidName(name);
+
+    /// <summary>
+    /// Puts the department under another one, or at the top when <paramref name="parentId"/> is null. The tree must
+    /// stay without cycles: <paramref name="parentOf"/> answers the parent of any department of the company.
+    /// </summary>
+    public void MoveTo(Guid? parentId, Func<Guid, Guid?> parentOf)
+    {
+        if (DepartmentHierarchy.WouldCreateCycle(Id, parentId, parentOf))
+        {
+            throw new InvalidOperationException("A department cannot be moved under itself or under one of its descendants.");
+        }
+
+        ParentId = parentId;
+    }
+
+    private static string ValidName(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        var trimmed = name.Trim();
+        if (trimmed.Length > MaxNameLength)
+        {
+            throw new ArgumentException($"The name has at most {MaxNameLength} characters.", nameof(name));
+        }
+
+        return trimmed;
     }
 }
