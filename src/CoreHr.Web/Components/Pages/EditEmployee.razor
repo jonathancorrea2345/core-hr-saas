@@ -100,6 +100,13 @@
                 <input type="hidden" name="Model.ManagerName" value="@Model.ManagerName" />
             }
 
+            @if (Id is not null)
+            {
+                <label for="effectiveFrom">@L["EmployeeEffectiveFrom"]</label>
+                <InputText id="effectiveFrom" type="date" @bind-Value="Model.EffectiveFrom" />
+                <small>@L["EmployeeEffectiveFromHint"]</small>
+            }
+
             <label for="phone">@L["Optional", L["EmployeePhone"]]</label>
             <InputText id="phone" type="tel" @bind-Value="Model.Phone" autocomplete="off" />
 
@@ -115,6 +122,36 @@
     }
 </MudPaper>
 
+@if (_history is { Count: > 0 })
+{
+    <MudPaper Class="pa-6 mt-4" Elevation="1">
+        <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@L["EmployeeHistory"]</MudText>
+        <div class="table-scroll">
+            <table class="data-table employee-history" role="table">
+                <thead>
+                    <tr role="row">
+                        <th role="columnheader">@L["HistoryFrom"]</th>
+                        <th role="columnheader">@L["Position"]</th>
+                        <th role="columnheader">@L["Department"]</th>
+                        <th role="columnheader">@L["HistoryManager"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in _history)
+                    {
+                        <tr role="row">
+                            <td role="cell" data-label="@L["HistoryFrom"]">@entry.EffectiveFrom.ToString("d")</td>
+                            <td role="cell" data-label="@L["Position"]">@entry.PositionName</td>
+                            <td role="cell" data-label="@L["Department"]">@entry.DepartmentPath</td>
+                            <td role="cell" data-label="@L["HistoryManager"]">@(entry.ManagerName ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </MudPaper>
+}
+
 @code {
     // The names the API gives to the fields, and the text of each one.
     private static readonly Dictionary<string, string> FieldTexts = new()
@@ -128,6 +165,7 @@
         ["position"] = "Position",
         ["department"] = "Department",
         ["manager"] = "EmployeeManagerEmail",
+        ["effective_from"] = "EmployeeEffectiveFrom",
         ["phone"] = "EmployeePhone",
         ["personal_email"] = "EmployeePersonalEmail",
         ["address"] = "EmployeeAddress",
@@ -137,6 +175,7 @@
     private IReadOnlyList<DocumentTypeResponse>? _documentTypes;
     private IReadOnlyList<PositionResponse>? _positions;
     private IReadOnlyList<(Guid Id, string Path)>? _departments;
+    private IReadOnlyList<EmployeeHistoryEntry>? _history;
     private string? _problem;
     private bool _unavailable;
     private bool _stale;
@@ -193,6 +232,15 @@
         }
 
         _departments = DepartmentPaths.From(departments.Value ?? []);
+
+        if (Id is { } employeeId)
+        {
+            var history = await Api.GetEmployeeHistoryAsync(employeeId, CancellationToken.None);
+            if (Accepted(history))
+            {
+                _history = history.Value;
+            }
+        }
     }
 
     // A list that did not load cannot show what was chosen, and an unshown choice would be lost.

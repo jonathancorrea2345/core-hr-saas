@@ -205,7 +205,8 @@ h1:focus {
 }
 
 /* Emails and names without spaces wrap instead of widening the table. */
-.employee-list td {
+.employee-list td,
+.employee-history td {
     overflow-wrap: anywhere;
 }
 

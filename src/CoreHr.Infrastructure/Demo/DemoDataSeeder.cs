@@ -149,6 +149,10 @@ public static class DemoDataSeeder
     private static async Task EnsureEmployeesAsync(
         CoreHrDbContext context, DemoCompany demo, Guid companyId, CancellationToken cancellationToken)
     {
+        // Instances starting together take turns on the company row: inserting the same employees side by side can
+        // deadlock, and whoever comes second finds them already there.
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.Companies.FromSql($"SELECT * FROM companies FOR NO KEY UPDATE").ToListAsync(cancellationToken);
         if (await context.Employees.AnyAsync(cancellationToken))
         {
             return;
@@ -194,7 +198,8 @@ public static class DemoDataSeeder
                 Department.PathOf(employee.DepartmentId, departmentsById),
                 employee.ManagerId))));
 
-        await SaveUnlessPresentAsync(context, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     // Another instance starting at the same moment may have saved the same names first.

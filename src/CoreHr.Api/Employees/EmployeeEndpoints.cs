@@ -51,7 +51,7 @@ internal static class EmployeeEndpoints
     {
         var result = await administration.FindAsync(id, cancellationToken);
 
-        return result.Status == EmployeeStatus.Done ? Results.Ok(ToResponse(result.Employee!, result.Manager)) : Answer(result);
+        return result.Status == EmployeeStatus.Done ? Results.Ok(ToResponse(result.Employee!, result.Manager, result.Today)) : Answer(result);
     }
 
     private static async Task<IResult> HistoryAsync(Guid id, EmployeeAdministration administration, CancellationToken cancellationToken) =>
@@ -75,7 +75,7 @@ internal static class EmployeeEndpoints
         var result = await administration.CreateAsync(AccountId(user), details, request.ManagerEmail, cancellationToken);
 
         return result.Status == EmployeeStatus.Done
-            ? Results.Created($"/employees/{result.Employee!.Id}", ToResponse(result.Employee, result.Manager))
+            ? Results.Created($"/employees/{result.Employee!.Id}", ToResponse(result.Employee, result.Manager, result.Today))
             : Answer(result);
     }
 
@@ -119,7 +119,7 @@ internal static class EmployeeEndpoints
             request.PersonalEmail,
             request.Address);
 
-    private static EmployeeResponse ToResponse(Employee employee, Employee? manager) =>
+    private static EmployeeResponse ToResponse(Employee employee, Employee? manager, DateOnly today) =>
         new(
             employee.Id,
             employee.FirstName,
@@ -135,7 +135,8 @@ internal static class EmployeeEndpoints
             employee.Address,
             employee.Version,
             manager?.WorkEmail,
-            manager is null ? null : $"{manager.FirstName} {manager.LastName}");
+            manager is null ? null : $"{manager.FirstName} {manager.LastName}",
+            today);
 
     private static IResult Invalid(IReadOnlyList<string> fields, string message) =>
         Results.ValidationProblem(

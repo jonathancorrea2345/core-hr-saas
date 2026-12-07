@@ -38,7 +38,8 @@ public enum EmployeeStatus
 /// <param name="Manager">The manager of <paramref name="Employee"/>, when it has one.</param>
 /// <param name="Fields">The fields at fault, with <see cref="EmployeeStatus.UnknownReference"/> or <see cref="EmployeeStatus.DateNotAllowed"/>.</param>
 public sealed record EmployeeResult(
-    EmployeeStatus Status, Employee? Employee = null, IReadOnlyList<string>? Fields = null, Employee? Manager = null);
+    EmployeeStatus Status, Employee? Employee = null, IReadOnlyList<string>? Fields = null, Employee? Manager = null,
+    DateOnly Today = default);
 
 /// <param name="Name">Part of the full name; already read with <see cref="Employee.TryReadNameSearch"/>.</param>
 public sealed record EmployeeSearch(string? Name, Guid? DepartmentId, Guid? PositionId, int Page);
@@ -117,7 +118,10 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
             ? await context.Employees.AsNoTracking().SingleAsync(found => found.Id == managerId, cancellationToken)
             : null;
 
-        return new EmployeeResult(EmployeeStatus.Done, employee, Manager: manager);
+        var company = await context.Companies.AsNoTracking().SingleAsync(cancellationToken);
+
+        return new EmployeeResult(
+            EmployeeStatus.Done, employee, Manager: manager, Today: company.Today(DateTimeOffset.UtcNow));
     }
 
     /// <summary>The history of an employee, newest first, or null when the company has no such employee.</summary>
@@ -151,7 +155,7 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
     {
         var companyId = CompanyId();
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        await LockCompanyAsync(cancellationToken);
+        var company = await LockCompanyAsync(cancellationToken);
 
         var (manager, managerUnknown) = await ManagerAsync(managerEmail, cancellationToken);
         if (IsOwnEmail(managerEmail, details))
@@ -183,7 +187,7 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
 
         await transaction.CommitAsync(cancellationToken);
 
-        return result with { Employee = employee, Manager = manager };
+        return result with { Employee = employee, Manager = manager, Today = company.Today(DateTimeOffset.UtcNow) };
     }
 
     public async Task<EmployeeResult> EditAsync(

@@ -502,6 +502,8 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database, ITestOutputH
         var history = await HistoryAsync(hr, ana.Id);
 
         Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow.AddHours(14)), history[0].EffectiveFrom);
+        // The same day the form offers.
+        Assert.Equal(history[0].EffectiveFrom, (await ReadAsync(hr, ana.Id)).Today);
         Assert.Equal(["Seller", "Analyst"], history.Select(entry => entry.PositionName));
     }
 

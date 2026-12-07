@@ -316,6 +316,85 @@ public class EmployeeFormPageTests
         Assert.Null(ana.ManagerId);
     }
 
+    [Theory]
+    [InlineData("en", "Effective date of the change", "History", "6/1/2026")]
+    [InlineData("es", "Fecha de vigencia del cambio", "Historial", "1/6/2026")]
+    public async Task Editing_offers_today_as_the_effective_date_and_shows_the_history(
+        string language, string label, string heading, string june)
+    {
+        await using var web = new WebHarness();
+        var ana = web.State.Employees[0];
+        ana.History.Add(new(new DateOnly(2026, 6, 1), "Analyst", "Operations / Warehouse", "Carla Soto"));
+        ana.History.Add(new(new DateOnly(2026, 1, 10), "Assistant", "Operations", null));
+        var client = await web.SignedInAsync(Hr, language);
+
+        var page = await BodyAsync(await client.GetAsync($"/employees/{ana.Id}/edit"));
+
+        Assert.Contains(label, page);
+        Assert.Matches(new Regex("name=\"Model.EffectiveFrom\"[^>]*value=\"2026-12-07\""), page);
+        Assert.Contains($">{heading}<", page);
+        var rows = Regex.Matches(page, "<tr role=\"row\">(.*?)</tr>", RegexOptions.Singleline)
+            .Select(row => Regex.Matches(row.Groups[1].Value, "<td[^>]*>(.*?)</td>", RegexOptions.Singleline)
+                .Select(cell => cell.Groups[1].Value.Trim()).ToArray())
+            .Where(cells => cells.Length > 0)
+            .ToList();
+        Assert.Equal(2, rows.Count);
+        Assert.Equal([june, "Analyst", "Operations / Warehouse", "Carla Soto"], rows[0]);
+        Assert.Equal(["Assistant", "Operations", "—"], rows[1][1..]);
+    }
+
+    [Fact]
+    public async Task A_new_employee_has_neither_effective_date_nor_history()
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Hr);
+
+        var page = await BodyAsync(await client.GetAsync(New));
+
+        Assert.DoesNotContain("Model.EffectiveFrom", page);
+        Assert.DoesNotContain(">History<", page);
+    }
+
+    [Theory]
+    [InlineData("2026-05-01", "2026-05-01")]
+    // What cannot be read must not become today without saying so: the API gets a date it will refuse.
+    [InlineData("yesterday", "0001-01-01")]
+    [InlineData("", null)]
+    public async Task The_effective_date_typed_reaches_the_api(string typed, string? received)
+    {
+        await using var web = new WebHarness();
+        var path = $"/employees/{web.State.Employees[0].Id}/edit";
+        var client = await web.SignedInAsync(Hr);
+        var form = Typed(web);
+        form["Model.EffectiveFrom"] = typed;
+
+        await WebHarness.PostFormAsync(client, path, path, form);
+
+        Assert.Equal(received, web.State.LastEffectiveFrom?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Theory]
+    [InlineData("en", "Check these fields: Effective date of the change.")]
+    [InlineData("es", "Revisa estos campos: Fecha de vigencia del cambio.")]
+    public async Task A_refused_date_is_named_and_what_was_typed_and_the_history_stay(string language, string reason)
+    {
+        await using var web = new WebHarness();
+        var ana = web.State.Employees[0];
+        ana.History.Add(new(new DateOnly(2026, 1, 10), "Assistant", "Operations", null));
+        var path = $"/employees/{ana.Id}/edit";
+        var client = await web.SignedInAsync(Hr, language);
+        web.State.RejectedFields = ["effective_from"];
+        var form = Typed(web);
+        form["Model.EffectiveFrom"] = "2027-01-01";
+
+        var page = await BodyAsync(await WebHarness.PostFormAsync(client, path, path, form));
+
+        Assert.Contains(reason, page);
+        Assert.Contains("value=\"2027-01-01\"", page);
+        Assert.Contains("value=\"Ruiz\"", page);
+        Assert.Contains("Assistant", page);
+    }
+
     [Fact]
     public async Task An_employee_that_is_not_there_is_reported_on_the_list()
     {

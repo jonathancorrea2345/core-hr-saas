@@ -124,6 +124,12 @@ internal sealed class FakeApiState
     /// <summary>The fields the API rejects in the next employee it receives.</summary>
     public string[] RejectedFields { get; set; } = [];
 
+    /// <summary>The day the API says it is for the company.</summary>
+    public DateOnly Today { get; } = new(2026, 12, 7);
+
+    /// <summary>The effective date received with the last employee saved.</summary>
+    public DateOnly? LastEffectiveFrom { get; set; }
+
     /// <summary>The query of the last search of employees.</summary>
     public string? LastEmployeeQuery { get; set; }
 
@@ -171,6 +177,8 @@ internal sealed class FakeApiState
         public int Version { get; set; } = 1;
 
         public Guid? ManagerId { get; set; }
+
+        public List<CoreHr.Contracts.Employees.EmployeeHistoryEntry> History { get; } = [];
     }
 
     /// <summary>The identity document types of the company that its Company Admin sees.</summary>
@@ -745,10 +753,16 @@ internal sealed partial class WebHarness : IAsyncDisposable
             FakeApiState.FakeEmployee? employee = null;
             if (path != "/employees")
             {
-                employee = state.Employees.SingleOrDefault(e => e.Id == Guid.Parse(path["/employees/".Length..]));
+                var segments = path["/employees/".Length..].Split('/');
+                employee = state.Employees.SingleOrDefault(e => e.Id == Guid.Parse(segments[0]));
                 if (employee is null)
                 {
                     return Problem(HttpStatusCode.NotFound, CoreHr.Contracts.Employees.EmployeeProblem.NotFoundTitle);
+                }
+
+                if (segments is [_, "history"])
+                {
+                    return Json(employee.History);
                 }
 
                 if (request.Method == HttpMethod.Get)
@@ -790,6 +804,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
             HttpRequestMessage request, FakeApiState.FakeEmployee? employee, CancellationToken token)
         {
             var body = (await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Employees.EmployeeRequest>(token))!;
+            state.LastEffectiveFrom = body.EffectiveFrom;
             if (state.RejectedFields.Length > 0)
             {
                 return new HttpResponseMessage(HttpStatusCode.BadRequest)
@@ -885,7 +900,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
 
             return new(e.Id, e.FirstName, e.LastName, e.DocumentTypeId, e.DocumentNumber, e.WorkEmail, e.HireDate, e.PositionId,
                 e.DepartmentId, e.Phone, e.PersonalEmail, e.Address, e.Version, manager?.WorkEmail,
-                manager is null ? null : $"{manager.FirstName} {manager.LastName}");
+                manager is null ? null : $"{manager.FirstName} {manager.LastName}", state.Today);
         }
 
         private async Task<HttpResponseMessage> DepartmentsAsync(

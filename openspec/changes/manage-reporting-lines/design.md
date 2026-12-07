@@ -39,3 +39,4 @@ Una migración agrega `manager_id` y `version`, crea el historial con su políti
 - Edición `/employees/{id}/edit` con el aviso de datos desactualizados y su enlace, en español y con Compose, a 1920 y 390 px.
 - Alta `/employees/new` con jefe y edición con «Jefe actual», a 1920 y 390 px.
 - Rechazos de ciclo y de correo de jefe desconocido en la edición, a 390 px.
+- Edición con fecha de vigencia e historial de dos entradas, a 1920 px; rechazo de una fecha futura con el historial, a 390 px.

@@ -202,4 +202,19 @@
   <data name="NewEmployee" xml:space="preserve"><value>New employee</value></data>
   <data name="Optional" xml:space="preserve"><value>{0} (optional)</value></data>
   <data name="CurrentSelection" xml:space="preserve"><value>Current selection</value></data>
+  <data name="EmployeeEffectiveFrom" xml:space="preserve">
+    <value>Effective date of the change</value>
+  </data>
+  <data name="EmployeeEffectiveFromHint" xml:space="preserve">
+    <value>Used when the position, department or manager changes.</value>
+  </data>
+  <data name="EmployeeHistory" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="HistoryFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="HistoryManager" xml:space="preserve">
+    <value>Manager</value>
+  </data>
 </root>

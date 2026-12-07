@@ -35,6 +35,9 @@ public sealed class EmployeeForm
     /// <summary>The manager when the form was filled, only to show it; the API reads the email.</summary>
     public string? ManagerName { get; set; }
 
+    /// <summary>The day a change of position, department or manager takes effect; only asked when editing.</summary>
+    public string? EffectiveFrom { get; set; }
+
     /// <summary>The version the form was filled from; a rejection keeps it.</summary>
     public int? Version { get; set; }
 
@@ -54,6 +57,7 @@ public sealed class EmployeeForm
         Version = employee.Version,
         ManagerEmail = employee.ManagerEmail,
         ManagerName = employee.ManagerName,
+        EffectiveFrom = employee.Today.ToString(DateFormat, CultureInfo.InvariantCulture),
     };
 
     // What cannot be read goes as missing, and the API names the field.
@@ -63,14 +67,19 @@ public sealed class EmployeeForm
         Id(DocumentTypeId),
         DocumentNumber,
         WorkEmail,
-        DateOnly.TryParseExact(HireDate, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null,
+        Date(HireDate),
         Id(PositionId),
         Id(DepartmentId),
         Phone,
         PersonalEmail,
         Address,
         Version,
-        ManagerEmail);
+        ManagerEmail,
+        // Missing means today to the API, so what cannot be read goes as a day it refuses.
+        string.IsNullOrWhiteSpace(EffectiveFrom) ? null : Date(EffectiveFrom) ?? DateOnly.MinValue);
+
+    private static DateOnly? Date(string? value) =>
+        DateOnly.TryParseExact(value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
 
     private static Guid? Id(string? value) => Guid.TryParse(value, out var id) ? id : null;
 }

@@ -15,4 +15,5 @@ public sealed record EmployeeResponse(
     string? Address,
     int Version,
     string? ManagerEmail = null,
-    string? ManagerName = null);
+    string? ManagerName = null,
+    DateOnly Today = default);
