@@ -14,4 +14,4 @@
 ## 3. Integración continua
 
 - [x] 3.1 Agregar el job `e2e` con capturas y registros al fallar; verificar que pasa en GitHub Actions
-- [ ] 3.2 Anotar la suite y sus límites en `docs/design.md`; verificar con `npx openspec validate --all`
+- [x] 3.2 Anotar la suite y sus límites en `docs/design.md`; verificar con `npx openspec validate --all`

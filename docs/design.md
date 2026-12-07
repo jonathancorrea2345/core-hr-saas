@@ -127,6 +127,17 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - Pantallas revisadas en Chrome con la aplicación en Compose, en español, a 1920 y 390 px: `/positions` (lista y avisos), la confirmación de eliminar y `/departments` con el aviso de nombre inválido.
 - Riesgos aceptados: la regla de «no eliminar un cargo en uso» llega en la entrega 4; la lista no está paginada; los avisos viajan en parámetros de la dirección; renombrar o eliminar un cargo demo hace que el siguiente arranque vuelva a crear el original; los nombres de departamentos guardados antes de la normalización no se convierten.
 
+## 3.9 Pruebas de extremo a extremo
+
+`tests/CoreHr.E2E.Tests` usa Playwright (Chromium) contra la aplicación levantada con Compose. Cómo ejecutarlas está en el `README.md`.
+
+- Cubren: inicio y cierre de sesión; invitación y aceptación leyendo el correo en Mailpit; crear, renombrar y eliminar departamentos y cargos; y que a 390 px no haya desplazamiento horizontal en el ingreso, la aceptación de invitación, la cuenta, los usuarios, los departamentos, los cargos y sus confirmaciones de eliminación.
+- Sin `E2E_BASE_URL` quedan omitidas, así que `dotnet test` funciona con la aplicación apagada.
+- Cada ejecución usa correos y nombres nuevos, y su propia cuenta HR invitada.
+- En la integración continua corren en el job `e2e`, que al fallar publica las capturas y los registros de Compose.
+- Cada entrega agrega sus recorridos.
+- Límites: no cubren la recuperación de contraseña, la administración de empresas ni la desactivación de usuarios; solo usan la empresa demo en español y Chromium; no juzgan el aspecto, que se sigue revisando a mano; y dejan cuentas ficticias en la base donde corren.
+
 ## 4. Contenedores
 
 Todo se ejecuta en Docker y se inicia con un único archivo de Docker Compose.
@@ -147,7 +158,7 @@ El certificado es autofirmado y lo comparten la API y la web: la web llama a la 
 ## 5. Herramientas
 
 - Modo de renderizado de Blazor: Interactive Server, para que los tokens de la API queden en el servidor.
-- Pruebas: xUnit, con Testcontainers para PostgreSQL.
+- Pruebas: xUnit, con Testcontainers para PostgreSQL y Playwright para las de extremo a extremo.
 - Documentación de la API: OpenAPI.
 - Especificaciones: OpenSpec (`openspec/`).
 
