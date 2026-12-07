@@ -67,6 +67,56 @@ public sealed class UserAdministration(
         return AdministrationStatus.Done;
     }
 
+    /// <summary>
+    /// Gives an account another role of its company, audited. When the account has a password its sessions end, so the
+    /// new role rules from the first request; a pending account has none, and its invitation links stay valid.
+    /// </summary>
+    public async Task<AdministrationStatus> ChangeRoleAsync(Guid accountId, AccountRole role, Guid actorId, CancellationToken cancellationToken)
+    {
+        var companyId = tenant.TenantId ?? throw new InvalidOperationException("Administering accounts needs the company of the caller.");
+
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.Companies.FromSql($"SELECT * FROM companies FOR UPDATE").SingleAsync(cancellationToken);
+
+        var account = await context.Accounts.SingleOrDefaultAsync(found => found.Id == accountId, cancellationToken);
+        if (account is null)
+        {
+            return AdministrationStatus.NotFound;
+        }
+
+        if (account.IsDeactivated)
+        {
+            return AdministrationStatus.AlreadyDeactivated;
+        }
+
+        // Nothing to change: no sessions end and nothing is recorded.
+        if (account.Role == role)
+        {
+            return AdministrationStatus.Done;
+        }
+
+        if (IsActiveCompanyAdmin(account) && !await AnotherActiveCompanyAdminExistsAsync(accountId, cancellationToken))
+        {
+            return AdministrationStatus.LastCompanyAdmin;
+        }
+
+        var previous = account.Role;
+        account.ChangeRole(role);
+        context.AuditEntries.Add(AuditEntry.Create(
+            companyId, actorId, DateTimeOffset.UtcNow, AuditEntry.AccountRoleChanged, account.Id.ToString(), previous.ToString(), role.ToString()));
+
+        if (account.PasswordHash is not null)
+        {
+            // Saving the new stamp saves the role and its entry too.
+            await users.UpdateSecurityStampAsync(account);
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return AdministrationStatus.Done;
+    }
+
     // Active means it can act: it has a password, and it was not deactivated.
     private static bool IsActiveCompanyAdmin(Account account) =>
         account.Role == AccountRole.CompanyAdmin && account.PasswordHash is not null && !account.IsDeactivated;

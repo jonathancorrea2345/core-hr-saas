@@ -21,6 +21,7 @@ internal static class UserEndpoints
         users.MapPost("/invitations", InviteAsync);
         users.MapPost("/{id:guid}/invitation", ResendAsync);
         users.MapPost("/{id:guid}/deactivation", DeactivateAsync);
+        users.MapPut("/{id:guid}/role", ChangeRoleAsync);
     }
 
     private static async Task<IResult> InviteAsync(
@@ -34,20 +35,13 @@ internal static class UserEndpoints
             return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "A valid email is required.");
         }
 
-        // By name, and only the roles of a company: the Platform Admin belongs to none.
-        if (request.Role is null
-            || !Enum.IsDefined(typeof(AccountRole), request.Role)
-            || !Enum.Parse<AccountRole>(request.Role).BelongsToCompany())
+        if (!TryParseCompanyRole(request.Role, out var role))
         {
-            return Results.Problem(
-                statusCode: StatusCodes.Status400BadRequest,
-                title: "The role is not valid.",
-                detail: "Use CompanyAdmin, Hr, Manager or Employee.");
+            return InvalidRole();
         }
 
         var invitedBy = Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var result = await invitations.InviteAsync(
-            request.Email.Trim(), Enum.Parse<AccountRole>(request.Role), invitedBy, cancellationToken);
+        var result = await invitations.InviteAsync(request.Email.Trim(), role, invitedBy, cancellationToken);
 
         return result.Status switch
         {
@@ -92,12 +86,45 @@ internal static class UserEndpoints
         return Answer(await administration.DeactivateAsync(id, actorId, cancellationToken));
     }
 
+    private static async Task<IResult> ChangeRoleAsync(
+        Guid id, ChangeUserRoleRequest request, ClaimsPrincipal user, UserAdministration administration, CancellationToken cancellationToken)
+    {
+        if (!TryParseCompanyRole(request.Role, out var role))
+        {
+            return InvalidRole();
+        }
+
+        var actorId = Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+        return Answer(await administration.ChangeRoleAsync(id, role, actorId, cancellationToken));
+    }
+
+    // By name, and only the roles of a company: the Platform Admin belongs to none.
+    private static bool TryParseCompanyRole(string? name, out AccountRole role)
+    {
+        role = default;
+        if (name is null || !Enum.IsDefined(typeof(AccountRole), name))
+        {
+            return false;
+        }
+
+        role = Enum.Parse<AccountRole>(name);
+
+        return role.BelongsToCompany();
+    }
+
+    private static IResult InvalidRole() =>
+        Results.Problem(
+            statusCode: StatusCodes.Status400BadRequest,
+            title: "The role is not valid.",
+            detail: "Use CompanyAdmin, Hr, Manager or Employee.");
+
     private static IResult Answer(AdministrationStatus status) =>
         status switch
         {
             AdministrationStatus.Done => Results.NoContent(),
             AdministrationStatus.AlreadyDeactivated => Results.Problem(
-                statusCode: StatusCodes.Status409Conflict, title: "The account is already deactivated."),
+                statusCode: StatusCodes.Status409Conflict, title: "The account is deactivated."),
             AdministrationStatus.LastCompanyAdmin => Results.Problem(
                 statusCode: StatusCodes.Status409Conflict,
                 title: "A company must keep at least one active Company Admin."),
