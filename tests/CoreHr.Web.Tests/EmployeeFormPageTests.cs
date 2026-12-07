@@ -22,6 +22,7 @@ public class EmployeeFormPageTests
         ["Model.Phone"] = "300 123",
         ["Model.PersonalEmail"] = "marta@home.example",
         ["Model.Address"] = "Calle 10 # 4-20",
+        ["Model.Version"] = "1",
     };
 
     private static void AssertKept(WebHarness web, string page)
@@ -203,6 +204,31 @@ public class EmployeeFormPageTests
         Assert.Contains("Check these fields: Phone.", page);
         AssertKept(web, page);
         Assert.DoesNotContain("value=\"Gómez\"", page);
+    }
+
+    [Theory]
+    [InlineData("en", "Someone else changed this employee", "Open the current data")]
+    [InlineData("es", "Otra persona cambió este empleado", "Abrir los datos actuales")]
+    public async Task An_edit_over_older_data_warns_keeps_what_was_typed_and_offers_the_current_data(
+        string language, string warning, string reopen)
+    {
+        await using var web = new WebHarness();
+        var ana = web.State.Employees[0];
+        var path = $"/employees/{ana.Id}/edit";
+        var client = await web.SignedInAsync(Hr, language);
+        var form = await WebHarness.GetAsync(client, path);
+        ana.LastName = "Changed";
+        ana.Version = 2;
+
+        var page = await BodyAsync(await WebHarness.PostFormAsync(client, path, path, Typed(web)));
+
+        Assert.Matches(new Regex("<input type=\"hidden\" name=\"Model.Version\" value=\"1\""), form);
+        Assert.Contains(warning, page);
+        Assert.Matches(new Regex($"<a[^>]*href=\"{path}\"[^>]*>{reopen}</a>"), page);
+        AssertKept(web, page);
+        // Saving again stays rejected until the current data is opened.
+        Assert.Matches(new Regex("name=\"Model.Version\" value=\"1\""), page);
+        Assert.Equal("Changed", ana.LastName);
     }
 
     [Fact]

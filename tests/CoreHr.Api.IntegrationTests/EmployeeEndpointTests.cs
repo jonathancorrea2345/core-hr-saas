@@ -183,6 +183,52 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database, ITestOutputH
         Assert.Equal("Restrepo", (await other.Client.GetFromJsonAsync<EmployeeResponse>($"{Path}/{foreign.Id}"))!.LastName);
     }
 
+    [Fact]
+    public async Task An_edit_over_older_data_is_a_conflict_that_changes_and_records_nothing()
+    {
+        var hr = await HrAsync();
+        var created = await CreateAsync(hr, hr.NewEmployee());
+        var first = await hr.Client.PutAsJsonAsync($"{Path}/{created.Id}", hr.NewEmployee() with { LastName = "Gil" });
+        var recorded = (await EntriesAsync(hr.Company)).Count;
+
+        var second = await hr.Client.PutAsJsonAsync($"{Path}/{created.Id}", hr.NewEmployee() with { Phone = "300 999" });
+        var read = await hr.Client.GetFromJsonAsync<EmployeeResponse>($"{Path}/{created.Id}");
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.Conflict), (first.StatusCode, second.StatusCode));
+        Assert.Equal(EmployeeProblem.StaleTitle, await TitleAsync(second));
+        Assert.Equal((1, 2), (created.Version, read!.Version));
+        Assert.Equal(("Gil", null), (read.LastName, read.Phone));
+        Assert.Equal(recorded, (await EntriesAsync(hr.Company)).Count);
+    }
+
+    [Fact]
+    public async Task Of_simultaneous_edits_of_one_version_only_one_is_saved()
+    {
+        var hr = await HrAsync();
+        var created = await CreateAsync(hr, hr.NewEmployee());
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(index =>
+            hr.Client.PutAsJsonAsync($"{Path}/{created.Id}", hr.NewEmployee() with { Phone = $"300 {index}" })));
+
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.NoContent);
+        Assert.Equal(5, responses.Count(response => response.StatusCode == HttpStatusCode.Conflict));
+    }
+
+    [Fact]
+    public async Task An_edit_without_the_version_is_rejected()
+    {
+        var hr = await HrAsync();
+        var created = await CreateAsync(hr, hr.NewEmployee());
+
+        var response = await hr.Client.PutAsJsonAsync(
+            $"{Path}/{created.Id}", hr.NewEmployee() with { LastName = "Gil", Version = null });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equal(["version"], problem!.Errors.Keys);
+        Assert.Equal("Restrepo", (await hr.Client.GetFromJsonAsync<EmployeeResponse>($"{Path}/{created.Id}"))!.LastName);
+    }
+
     // ---- Audit
 
     [Fact]
@@ -543,7 +589,7 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database, ITestOutputH
         HttpClient Client, Company Company, Guid DocumentTypeId, Guid PositionId, Guid OtherPositionId, Guid DepartmentId)
     {
         public EmployeeRequest NewEmployee() => new(
-            "Ana", "Restrepo", DocumentTypeId, "AB-123", "ana@andina.example", new DateOnly(2026, 3, 1), PositionId, DepartmentId);
+            "Ana", "Restrepo", DocumentTypeId, "AB-123", "ana@andina.example", new DateOnly(2026, 3, 1), PositionId, DepartmentId, Version: 1);
     }
 
     private sealed record TokenResponse(string AccessToken);

@@ -151,6 +151,19 @@ public class EmployeeTests
     }
 
     [Fact]
+    public void The_version_grows_only_when_something_changes()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), Valid, Now);
+        var registered = employee.Version;
+
+        employee.Edit(Valid);
+        var unchanged = employee.Version;
+        employee.Edit(Valid with { Phone = "300 999" });
+
+        Assert.Equal((1, 1, 2), (registered, unchanged, employee.Version));
+    }
+
+    [Fact]
     public void A_change_of_personal_data_names_the_field_without_any_value()
     {
         var employee = Employee.Create(Guid.NewGuid(), Valid, Now);

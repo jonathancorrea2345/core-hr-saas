@@ -14,4 +14,5 @@ public sealed record EmployeeRequest(
     [property: JsonConverter(typeof(UnreadableAsMissingGuid))] Guid? DepartmentId,
     string? Phone = null,
     string? PersonalEmail = null,
-    string? Address = null);
+    string? Address = null,
+    int? Version = null);

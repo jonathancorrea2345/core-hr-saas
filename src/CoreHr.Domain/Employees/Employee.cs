@@ -49,6 +49,9 @@ public sealed class Employee
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>Grows with every change, so an edit made over older data can be told apart.</summary>
+    public int Version { get; private set; }
+
     public static Employee Create(Guid tenantId, EmployeeDetails details, DateTimeOffset now)
     {
         if (tenantId == Guid.Empty)
@@ -61,6 +64,7 @@ public sealed class Employee
             Id = Guid.CreateVersion7(),
             TenantId = tenantId,
             CreatedAt = now.ToUniversalTime(),
+            Version = 1,
         };
         employee.Apply(Accepted(details));
 
@@ -167,6 +171,10 @@ public sealed class Employee
         Personal(Address != next.Address, EmployeeFields.Address);
 
         Apply(next);
+        if (changes.Count > 0)
+        {
+            Version++;
+        }
 
         return changes;
 

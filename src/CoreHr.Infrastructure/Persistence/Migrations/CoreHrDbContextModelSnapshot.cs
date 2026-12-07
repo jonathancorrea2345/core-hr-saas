@@ -175,6 +175,10 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
                     b.Property<string>("WorkEmail")
                         .IsRequired()
                         .HasColumnType("text")

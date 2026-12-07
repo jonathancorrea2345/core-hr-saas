@@ -28,6 +28,7 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(employee => employee.PersonalEmail).HasColumnName("personal_email");
         builder.Property(employee => employee.Address).HasColumnName("address");
         builder.Property(employee => employee.CreatedAt).HasColumnName("created_at");
+        builder.Property(employee => employee.Version).HasColumnName("version");
 
         builder.HasOne<Company>()
             .WithMany()

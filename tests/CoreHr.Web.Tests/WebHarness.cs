@@ -167,6 +167,8 @@ internal sealed class FakeApiState
         public string? PersonalEmail { get; set; }
 
         public string? Address { get; set; }
+
+        public int Version { get; set; } = 1;
     }
 
     /// <summary>The identity document types of the company that its Company Admin sees.</summary>
@@ -810,6 +812,11 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Employees.EmployeeProblem.DuplicateWorkEmailTitle);
             }
 
+            if (employee is not null && body.Version != employee.Version)
+            {
+                return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Employees.EmployeeProblem.StaleTitle);
+            }
+
             var created = employee is null;
             if (employee is null)
             {
@@ -828,6 +835,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
             employee.Phone = body.Phone;
             employee.PersonalEmail = body.PersonalEmail;
             employee.Address = body.Address;
+            employee.Version += created ? 0 : 1;
 
             return created
                 ? new HttpResponseMessage(HttpStatusCode.Created) { Content = JsonContent.Create(Detail(employee)) }
@@ -836,7 +844,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
 
         private static CoreHr.Contracts.Employees.EmployeeResponse Detail(FakeApiState.FakeEmployee e) =>
             new(e.Id, e.FirstName, e.LastName, e.DocumentTypeId, e.DocumentNumber, e.WorkEmail, e.HireDate, e.PositionId,
-                e.DepartmentId, e.Phone, e.PersonalEmail, e.Address);
+                e.DepartmentId, e.Phone, e.PersonalEmail, e.Address, e.Version);
 
         private async Task<HttpResponseMessage> DepartmentsAsync(
             HttpRequestMessage request, FakeApiState.FakeAccount account, string path, CancellationToken token)

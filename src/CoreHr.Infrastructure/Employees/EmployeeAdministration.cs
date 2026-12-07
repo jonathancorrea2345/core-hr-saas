@@ -21,6 +21,9 @@ public enum EmployeeStatus
     DuplicateDocument,
 
     DuplicateWorkEmail,
+
+    /// <summary>The employee changed after the version the edit was made from.</summary>
+    Stale,
 }
 
 /// <param name="UnknownFields">The fields that point to nothing; only with <see cref="EmployeeStatus.UnknownReference"/>.</param>
@@ -110,7 +113,7 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
     }
 
     public async Task<EmployeeResult> EditAsync(
-        Guid accountId, Guid employeeId, EmployeeDetails details, CancellationToken cancellationToken)
+        Guid accountId, Guid employeeId, int version, EmployeeDetails details, CancellationToken cancellationToken)
     {
         CompanyId();
 
@@ -122,6 +125,12 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
         if (employee is null)
         {
             return new EmployeeResult(EmployeeStatus.NotFound);
+        }
+
+        // Read under the lock, so of two edits made from one version only the first finds it.
+        if (employee.Version != version)
+        {
+            return new EmployeeResult(EmployeeStatus.Stale);
         }
 
         var unknown = await UnknownReferencesAsync(details, cancellationToken);

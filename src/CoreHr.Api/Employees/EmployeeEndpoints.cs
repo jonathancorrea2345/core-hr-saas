@@ -78,12 +78,18 @@ internal static class EmployeeEndpoints
         CancellationToken cancellationToken)
     {
         var details = ToDetails(request);
-        if (Employee.InvalidFields(details) is { Count: > 0 } invalid)
+        var invalid = Employee.InvalidFields(details);
+        if (request.Version is not { } version)
+        {
+            return Invalid([.. invalid, "version"], "The value is missing or not valid.");
+        }
+
+        if (invalid.Count > 0)
         {
             return Invalid(invalid, "The value is missing or not valid.");
         }
 
-        return Answer(await administration.EditAsync(AccountId(user), id, details, cancellationToken));
+        return Answer(await administration.EditAsync(AccountId(user), id, version, details, cancellationToken));
     }
 
     private static Guid AccountId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -116,7 +122,8 @@ internal static class EmployeeEndpoints
             employee.DepartmentId,
             employee.Phone,
             employee.PersonalEmail,
-            employee.Address);
+            employee.Address,
+            employee.Version);
 
     private static IResult Invalid(IReadOnlyList<string> fields, string message) =>
         Results.ValidationProblem(
@@ -130,6 +137,7 @@ internal static class EmployeeEndpoints
             EmployeeStatus.UnknownReference => Invalid(result.UnknownFields!, "It does not exist."),
             EmployeeStatus.DuplicateDocument => Conflict(EmployeeProblem.DuplicateDocumentTitle),
             EmployeeStatus.DuplicateWorkEmail => Conflict(EmployeeProblem.DuplicateWorkEmailTitle),
+            EmployeeStatus.Stale => Conflict(EmployeeProblem.StaleTitle),
             _ => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: EmployeeProblem.NotFoundTitle),
         };
 

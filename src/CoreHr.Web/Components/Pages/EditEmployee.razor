@@ -18,7 +18,13 @@
 
     @if (_problem is not null)
     {
-        <MudAlert Severity="Severity.Error" Class="mb-4">@_problem</MudAlert>
+        <MudAlert Severity="Severity.Error" Class="mb-4">
+            @_problem
+            @if (_stale)
+            {
+                <a class="d-block" href="/employees/@Id/edit">@L["OpenCurrentData"]</a>
+            }
+        </MudAlert>
     }
 
     @if (_unavailable)
@@ -30,6 +36,8 @@
     {
         @* A plain server form: a rejection comes back with what was typed, and none of it goes through the address. *@
         <EditForm Model="Model" FormName="employee" OnSubmit="SubmitAsync" class="sign-in-form">
+            <input type="hidden" name="Model.Version" value="@Model.Version" />
+
             <label for="firstName">@L["EmployeeFirstName"]</label>
             <InputText id="firstName" @bind-Value="Model.FirstName" autocomplete="off" required />
 
@@ -122,6 +130,7 @@
     private IReadOnlyList<(Guid Id, string Path)>? _departments;
     private string? _problem;
     private bool _unavailable;
+    private bool _stale;
 
     [Parameter]
     public Guid? Id { get; set; }
@@ -189,6 +198,7 @@
 
         if (result.Status == ApiStatus.Rejected)
         {
+            _stale = result.Problem == EmployeeProblem.StaleTitle;
             _problem = Reason(result);
         }
         else if (Accepted(result))
@@ -201,6 +211,7 @@
     {
         EmployeeProblem.DuplicateDocumentTitle => L["DuplicateEmployeeDocument"],
         EmployeeProblem.DuplicateWorkEmailTitle => L["DuplicateEmployeeWorkEmail"],
+        EmployeeProblem.StaleTitle => L["StaleEmployee"],
         _ when result.InvalidFields is { Count: > 0 } fields => L["CheckFields", string.Join(", ", fields
             .Where(FieldTexts.ContainsKey)
             .OrderBy(field => FieldTexts.Keys.ToList().IndexOf(field))

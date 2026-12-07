@@ -12,4 +12,5 @@ public sealed record EmployeeResponse(
     Guid DepartmentId,
     string? Phone,
     string? PersonalEmail,
-    string? Address);
+    string? Address,
+    int Version);

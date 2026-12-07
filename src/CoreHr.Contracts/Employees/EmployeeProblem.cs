@@ -10,5 +10,7 @@ public static class EmployeeProblem
 
     public const string DuplicateWorkEmailTitle = "Another employee already has this work email.";
 
+    public const string StaleTitle = "The employee was changed by someone else.";
+
     public const string NotFoundTitle = "The employee does not exist.";
 }
