@@ -187,6 +187,46 @@ public class DemoDataTests(DatabaseFixture database) : IClassFixture<DatabaseFix
         Assert.Equal(1L, await CountAsync("SELECT count(*) FROM identity_document_types WHERE name = 'Passport'"));
     }
 
+    [Fact]
+    public async Task Each_company_gets_its_employees_spread_over_departments_and_positions()
+    {
+        await using var api = CreateApi("Development");
+        _ = api.CreateClient();
+
+        foreach (var identifier in new[] { "andina-logistica", "harbor-analytics" })
+        {
+            var ofCompany = $"tenant_id = (SELECT id FROM companies WHERE identifier = '{identifier}')";
+            Assert.InRange(await CountAsync($"SELECT count(*) FROM employees WHERE {ofCompany}"), 15L, 25L);
+            Assert.Equal(4L, await CountAsync($"SELECT count(DISTINCT department_id) FROM employees WHERE {ofCompany}"));
+            Assert.Equal(4L, await CountAsync($"SELECT count(DISTINCT position_id) FROM employees WHERE {ofCompany}"));
+            Assert.Equal(2L, await CountAsync($"SELECT count(DISTINCT document_type_id) FROM employees WHERE {ofCompany}"));
+        }
+
+        Assert.Equal(0L, await CountAsync("SELECT count(*) FROM employees WHERE work_email NOT LIKE '%.example'"));
+    }
+
+    [Fact]
+    public async Task Starting_again_after_hr_edits_a_demo_employee_creates_and_changes_none()
+    {
+        await using (var first = CreateApi("Development"))
+        {
+            _ = first.CreateClient();
+        }
+
+        // An edit that frees the values the demo uses, so only the rule about existing employees stops a second load.
+        await ExecuteAsync(
+            "UPDATE employees SET work_email = 'edited-' || id || '@andina.example', document_number = 'EDITED-' || id");
+        const string snapshot = "SELECT count(*) FROM employees WHERE document_number LIKE 'EDITED-%'";
+        var edited = await CountAsync(snapshot);
+        Assert.NotEqual(0L, edited);
+
+        await using var second = CreateApi("Development");
+        _ = second.CreateClient();
+
+        Assert.Equal(edited, await CountAsync(snapshot));
+        Assert.Equal(edited, await CountAsync("SELECT count(*) FROM employees"));
+    }
+
     private WebApplicationFactory<Program> CreateApi(string environment, string? platformPassword = null, string? companyPassword = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {

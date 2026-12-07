@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using CoreHr.Domain.Accounts;
 using CoreHr.Domain.Companies;
+using CoreHr.Domain.Employees;
 using CoreHr.Domain.Organization;
 using CoreHr.Infrastructure.Accounts;
 using CoreHr.Infrastructure.Persistence;
@@ -14,7 +15,7 @@ using Npgsql;
 
 namespace CoreHr.Infrastructure.Demo;
 
-/// <summary>Loads fictitious companies with their accounts, departments and positions. It can run again without duplicating anything.</summary>
+/// <summary>Loads fictitious companies with their accounts, departments, positions and employees. It can run again without duplicating anything.</summary>
 public static class DemoDataSeeder
 {
     private const string PlatformAdminEmail = "platform@corehr.example";
@@ -23,10 +24,22 @@ public static class DemoDataSeeder
     [
         new("andina-logistica", "Andina Logística S.A.", "America/Bogota", "es", "admin@andina.example",
             [new("Operaciones", ["Bodega"]), new("Administración", ["Tesorería"])],
-            ["Analista de nómina", "Auxiliar de bodega", "Conductor", "Jefe de operaciones"]),
+            ["Analista de nómina", "Auxiliar de bodega", "Conductor", "Jefe de operaciones"],
+            "andina.example",
+            [
+                "Ana Gómez", "Carlos Pérez", "Luisa Fernández", "Jorge Ramírez", "María Torres", "Andrés Castro",
+                "Paula Moreno", "Diego Vargas", "Camila Rojas", "Felipe Herrera", "Natalia Muñoz", "Santiago Peña",
+                "Valentina Ortiz", "Julián Mendoza", "Daniela Cárdenas", "Sebastián Ñáñez", "Laura Quintero", "Mateo Salazar",
+            ]),
         new("harbor-analytics", "Harbor Analytics Ltd", "Europe/London", "en", "admin@harbor.example",
             [new("Engineering", ["Data Platform"]), new("People", ["Recruiting"])],
-            ["Data Analyst", "Software Engineer", "Recruiter", "Engineering Manager"]),
+            ["Data Analyst", "Software Engineer", "Recruiter", "Engineering Manager"],
+            "harbor.example",
+            [
+                "Olivia Bennett", "James Carter", "Amelia Hughes", "Oliver Walsh", "Isla Morgan", "Harry Dawson",
+                "Ava Sinclair", "George Holt", "Mia Lawson", "Noah Fletcher", "Grace Whitfield", "Leo Barnes",
+                "Freya Nolan", "Arthur Pryce", "Ruby Ellison", "Oscar Radley", "Ivy Thornton", "Jacob Mercer",
+            ]),
     ];
 
     public static async Task SeedAsync(
@@ -60,6 +73,7 @@ public static class DemoDataSeeder
                     context, users, logger, demo.AdminEmail, AccountRole.CompanyAdmin, companyId, options.CompanyPassword!);
 
                 await EnsureOrganizationAsync(context, demo, companyId, cancellationToken);
+                await EnsureEmployeesAsync(context, demo, companyId, cancellationToken);
             }
         }
     }
@@ -128,6 +142,45 @@ public static class DemoDataSeeder
                 await SaveUnlessPresentAsync(context, cancellationToken);
             }
         }
+    }
+
+    // Only a company without employees gets them, all in one save, so what HR registered or edited is never touched.
+    // They go into whatever departments, positions and document types the company has by then.
+    private static async Task EnsureEmployeesAsync(
+        CoreHrDbContext context, DemoCompany demo, Guid companyId, CancellationToken cancellationToken)
+    {
+        if (await context.Employees.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var departments = await context.Departments.OrderBy(d => d.Name).Select(d => d.Id).ToListAsync(cancellationToken);
+        var positions = await context.Positions.OrderBy(p => p.Name).Select(p => p.Id).ToListAsync(cancellationToken);
+        var documentTypes = await context.IdentityDocumentTypes.OrderBy(t => t.Name).Select(t => t.Id).ToListAsync(cancellationToken);
+        if (departments.Count == 0 || positions.Count == 0 || documentTypes.Count == 0)
+        {
+            return;
+        }
+
+        context.AddRange(demo.Employees.Select((fullName, index) =>
+        {
+            var names = fullName.Split(' ', 2);
+
+            return Employee.Create(
+                companyId,
+                new EmployeeDetails(
+                    names[0],
+                    names[1],
+                    documentTypes[index % documentTypes.Count],
+                    $"DEMO-{index + 1:000}",
+                    $"{MailboxFor(fullName)}@{demo.EmailDomain}",
+                    new DateOnly(2021, 1, 11).AddMonths(index * 3),
+                    positions[index % positions.Count],
+                    departments[index % departments.Count]),
+                DateTimeOffset.UtcNow);
+        }));
+
+        await SaveUnlessPresentAsync(context, cancellationToken);
     }
 
     // Another instance starting at the same moment may have saved the same names first.
@@ -201,6 +254,10 @@ public static class DemoDataSeeder
         }
     }
 
+    // Decomposing a letter with an accent leaves the plain letter, which is all an address keeps here.
+    private static string MailboxFor(string fullName) =>
+        string.Concat(fullName.Normalize(NormalizationForm.FormD).Where(char.IsAscii)).ToLowerInvariant().Replace(' ', '.');
+
     private static Guid IdFor(string identifier) =>
         new(SHA256.HashData(Encoding.UTF8.GetBytes($"corehr-demo:{identifier}"))[..16]);
 
@@ -211,7 +268,9 @@ public static class DemoDataSeeder
         string Language,
         string AdminEmail,
         DemoDepartment[] Departments,
-        string[] Positions);
+        string[] Positions,
+        string EmailDomain,
+        string[] Employees);
 
     private sealed record DemoDepartment(string Name, string[] Children);
 }

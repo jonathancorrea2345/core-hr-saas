@@ -69,6 +69,7 @@ public class DemoDataConflictTests(DatabaseFixture database) : IClassFixture<Dat
         Assert.Equal(3L, await CountAsync("SELECT count(*) FROM accounts WHERE email LIKE '%.example'"));
         Assert.Equal(8L, await CountAsync("SELECT count(*) FROM departments"));
         Assert.Equal(8L, await CountAsync("SELECT count(*) FROM positions"));
+        Assert.Equal(36L, await CountAsync("SELECT count(*) FROM employees"));
     }
 
     private WebApplicationFactory<Program> CreateApi() =>
