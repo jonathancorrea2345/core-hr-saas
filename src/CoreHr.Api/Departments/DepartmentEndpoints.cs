@@ -25,12 +25,12 @@ public static class DepartmentEndpoints
     private static async Task<IResult> CreateAsync(
         DepartmentRequest request, DepartmentAdministration administration, CancellationToken cancellationToken)
     {
-        if (!Department.IsValidName(request?.Name))
+        if (request is null || !Department.IsValidName(request.Name))
         {
             return InvalidName();
         }
 
-        var result = await administration.CreateAsync(request!.Name, request.ParentId, cancellationToken);
+        var result = await administration.CreateAsync(request.Name, request.ParentId, cancellationToken);
 
         // No Location header: there is no GET by id to point to.
         return result.Status == DepartmentStatus.Done
@@ -41,12 +41,12 @@ public static class DepartmentEndpoints
     private static async Task<IResult> UpdateAsync(
         Guid id, DepartmentRequest request, DepartmentAdministration administration, CancellationToken cancellationToken)
     {
-        if (!Department.IsValidName(request?.Name))
+        if (request is null || !Department.IsValidName(request.Name))
         {
             return InvalidName();
         }
 
-        return Answer(await administration.UpdateAsync(id, request!.Name, request.ParentId, cancellationToken));
+        return Answer(await administration.UpdateAsync(id, request.Name, request.ParentId, cancellationToken));
     }
 
     private static async Task<IResult> DeleteAsync(Guid id, DepartmentAdministration administration, CancellationToken cancellationToken) =>
