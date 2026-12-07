@@ -11,7 +11,7 @@ Cada grupo es una rama, con `/code-review` y `/security-review` antes de integra
 
 ## 2. Historial
 
-- [ ] 2.1 Reglas de las entradas, la fecha de vigencia y las correcciones en `Domain`; verificar con pruebas de dominio
+- [x] 2.1 Reglas de las entradas, la fecha de vigencia y las correcciones en `Domain`; verificar con pruebas de dominio
 - [ ] 2.2 Tabla con permisos y política, y entradas iniciales de los empleados existentes; verificar con pruebas contra PostgreSQL
 - [ ] 2.3 Registrar el historial al crear y editar, y consultarlo por la API; verificar con pruebas de integración de rechazos, roles y aislamiento
 - [ ] 2.4 Fecha de vigencia e historial en las pantallas, y `docs/design.md`; verificar con pruebas de la web y en el navegador a 1920 y 390 px
