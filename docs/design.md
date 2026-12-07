@@ -123,9 +123,9 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - Es una lista plana: un cargo solo tiene nombre. El nombre es único por empresa sin distinguir mayúsculas y lo garantiza el índice `ix_positions_name` sobre `(tenant_id, lower(name))`; dos creaciones simultáneas dejan una. No se toma el bloqueo de la empresa: si un cargo se elimina mientras se modifica, la respuesta es 404.
 - Los nombres de cargos y de departamentos comparten reglas (`OrganizationName`, en `Domain`): obligatorios, recortados, de hasta 100 caracteres, sin caracteres de control y guardados en forma Unicode compuesta (NFC), para que dos formas de escribir una tilde sean el mismo nombre.
 - La web ofrece `/positions` (solo HR, entrada «Cargos» del menú): un formulario para crear, otro por fila para renombrar y «Eliminar», que lleva a una confirmación (`/positions/{id}/delete`).
-- Los datos demo cargan cuatro departamentos (dos raíces con un subdepartamento cada una) y cuatro cargos por empresa. Se buscan por nombre, así que repetir la carga no duplica.
-- Pantallas revisadas en Chrome con la aplicación en Compose, en español, a 1920 y 390 px: `/positions` (lista y avisos) y la confirmación de eliminar.
-- Riesgos aceptados: la regla de «no eliminar un cargo en uso» llega en la entrega 4; la lista no está paginada; los avisos viajan en parámetros de la dirección; renombrar un cargo o departamento demo hace que el siguiente arranque vuelva a crear el original; los nombres de departamentos guardados antes de la normalización no se convierten; y a 390 px la fila de un cargo no repite la etiqueta «Nombre», porque el campo quedaría demasiado estrecho.
+- Los datos demo cargan cuatro departamentos (dos raíces con un subdepartamento cada una) y cuatro cargos por empresa. Los departamentos se cargan solo si la empresa no tiene ninguno, para que moverlos o renombrarlos no genere copias; los cargos se buscan por nombre.
+- Pantallas revisadas en Chrome con la aplicación en Compose, en español, a 1920 y 390 px: `/positions` (lista y avisos), la confirmación de eliminar y `/departments` con el aviso de nombre inválido.
+- Riesgos aceptados: la regla de «no eliminar un cargo en uso» llega en la entrega 4; la lista no está paginada; los avisos viajan en parámetros de la dirección; renombrar o eliminar un cargo demo hace que el siguiente arranque vuelva a crear el original; los nombres de departamentos guardados antes de la normalización no se convierten.
 
 ## 4. Contenedores
 

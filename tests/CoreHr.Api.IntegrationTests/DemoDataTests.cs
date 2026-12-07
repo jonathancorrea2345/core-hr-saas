@@ -153,6 +153,24 @@ public class DemoDataTests(DatabaseFixture database) : IClassFixture<DatabaseFix
         Assert.Equal(8L, await CountAsync("SELECT count(*) FROM positions"));
     }
 
+    [Fact]
+    public async Task Starting_again_after_hr_moves_or_renames_a_demo_department_adds_none()
+    {
+        await using (var first = CreateApi("Development"))
+        {
+            _ = first.CreateClient();
+        }
+
+        await ExecuteAsync(
+            "UPDATE departments SET parent_id = NULL WHERE name = 'Bodega';"
+            + "UPDATE departments SET name = 'Gente' WHERE name = 'People'");
+
+        await using var second = CreateApi("Development");
+        _ = second.CreateClient();
+
+        Assert.Equal(8L, await CountAsync("SELECT count(*) FROM departments"));
+    }
+
     private WebApplicationFactory<Program> CreateApi(string environment, string? platformPassword = null, string? companyPassword = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {

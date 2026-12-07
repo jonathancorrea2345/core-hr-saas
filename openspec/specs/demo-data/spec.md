@@ -43,7 +43,7 @@ Fuera de `Development`, las contraseñas demo SHALL venir de variables de entorn
 - **THEN** la API no arranca
 
 ### Requirement: Departamentos y cargos demo
-Cuando la carga está habilitada, el sistema SHALL cargar para cada empresa ficticia una pequeña jerarquía de departamentos y un conjunto de cargos con nombres ficticios. Repetir la carga MUST NOT duplicarlos.
+Cuando la carga está habilitada, el sistema SHALL cargar para cada empresa ficticia una pequeña jerarquía de departamentos y un conjunto de cargos con nombres ficticios. Los departamentos SHALL cargarse solo en una empresa que no tenga ninguno. Repetir la carga MUST NOT duplicar departamentos ni cargos.
 
 #### Scenario: Habilitada
 - **WHEN** la API arranca con la carga habilitada
@@ -52,3 +52,7 @@ Cuando la carga está habilitada, el sistema SHALL cargar para cada empresa fict
 #### Scenario: Segundo arranque
 - **WHEN** la API arranca otra vez con la carga habilitada
 - **THEN** no se duplican departamentos ni cargos
+
+#### Scenario: Departamento movido o renombrado
+- **WHEN** HR mueve o renombra un departamento demo y la API arranca otra vez
+- **THEN** no se crea ningún departamento

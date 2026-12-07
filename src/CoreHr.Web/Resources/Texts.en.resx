@@ -117,7 +117,7 @@
   <data name="DuplicateDepartmentName" xml:space="preserve"><value>Another department with this name already exists under the same parent.</value></data>
   <data name="DepartmentCycle" xml:space="preserve"><value>A department cannot be moved under itself or under one of its descendants.</value></data>
   <data name="DepartmentHasChildren" xml:space="preserve"><value>A department with subdepartments cannot be deleted. Delete or move them first.</value></data>
-  <data name="InvalidDepartmentName" xml:space="preserve"><value>The name is required and has at most 100 characters.</value></data>
+  <data name="InvalidDepartmentName" xml:space="preserve"><value>The name is required, has at most 100 characters and cannot contain tabs or other control characters.</value></data>
   <data name="ParentDepartmentNotFound" xml:space="preserve"><value>The parent department does not exist.</value></data>
   <data name="DepartmentNotFound" xml:space="preserve"><value>The department does not exist.</value></data>
   <data name="DepartmentRejected" xml:space="preserve"><value>The change could not be made.</value></data>
@@ -136,7 +136,7 @@
   <data name="PositionRenamed" xml:space="preserve"><value>The position was renamed.</value></data>
   <data name="PositionDeleted" xml:space="preserve"><value>The position was deleted.</value></data>
   <data name="DuplicatePositionName" xml:space="preserve"><value>A position with this name already exists.</value></data>
-  <data name="InvalidPositionName" xml:space="preserve"><value>The name is required and has at most 100 characters.</value></data>
+  <data name="InvalidPositionName" xml:space="preserve"><value>The name is required, has at most 100 characters and cannot contain tabs or other control characters.</value></data>
   <data name="PositionNotFound" xml:space="preserve"><value>The position does not exist.</value></data>
   <data name="PositionRejected" xml:space="preserve"><value>The change could not be made.</value></data>
   <data name="ConfirmPositionDeletion" xml:space="preserve"><value>Delete this position?</value></data>

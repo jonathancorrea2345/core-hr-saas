@@ -40,7 +40,7 @@
         <AntiforgeryToken />
 
         <label for="name">@L["DepartmentName"]</label>
-        <input id="name" name="name" type="text" maxlength="100" autocomplete="off" required />
+        <input id="name" name="name" type="text" autocomplete="off" required />
 
         <label for="parentId">@L["ParentDepartment"]</label>
         <select id="parentId" name="parentId">
@@ -150,7 +150,7 @@
         }
         <form method="post" action="/departments/@department.Id/update" class="department-row">
             <AntiforgeryToken />
-            <input name="name" type="text" maxlength="100" value="@department.Name" aria-label="@L["DepartmentName"]" required />
+            <input name="name" type="text" value="@department.Name" aria-label="@L["DepartmentName"]" required />
             <select name="parentId" aria-label="@L["ParentDepartment"]">
                 <option value="" selected="@(department.ParentId is null)">@L["TopLevel"]</option>
                 @foreach (var candidate in _all.Where(candidate => !excluded.Contains(candidate.Id)))

@@ -252,6 +252,16 @@ h1:focus {
         font-weight: bold;
     }
 
+    /* A cell that holds a form puts the column name above it, so the field keeps its width. */
+    .data-table td.stacked {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .data-table td.stacked::before {
+        flex-basis: auto;
+    }
+
     .data-table td:first-child {
         overflow-wrap: anywhere;
     }

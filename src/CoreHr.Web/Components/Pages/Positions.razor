@@ -40,7 +40,7 @@
         <AntiforgeryToken />
 
         <label for="name">@L["PositionName"]</label>
-        <input id="name" name="name" type="text" maxlength="100" autocomplete="off" required />
+        <input id="name" name="name" type="text" autocomplete="off" required />
 
         <button type="submit">@L["CreatePositionButton"]</button>
     </form>
@@ -58,11 +58,11 @@
                 @foreach (var position in _positions)
                 {
                     <tr role="row">
-                        <td role="cell">
+                        <td role="cell" class="stacked" data-label="@L["PositionName"]">
                             <div class="row-actions">
                                 <form method="post" action="/positions/@position.Id/rename">
                                     <AntiforgeryToken />
-                                    <input name="name" type="text" maxlength="100" value="@position.Name" aria-label="@L["PositionName"]" required />
+                                    <input name="name" type="text" value="@position.Name" aria-label="@L["PositionName"]" required />
                                     <button type="submit">@L["Save"]</button>
                                 </form>
                                 <a href="/positions/@position.Id/delete">@L["DeletePosition"]</a>

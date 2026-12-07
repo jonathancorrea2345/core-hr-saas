@@ -101,17 +101,21 @@ public static class DemoDataSeeder
         }
     }
 
-    // Looked up by name, ignoring letter case as the database does, so loading again adds only what is missing.
+    // HR may rename, move or delete what the demo loaded. Departments are loaded only into a company that has none,
+    // all in one save; positions are looked up by name, ignoring letter case as the database does.
     private static async Task EnsureOrganizationAsync(
         CoreHrDbContext context, DemoCompany demo, Guid companyId, CancellationToken cancellationToken)
     {
-        foreach (var root in demo.Departments)
+        if (!await context.Departments.AnyAsync(cancellationToken))
         {
-            var parent = await EnsureDepartmentAsync(context, companyId, root.Name, null, cancellationToken);
-            foreach (var child in root.Children)
+            foreach (var root in demo.Departments)
             {
-                await EnsureDepartmentAsync(context, companyId, child, parent, cancellationToken);
+                var parent = Department.Create(companyId, root.Name, DateTimeOffset.UtcNow);
+                context.Add(parent);
+                context.AddRange(root.Children.Select(child => Department.Create(companyId, child, DateTimeOffset.UtcNow, parent)));
             }
+
+            await SaveUnlessPresentAsync(context, cancellationToken);
         }
 
         foreach (var name in demo.Positions)
@@ -124,40 +128,16 @@ public static class DemoDataSeeder
         }
     }
 
-    private static async Task<Department> EnsureDepartmentAsync(
-        CoreHrDbContext context, Guid companyId, string name, Department? parent, CancellationToken cancellationToken)
-    {
-        var parentId = parent?.Id;
-        var siblings = context.Departments.AsNoTracking()
-            .Where(department => department.ParentId == parentId && department.Name.ToLower() == name.ToLower());
-
-        if (await siblings.SingleOrDefaultAsync(cancellationToken) is { } existing)
-        {
-            return existing;
-        }
-
-        var created = Department.Create(companyId, name, DateTimeOffset.UtcNow, parent);
-        context.Add(created);
-
-        // When another instance saved it first, theirs is the one to hang the children from.
-        return await SaveUnlessPresentAsync(context, cancellationToken)
-            ? created
-            : await siblings.SingleAsync(cancellationToken);
-    }
-
-    private static async Task<bool> SaveUnlessPresentAsync(CoreHrDbContext context, CancellationToken cancellationToken)
+    // Another instance starting at the same moment may have saved the same names first.
+    private static async Task SaveUnlessPresentAsync(CoreHrDbContext context, CancellationToken cancellationToken)
     {
         try
         {
             await context.SaveChangesAsync(cancellationToken);
-
-            return true;
         }
         catch (DbUpdateException exception) when (IsUniqueViolation(exception))
         {
             context.ChangeTracker.Clear();
-
-            return false;
         }
     }
 

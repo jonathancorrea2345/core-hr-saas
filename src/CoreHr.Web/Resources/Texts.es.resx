@@ -117,7 +117,7 @@
   <data name="DuplicateDepartmentName" xml:space="preserve"><value>Ya existe otro departamento con este nombre bajo el mismo superior.</value></data>
   <data name="DepartmentCycle" xml:space="preserve"><value>Un departamento no puede quedar bajo sí mismo ni bajo uno de sus descendientes.</value></data>
   <data name="DepartmentHasChildren" xml:space="preserve"><value>Un departamento con subdepartamentos no se puede eliminar. Elimínalos o muévelos primero.</value></data>
-  <data name="InvalidDepartmentName" xml:space="preserve"><value>El nombre es obligatorio y tiene hasta 100 caracteres.</value></data>
+  <data name="InvalidDepartmentName" xml:space="preserve"><value>El nombre es obligatorio, tiene hasta 100 caracteres y no admite tabulaciones ni otros caracteres de control.</value></data>
   <data name="ParentDepartmentNotFound" xml:space="preserve"><value>El departamento superior no existe.</value></data>
   <data name="DepartmentNotFound" xml:space="preserve"><value>El departamento no existe.</value></data>
   <data name="DepartmentRejected" xml:space="preserve"><value>No se pudo hacer el cambio.</value></data>
@@ -136,7 +136,7 @@
   <data name="PositionRenamed" xml:space="preserve"><value>El cargo se renombró.</value></data>
   <data name="PositionDeleted" xml:space="preserve"><value>El cargo se eliminó.</value></data>
   <data name="DuplicatePositionName" xml:space="preserve"><value>Ya existe otro cargo con este nombre.</value></data>
-  <data name="InvalidPositionName" xml:space="preserve"><value>El nombre es obligatorio y tiene hasta 100 caracteres.</value></data>
+  <data name="InvalidPositionName" xml:space="preserve"><value>El nombre es obligatorio, tiene hasta 100 caracteres y no admite tabulaciones ni otros caracteres de control.</value></data>
   <data name="PositionNotFound" xml:space="preserve"><value>El cargo no existe.</value></data>
   <data name="PositionRejected" xml:space="preserve"><value>No se pudo hacer el cambio.</value></data>
   <data name="ConfirmPositionDeletion" xml:space="preserve"><value>¿Eliminar este cargo?</value></data>
