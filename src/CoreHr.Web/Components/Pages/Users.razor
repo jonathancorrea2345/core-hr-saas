@@ -99,7 +99,7 @@
                     var deactivated = user.Status == "Deactivated";
                     <tr>
                         <td>@user.Email</td>
-                        <td>@user.Role</td>
+                        <td>@RoleName(user.Role)</td>
                         <td>@(deactivated ? L["UserDeactivated"] : pending ? L["UserPending"] : L["UserActive"])</td>
                         <td>
                             @* A deactivated account is final: nothing is offered for it. *@
@@ -133,6 +133,9 @@
 </MudPaper>
 
 @code {
+    // A role without a translated name is shown as it comes.
+    private string RoleName(string? role) => RoleTexts.KeyOf(role) is { } key ? L[key] : role ?? "";
+
     private static readonly (string Value, string Label)[] Roles =
     [
         ("Employee", "RoleEmployee"),

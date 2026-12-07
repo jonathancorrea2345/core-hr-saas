@@ -2,7 +2,7 @@
 
 ## 1. Tablas y roles
 
-- [ ] 1.1 Mostrar el rol traducido en `/users` y en `/account`, con una sola función de claves de texto y el texto nuevo `RolePlatformAdmin` en español e inglés. Se verifica con pruebas web escritas antes (RED): el rol traducido en cada idioma, y que no aparezca `CompanyAdmin`, `Hr`, `Manager`, `Employee` ni `PlatformAdmin`.
+- [x] 1.1 Mostrar el rol traducido en `/users` y en `/account`, con una sola función de claves de texto y el texto nuevo `RolePlatformAdmin` en español e inglés. Se verifica con pruebas web escritas antes (RED): el rol traducido en cada idioma, y que no aparezca `CompanyAdmin`, `Hr`, `Manager`, `Employee` ni `PlatformAdmin`.
 - [ ] 1.2 Estilar las tablas: reglas `data-table`, `table-scroll` y `row-actions` en `app.css`, y envolver las tablas y las acciones de `/users` y `/companies`. Se verifica con una prueba de las clases en el marcado, la suite web completa en verde y una captura en navegador de ambas pantallas en 1920 px sin contenido fuera de la tarjeta.
 
 ## 2. Departamentos, formularios y enlaces

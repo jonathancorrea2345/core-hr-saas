@@ -81,6 +81,7 @@
   <data name="RoleHr" xml:space="preserve"><value>RR. HH.</value></data>
   <data name="RoleManager" xml:space="preserve"><value>Jefatura</value></data>
   <data name="RoleEmployee" xml:space="preserve"><value>Empleado</value></data>
+  <data name="RolePlatformAdmin" xml:space="preserve"><value>Administrador de la plataforma</value></data>
   <data name="InvitationSent" xml:space="preserve"><value>La invitación se envió.</value></data>
   <data name="InvitationResent" xml:space="preserve"><value>La invitación se envió de nuevo.</value></data>
   <data name="InvitationRejected" xml:space="preserve"><value>No se pudo enviar la invitación. Revisa el correo y el rol; el correo puede tener ya una cuenta.</value></data>

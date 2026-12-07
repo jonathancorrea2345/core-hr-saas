@@ -43,7 +43,7 @@ public partial class SignInTests
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/account", response.Headers.Location!.OriginalString);
         Assert.Contains("admin@andina.example", account);
-        Assert.Contains("CompanyAdmin", account);
+        Assert.Contains("Company Admin", account);
         Assert.Contains("Andina Foods", account);
     }
 
@@ -57,7 +57,7 @@ public partial class SignInTests
         var account = await GetAsync(client, "/account");
 
         Assert.Contains("platform@corehr.example", account);
-        Assert.Contains("PlatformAdmin", account);
+        Assert.Contains("Platform Admin", account);
         Assert.DoesNotContain("Andina Foods", account);
     }
 
