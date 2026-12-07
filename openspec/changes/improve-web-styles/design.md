@@ -27,6 +27,10 @@ Ver `proposal.md` para el motivo. Lo que el código dice hoy:
 
 **Las acciones de cada fila van agrupadas en un contenedor `row-actions`.** Es un contenedor flexible que deja los formularios en línea y pasa a otra línea si no caben, en lugar de apilar cada control. La tabla se envuelve en `table-scroll` (desplazamiento horizontal dentro de la tarjeta) para que una tabla ancha no ensanche la página.
 
+**El contenedor del contenido pasa de 600 px a 960 px (`MaxWidth.Medium`).** Lo descubrió la revisión en navegador de la tarea 1.2: en 600 px una fila con selector de rol, «Cambiar» y «Desactivar» no cabe y el correo se parte letra por letra. El cambio afecta a todas las pantallas: las de formulario conservan su ancho de 24 rem, por lo que quedan alineadas a la izquierda de una tarjeta más ancha. Alternativa: ensanchar solo las pantallas con tabla, lo que obliga a que cada página decida el ancho del layout; se descarta por ahora y se vuelve a mirar en la tarea 2.2.
+
+**En pantalla estrecha, una tabla con acciones se apila por fila.** La revisión a 390 px reales de la tarea 1.2 mostró que, con solo desplazamiento horizontal dentro de la tarjeta, las columnas «Estado» y las acciones quedan fuera de vista sin ninguna pista. En la tarea 3.1 cada fila pasa a un bloque con sus datos y acciones visibles; el desplazamiento horizontal queda como último recurso.
+
 **El rol se traduce con un único punto de consulta.** Una función pequeña de la web asigna a cada rol su clave de texto, la usan `/users` y `/account`, y se agrega el texto `RolePlatformAdmin` en español e inglés. Alternativa: traducir en cada página. Se descarta para que el selector y la tabla no vuelvan a divergir.
 
 **El árbol de departamentos usa listas anidadas con sangría por nivel.** El marcado ya es `ul` dentro de `li`; se agrega título de sección, una fila `department-row` por nodo y sangría con borde lateral. No se cambian las rutas ni los nombres de campo.

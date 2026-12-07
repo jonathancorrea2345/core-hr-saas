@@ -83,6 +83,7 @@
 
     @if (_users.Count > 0)
     {
+        <div class="table-scroll">
         <table class="data-table">
             <thead>
                 <tr>
@@ -105,30 +106,33 @@
                             @* A deactivated account is final: nothing is offered for it. *@
                             @if (!deactivated)
                             {
-                                <form method="post" action="/users/@user.Id/role">
-                                    <AntiforgeryToken />
-                                    <select name="role" aria-label="@L["Role"]">
-                                        @foreach (var (value, label) in Roles)
-                                        {
-                                            <option value="@value" selected="@(value == user.Role)">@L[label]</option>
-                                        }
-                                    </select>
-                                    <button type="submit">@L["ChangeRole"]</button>
-                                </form>
-                                @if (pending)
-                                {
-                                    <form method="post" action="/users/@user.Id/resend">
+                                <div class="row-actions">
+                                    <form method="post" action="/users/@user.Id/role">
                                         <AntiforgeryToken />
-                                        <button type="submit">@L["Resend"]</button>
+                                        <select name="role" aria-label="@L["Role"]">
+                                            @foreach (var (value, label) in Roles)
+                                            {
+                                                <option value="@value" selected="@(value == user.Role)">@L[label]</option>
+                                            }
+                                        </select>
+                                        <button type="submit">@L["ChangeRole"]</button>
                                     </form>
-                                }
-                                <a href="/users/@user.Id/deactivate">@L["Deactivate"]</a>
+                                    @if (pending)
+                                    {
+                                        <form method="post" action="/users/@user.Id/resend">
+                                            <AntiforgeryToken />
+                                            <button type="submit">@L["Resend"]</button>
+                                        </form>
+                                    }
+                                    <a href="/users/@user.Id/deactivate">@L["Deactivate"]</a>
+                                </div>
                             }
                         </td>
                     </tr>
                 }
             </tbody>
         </table>
+        </div>
     }
 </MudPaper>
 

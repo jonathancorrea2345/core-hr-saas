@@ -39,6 +39,7 @@
 
     @if (_companies.Count > 0)
     {
+        <div class="table-scroll">
         <table class="data-table">
             <thead>
                 <tr>
@@ -57,15 +58,18 @@
                         <td>@company.Name</td>
                         <td>@(active ? L["CompanyActive"] : L["CompanySuspended"])</td>
                         <td>
-                            <form method="post" action="/companies/@company.Id/@(active ? "suspend" : "reactivate")">
-                                <AntiforgeryToken />
-                                <button type="submit">@(active ? L["Suspend"] : L["Reactivate"])</button>
-                            </form>
+                            <div class="row-actions">
+                                <form method="post" action="/companies/@company.Id/@(active ? "suspend" : "reactivate")">
+                                    <AntiforgeryToken />
+                                    <button type="submit">@(active ? L["Suspend"] : L["Reactivate"])</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 }
             </tbody>
         </table>
+        </div>
     }
 </MudPaper>
 
