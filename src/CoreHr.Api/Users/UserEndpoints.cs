@@ -20,6 +20,7 @@ internal static class UserEndpoints
         users.MapGet("/", ListAsync);
         users.MapPost("/invitations", InviteAsync);
         users.MapPost("/{id:guid}/invitation", ResendAsync);
+        users.MapPost("/{id:guid}/deactivation", DeactivateAsync);
     }
 
     private static async Task<IResult> InviteAsync(
@@ -81,6 +82,30 @@ internal static class UserEndpoints
             _ => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "The account does not exist."),
         };
 
+    private static async Task<IResult> DeactivateAsync(
+        Guid id, ClaimsPrincipal user, UserAdministration administration, CancellationToken cancellationToken)
+    {
+        var actorId = Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+        return Answer(await administration.DeactivateAsync(id, actorId, cancellationToken));
+    }
+
+    private static IResult Answer(AdministrationStatus status) =>
+        status switch
+        {
+            AdministrationStatus.Done => Results.NoContent(),
+            AdministrationStatus.AlreadyDeactivated => Results.Problem(
+                statusCode: StatusCodes.Status409Conflict, title: "The account is already deactivated."),
+            AdministrationStatus.LastCompanyAdmin => Results.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "A company must keep at least one active Company Admin."),
+            // The same answer for an account of another company and for one that does not exist.
+            _ => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "The account does not exist."),
+        };
+
     internal static UserResponse ToResponse(Account account) =>
-        new(account.Id, account.Email!, account.Role.ToString(), account.PasswordHash is null ? "Pending" : "Active");
+        new(account.Id, account.Email!, account.Role.ToString(), StatusOf(account));
+
+    private static string StatusOf(Account account) =>
+        account.IsDeactivated ? "Deactivated" : account.PasswordHash is null ? "Pending" : "Active";
 }

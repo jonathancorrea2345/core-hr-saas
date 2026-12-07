@@ -37,3 +37,14 @@ public static class UserInvitationsExtensions
         return builder.AddTokenProvider<InvitationTokenProvider>(InvitationTokenProviderOptions.ProviderName);
     }
 }
+
+public static class UserAdministrationExtensions
+{
+    /// <summary>Registers the service that deactivates accounts and changes their role.</summary>
+    public static IdentityBuilder AddUserAdministration(this IdentityBuilder builder)
+    {
+        builder.Services.AddScoped<UserAdministration>();
+
+        return builder;
+    }
+}

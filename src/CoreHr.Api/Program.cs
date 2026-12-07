@@ -49,7 +49,8 @@ builder.Services
     })
     .AddEntityFrameworkStores<CoreHrDbContext>()
     .AddPasswordRecovery(builder.Configuration)
-    .AddUserInvitations();
+    .AddUserInvitations()
+    .AddUserAdministration();
 builder.Services.AddSmtpMail(builder.Configuration);
 builder.Services.AddScoped<AccountTenantLookup>();
 builder.Services.AddScoped<SignInService>();

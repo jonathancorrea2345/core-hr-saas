@@ -21,6 +21,33 @@ public sealed class Account : IdentityUser<Guid>
     /// <summary>Called once the person has replaced the password someone else defined.</summary>
     public void PasswordWasChanged() => MustChangePassword = false;
 
+    /// <summary>When the account was deactivated, or null while it is not. A deactivation is final: nothing undoes it.</summary>
+    public DateTimeOffset? DeactivatedAt { get; private set; }
+
+    public bool IsDeactivated => DeactivatedAt is not null;
+
+    /// <summary>Deactivates the account for good. It cannot be deactivated twice.</summary>
+    public void Deactivate(DateTimeOffset at)
+    {
+        if (IsDeactivated)
+        {
+            throw new InvalidOperationException("The account is already deactivated.");
+        }
+
+        DeactivatedAt = at.ToUniversalTime();
+    }
+
+    /// <summary>Gives the account another role of its company. The Platform Admin belongs to none, so it cannot be a target.</summary>
+    public void ChangeRole(AccountRole role)
+    {
+        if (!role.BelongsToCompany() || !Role.BelongsToCompany())
+        {
+            throw new ArgumentException("Only company roles can be exchanged.", nameof(role));
+        }
+
+        Role = role;
+    }
+
     public static Account Create(string email, AccountRole role, Guid? tenantId, bool mustChangePassword = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
