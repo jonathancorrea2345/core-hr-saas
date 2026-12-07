@@ -11,4 +11,4 @@ Cada grupo va en su propia rama, con `/code-review` antes de integrarlo a `main`
 ## 2. T26: pantallas y cierre
 
 - [x] 2.1 Política `Hr` en la web, menú «Departamentos» solo para HR, página `/departments` con el árbol y los formularios de crear, renombrar y mover, confirmación de eliminar, y textos en español e inglés; pruebas de cada rechazo, API caída, otros roles y textos en español.
-- [ ] 2.2 Recorrido completo contra la API real con Docker Compose (crear un árbol, mover, intentar un ciclo, repetir un nombre, eliminar con hijos y sin ellos, y comprobar que otros roles reciben 403), README, `docs/design.md` con los riesgos aceptados, sincronizar las especificaciones y archivar el cambio.
+- [x] 2.2 Recorrido completo contra la API real con Docker Compose (crear un árbol, mover, intentar un ciclo, repetir un nombre, eliminar con hijos y sin ellos, y comprobar que otros roles reciben 403), README, `docs/design.md` con los riesgos aceptados, sincronizar las especificaciones y archivar el cambio.
