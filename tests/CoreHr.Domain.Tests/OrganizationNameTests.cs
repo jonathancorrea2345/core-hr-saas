@@ -6,7 +6,7 @@ namespace CoreHr.Domain.Tests;
 public class OrganizationNameTests
 {
     private const string Composed = "Técnico";
-    private const string Decomposed = "Técnico";
+    private const string Decomposed = "Te\u0301cnico";
     private static readonly DateTimeOffset Now = new(2026, 12, 7, 15, 0, 0, TimeSpan.Zero);
 
     [Theory]
@@ -50,7 +50,7 @@ public class OrganizationNameTests
     [Fact]
     public void The_length_limit_counts_the_composed_name()
     {
-        var name = string.Concat(Enumerable.Repeat("é", 100));
+        var name = string.Concat(Enumerable.Repeat("e\u0301", 100));
 
         Assert.True(Position.IsValidName(name));
         Assert.True(Department.IsValidName(name));

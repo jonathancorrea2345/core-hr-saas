@@ -14,7 +14,7 @@ public sealed class Employee
     // For EF Core.
     private Employee()
     {
-        FirstName = LastName = DocumentNumber = WorkEmail = string.Empty;
+        FirstName = LastName = SearchName = DocumentNumber = WorkEmail = string.Empty;
     }
 
     public Guid Id { get; private set; }
@@ -24,6 +24,9 @@ public sealed class Employee
     public string FirstName { get; private set; }
 
     public string LastName { get; private set; }
+
+    /// <summary>The full name as it is searched: lower case and without accents. It always follows the name.</summary>
+    public string SearchName { get; private set; }
 
     public Guid DocumentTypeId { get; private set; }
 
@@ -105,11 +108,11 @@ public sealed class Employee
             return true;
         }
 
-        // The longest full name: first name, a space and last name. Cleaned as names are, so an accent typed in two
-        // parts still finds them.
-        term = TextInput.Clean(typed, (MaxNameLength * 2) + 1);
+        // The longest full name: first name, a space and last name. Read as names are kept, so accents do not matter.
+        term = TextInput.Clean(typed, (MaxNameLength * 2) + 1) is { } cleaned ? TextInput.Searchable(cleaned) : null;
 
-        return term is not null;
+        // A lone accent leaves nothing to look for, which must not mean everyone.
+        return !string.IsNullOrEmpty(term);
     }
 
     /// <summary>The fields given when the employee was registered, with values only where an edit would keep them.</summary>
@@ -210,6 +213,7 @@ public sealed class Employee
     {
         FirstName = details.FirstName!;
         LastName = details.LastName!;
+        SearchName = TextInput.Searchable($"{FirstName} {LastName}");
         DocumentTypeId = details.DocumentTypeId;
         DocumentNumber = details.DocumentNumber!;
         WorkEmail = details.WorkEmail!;

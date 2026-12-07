@@ -52,7 +52,7 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
         {
             // What was typed is text, not a pattern.
             var pattern = $"%{name.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_")}%";
-            matching = matching.Where(employee => EF.Functions.ILike(employee.FirstName + " " + employee.LastName, pattern, @"\"));
+            matching = matching.Where(employee => EF.Functions.Like(employee.SearchName, pattern, @"\"));
         }
 
         if (search.DepartmentId is { } departmentId)

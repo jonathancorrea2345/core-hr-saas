@@ -102,6 +102,26 @@ public class EmployeeTests
     }
 
     [Fact]
+    public void The_searchable_name_ignores_accents_and_letter_case_and_follows_the_name()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), Valid with { FirstName = "María", LastName = "Muñoz Güell" }, Now);
+
+        Assert.Equal("maria munoz guell", employee.SearchName);
+
+        employee.Edit(Valid with { FirstName = "Zoë" });
+
+        Assert.Equal("zoe restrepo", employee.SearchName);
+    }
+
+    [Fact]
+    public void A_typed_search_is_read_like_a_name_is_kept()
+    {
+        Assert.True(Employee.TryReadNameSearch("  MUÑOZ ", out var term));
+        Assert.Equal("munoz", term);
+        Assert.False(Employee.TryReadNameSearch("\u0301", out _));
+    }
+
+    [Fact]
     public void Editing_without_changes_reports_none()
     {
         var employee = Employee.Create(Guid.NewGuid(), Valid, Now);

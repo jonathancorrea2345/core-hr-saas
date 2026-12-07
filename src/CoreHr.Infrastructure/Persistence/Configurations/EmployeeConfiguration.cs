@@ -17,6 +17,7 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(employee => employee.TenantId).HasColumnName("tenant_id");
         builder.Property(employee => employee.FirstName).HasColumnName("first_name");
         builder.Property(employee => employee.LastName).HasColumnName("last_name");
+        builder.Property(employee => employee.SearchName).HasColumnName("search_name");
         builder.Property(employee => employee.DocumentTypeId).HasColumnName("document_type_id");
         builder.Property(employee => employee.DocumentNumber).HasColumnName("document_number");
         builder.Property(employee => employee.WorkEmail).HasColumnName("work_email");

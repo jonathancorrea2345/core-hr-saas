@@ -273,11 +273,15 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database, ITestOutputH
     [InlineData("an", new[] { "Ana", "Juan" })]
     [InlineData("  GÓMEZ ", new[] { "Juan" })]
     [InlineData("ana res", new[] { "Ana" })]
-    [InlineData("gómez", new[] { "Juan" })]
+    // An accent typed as a separate mark.
+    [InlineData("go\u0301mez", new[] { "Juan" })]
+    [InlineData("gomez", new[] { "Juan" })]
+    [InlineData("RÉSTREPO", new[] { "Ana" })]
     [InlineData("%", new string[0])]
     [InlineData("_", new string[0])]
     [InlineData("a\tn", new string[0])]
-    [InlineData("a￾", new string[0])]
+    [InlineData("a\uFFFE", new string[0])]
+    [InlineData("\u0301", new string[0])]
     public async Task The_name_filter_matches_part_of_the_name_as_typed(string typed, string[] expected)
     {
         var hr = await HrAsync();

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace CoreHr.Domain;
@@ -22,6 +23,17 @@ internal static class TextInput
         var composed = trimmed.Normalize(NormalizationForm.FormC);
 
         return composed.Length <= maxLength ? composed : null;
+    }
+
+    /// <summary>
+    /// The form in which cleaned text is compared when searching: lower case and without accents or other marks.
+    /// </summary>
+    public static string Searchable(string cleaned)
+    {
+        var letters = cleaned.Normalize(NormalizationForm.FormD)
+            .Where(character => CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark);
+
+        return string.Concat(letters).Normalize(NormalizationForm.FormC).ToLowerInvariant();
     }
 
     // Unicode reserves these for internal use; normalizing U+FFFE throws.

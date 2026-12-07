@@ -51,7 +51,7 @@ La API SHALL permitir a HR consultar y editar los datos de un empleado de su emp
 - **THEN** la API responde 404
 
 ### Requirement: Buscar empleados
-La API SHALL listar los empleados de la empresa por páginas de 20, ordenados por apellido y nombre, con filtros combinables por nombre, departamento y cargo, e indicar el total. MUST responder en menos de 2 segundos con 5.000 empleados.
+La API SHALL listar los empleados de la empresa por páginas de 20, ordenados por apellido y nombre, con filtros combinables por nombre (sin distinguir mayúsculas ni tildes), departamento y cargo, e indicar el total. MUST responder en menos de 2 segundos con 5.000 empleados.
 
 #### Scenario: Filtros combinados
 - **WHEN** HR filtra por parte del nombre y por departamento
