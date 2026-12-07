@@ -117,6 +117,16 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - Pantallas revisadas en Chrome con la aplicación en Compose: a 1920 px, `/companies`, `/companies/new`, `/company`, `/users`, `/departments`, las confirmaciones de desactivar y de eliminar, y «no encontrada»; a 390 px reales (emulación móvil), esas mismas más `/account` y `/change-password`, sin desbordar la página ni superponer el menú. Idiomas: español; el inglés solo lo cubren las pruebas del HTML.
 - Riesgos aceptados: las pruebas solo fijan el marcado, no el aspecto, que depende de la revisión en navegador; el selector de formulario mide unos 4 px menos que un campo de texto; el inicio de sesión y «olvidé mi contraseña» no se volvieron a revisar en esta pasada; y un `MudPaper` anidado dentro de una tarjeta ancha heredaría el tope de 40 rem (hoy ninguna pantalla lo hace).
 
+## 3.8 Cargos
+
+- HR administra los cargos de su empresa por la API: `POST /positions` (`{ name }`, 201), `GET /positions` (ordenada por nombre), `PUT /positions/{id}` (`{ name }`, 204) y `DELETE /positions/{id}` (204). Solo el rol HR tiene acceso, con la misma política `Hr` de departamentos. Un cargo de otra empresa y uno que no existe dan el mismo 404.
+- Es una lista plana: un cargo solo tiene nombre. El nombre es único por empresa sin distinguir mayúsculas y lo garantiza el índice `ix_positions_name` sobre `(tenant_id, lower(name))`; dos creaciones simultáneas dejan una. No se toma el bloqueo de la empresa: si un cargo se elimina mientras se modifica, la respuesta es 404.
+- Los nombres de cargos y de departamentos comparten reglas (`OrganizationName`, en `Domain`): obligatorios, recortados, de hasta 100 caracteres, sin caracteres de control y guardados en forma Unicode compuesta (NFC), para que dos formas de escribir una tilde sean el mismo nombre.
+- La web ofrece `/positions` (solo HR, entrada «Cargos» del menú): un formulario para crear, otro por fila para renombrar y «Eliminar», que lleva a una confirmación (`/positions/{id}/delete`).
+- Los datos demo cargan cuatro departamentos (dos raíces con un subdepartamento cada una) y cuatro cargos por empresa. Se buscan por nombre, así que repetir la carga no duplica.
+- Pantallas revisadas en Chrome con la aplicación en Compose, en español, a 1920 y 390 px: `/positions` (lista y avisos) y la confirmación de eliminar.
+- Riesgos aceptados: la regla de «no eliminar un cargo en uso» llega en la entrega 4; la lista no está paginada; los avisos viajan en parámetros de la dirección; renombrar un cargo o departamento demo hace que el siguiente arranque vuelva a crear el original; los nombres de departamentos guardados antes de la normalización no se convierten; y a 390 px la fila de un cargo no repite la etiqueta «Nombre», porque el campo quedaría demasiado estrecho.
+
 ## 4. Contenedores
 
 Todo se ejecuta en Docker y se inicia con un único archivo de Docker Compose.

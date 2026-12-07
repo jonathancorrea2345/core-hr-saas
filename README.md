@@ -2,7 +2,7 @@
 
 Sistema de recursos humanos multiempresa (multi-tenant): cada empresa administra sus empleados, su estructura organizacional y su organigrama. Disponible en español e inglés.
 
-> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; los departamentos ya se administran; todavía no hay cargos, empleados ni organigrama. No almacene datos reales.
+> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; los departamentos y los cargos ya se administran; todavía no hay empleados ni organigrama. No almacene datos reales.
 
 ## Avance
 
@@ -32,14 +32,14 @@ Entrega 2, empresas, usuarios y autenticación (completada):
 | 2B-2. Invitación de usuarios con enlace de un solo uso (`POST /users/invitations`, `/accept-invitation`) | Completada |
 | 2B-2. Lista de cuentas, cambio de rol y desactivación definitiva, con al menos un Company Admin activo (`/users`) | Completada |
 
-Entrega 3, departamentos y cargos (en curso):
+Entrega 3, departamentos y cargos (completada):
 
 | Tarea | Estado |
 |---|---|
 | Departamentos: jerarquía sin ciclos y nombre único entre hermanos, por la API (`/departments`) | Completada |
 | Pantalla de departamentos (`/departments`) | Completada |
-| Cargos: tabla, API y pantalla | Pendiente |
-| Datos de demostración de departamentos y cargos | Pendiente |
+| Cargos: nombre único por empresa, por la API (`/positions`) y en la web | Completada |
+| Datos de demostración de departamentos y cargos | Completada |
 
 Entregas posteriores: empleados, organigrama e importación desde CSV.
 
@@ -90,7 +90,7 @@ docker compose up -d --build
 
 ### Datos de demostración
 
-Al iniciar, la API carga dos empresas ficticias y sus cuentas, sin duplicar nada si se repite. Las contraseñas son públicas y están en `src/CoreHr.Api/appsettings.Development.json`: solo sirven con datos ficticios.
+Al iniciar, la API carga dos empresas ficticias con sus cuentas, departamentos y cargos, sin duplicar nada si se repite. Las contraseñas son públicas y están en `src/CoreHr.Api/appsettings.Development.json`: solo sirven con datos ficticios.
 
 | Cuenta | Correo | Contraseña |
 |---|---|---|
@@ -107,6 +107,7 @@ Al iniciar, la API carga dos empresas ficticias y sus cuentas, sin duplicar nada
 - Las invitaciones se recorren así: el Company Admin abre `/users` (menú «Usuarios»), invita con un correo y un rol y la cuenta aparece como pendiente; el correo llega a Mailpit (http://localhost:8025) con un enlace a `/accept-invitation` que sirve una sola vez durante 7 días. Con la contraseña elegida la cuenta queda activa y ya inicia sesión; «Reenviar» manda un enlace nuevo y cualquiera de los dos gasta al otro. Desde la API: `POST /users/invitations`, `GET /users`, `POST /users/{id}/invitation` y `POST /auth/accept-invitation` con `{ "email": "...", "token": "...", "newPassword": "..." }`.
 - La administración de usuarios se recorre así: en `/users` cada cuenta tiene un selector de rol con «Cambiar» y «Desactivar». Cambiar el rol termina las sesiones de esa cuenta, y el siguiente inicio de sesión ya trae el rol nuevo. «Desactivar» pide confirmación y es definitivo: la cuenta no vuelve a entrar y su correo queda ocupado. La empresa siempre conserva al menos un Company Admin activo. Desde la API: `PUT /users/{id}/role` con `{ "role": "Manager" }` y `POST /users/{id}/deactivation`.
 - Los departamentos se recorren así: HR inicia sesión (una cuenta HR se crea invitándola como Company Admin desde `/users` con el rol «Hr»), abre `/departments` (menú «Departamentos»), crea departamentos raíz y subdepartamentos, renombra o mueve cada uno con su formulario y elimina con una confirmación; no se puede mover un departamento bajo sí mismo ni bajo un descendiente, repetir un nombre entre hermanos ni eliminar uno con subdepartamentos. Desde la API: `POST|GET /departments` y `PUT|DELETE /departments/{id}`, solo con el rol HR.
+- Los cargos se recorren así: HR abre `/positions` (menú «Cargos»), crea un cargo, lo renombra con el formulario de su fila y lo elimina con una confirmación; no se puede repetir un nombre dentro de la empresa. La carga de demostración ya trae departamentos y cargos para las dos empresas. Desde la API: `POST|GET /positions` y `PUT|DELETE /positions/{id}`, solo con el rol HR.
 - Tras 5 intentos fallidos seguidos, la cuenta se bloquea 5 minutos. La web responde lo mismo si la cuenta no existe, la contraseña es incorrecta, la cuenta está bloqueada o la empresa está suspendida.
 - La sesión dura lo que el token de la API (1 hora). El token queda dentro de la cookie cifrada de la web, que no es legible desde scripts. Las claves de cifrado (DataProtection) están en los volúmenes `api-keys` y `web-keys`, así que reiniciar los servicios no cierra las sesiones; `docker compose down -v` las borra.
 
