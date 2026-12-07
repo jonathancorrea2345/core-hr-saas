@@ -11,4 +11,4 @@ Cada grupo va en su propia rama, con `/code-review` y `/security-review` antes d
 ## 2. T24: pantallas y cierre
 
 - [x] 2.1 En `/users`, selector de rol con su botón y «Desactivar» por cuenta, estado «desactivada» sin acciones, página de confirmación de la desactivación, y textos en español e inglés; pruebas de cambiar el rol, confirmar y cancelar, el último Company Admin, la cuenta propia, otros roles y la API caída
-- [ ] 2.2 Recorrido completo contra la API real con Docker Compose (cambiar un rol y ver la sesión cerrada, desactivar y comprobar que no inicia sesión ni recupera, intentar quitar al último administrador), README, `docs/design.md` con los riesgos aceptados y propósito de las especificaciones; archivar `manage-users`
+- [x] 2.2 Recorrido completo contra la API real con Docker Compose (cambiar un rol y ver la sesión cerrada, desactivar y comprobar que no inicia sesión ni recupera, intentar quitar al último administrador), README, `docs/design.md` con los riesgos aceptados y propósito de las especificaciones; archivar `manage-users`
