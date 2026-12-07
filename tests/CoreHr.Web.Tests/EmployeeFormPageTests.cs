@@ -1,0 +1,208 @@
+using System.Net;
+using System.Text.RegularExpressions;
+
+namespace CoreHr.Web.Tests;
+
+public class EmployeeFormPageTests
+{
+    private const string Hr = "hr@andina.example";
+    private const string New = "/employees/new";
+
+    private static Dictionary<string, string> Typed(WebHarness web) => new()
+    {
+        ["_handler"] = "employee",
+        ["Model.FirstName"] = "Marta",
+        ["Model.LastName"] = "Ruiz",
+        ["Model.DocumentTypeId"] = web.State.DocumentTypes[1].Id.ToString(),
+        ["Model.DocumentNumber"] = "ZX-9",
+        ["Model.WorkEmail"] = "marta@andina.example",
+        ["Model.HireDate"] = "2026-04-15",
+        ["Model.PositionId"] = web.State.Positions[1].Id.ToString(),
+        ["Model.DepartmentId"] = web.State.Departments[1].Id.ToString(),
+        ["Model.Phone"] = "300 123",
+        ["Model.PersonalEmail"] = "marta@home.example",
+        ["Model.Address"] = "Calle 10 # 4-20",
+    };
+
+    private static void AssertKept(WebHarness web, string page)
+    {
+        foreach (var text in new[] { "Marta", "Ruiz", "ZX-9", "marta@andina.example", "2026-04-15", "300 123", "marta@home.example", "Calle 10 # 4-20" })
+        {
+            Assert.Contains($"value=\"{text}\"", page);
+        }
+
+        foreach (var id in new[] { web.State.DocumentTypes[1].Id, web.State.Positions[1].Id, web.State.Departments[1].Id })
+        {
+            Assert.Matches(new Regex($"<option value=\"{id}\" selected"), page);
+        }
+    }
+
+    private static async Task<string> BodyAsync(HttpResponseMessage response) =>
+        WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+
+    [Theory]
+    [InlineData("en", "New employee", "Hire date", "Phone (optional)")]
+    [InlineData("es", "Nuevo empleado", "Fecha de ingreso", "Teléfono (opcional)")]
+    public async Task The_list_leads_to_a_form_with_every_field(string language, string title, string date, string optional)
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Hr, language);
+
+        var list = await WebHarness.GetAsync(client, "/employees");
+        var form = await WebHarness.GetAsync(client, New);
+
+        Assert.Contains($"href=\"{New}\"", list);
+        Assert.Contains(title, form);
+        Assert.Contains(date, form);
+        Assert.Contains(optional, form);
+        foreach (var name in Typed(web).Keys.Where(key => key.StartsWith("Model.", StringComparison.Ordinal)))
+        {
+            Assert.Contains($"name=\"{name}\"", form);
+        }
+
+        foreach (var type in web.State.DocumentTypes)
+        {
+            Assert.Contains($"<option value=\"{type.Id}\"", form);
+        }
+    }
+
+    [Fact]
+    public async Task Registering_an_employee_confirms_it_and_the_list_shows_it()
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Hr);
+
+        var response = await WebHarness.PostFormAsync(client, New, New, Typed(web));
+
+        Assert.Equal("/employees?created=true", response.Headers.Location!.PathAndQuery());
+        var created = web.State.Employees.Single(e => e.LastName == "Ruiz");
+        Assert.Equal(
+            ("ZX-9", "300 123", "Calle 10 # 4-20", new DateOnly(2026, 4, 15)),
+            (created.DocumentNumber, created.Phone, created.Address, created.HireDate));
+        var list = await WebHarness.GetAsync(client, "/employees?created=true");
+        Assert.Contains("The employee was registered.", list);
+        Assert.Contains("Ruiz, Marta", list);
+    }
+
+    [Theory]
+    [InlineData("ana@andina.example", "AB-1", "en", "Another employee already has this work email.")]
+    [InlineData("marta@andina.example", "DOC-1", "en", "Another employee already has this document.")]
+    [InlineData("ana@andina.example", "AB-1", "es", "Otro empleado ya tiene este correo laboral.")]
+    public async Task A_repeated_value_explains_why_and_keeps_what_was_typed(
+        string email, string document, string language, string reason)
+    {
+        await using var web = new WebHarness();
+        web.State.Employees[0].DocumentTypeId = web.State.DocumentTypes[1].Id;
+        var client = await web.SignedInAsync(Hr, language);
+        var typed = Typed(web);
+        typed["Model.WorkEmail"] = email;
+        typed["Model.DocumentNumber"] = document;
+
+        var response = await WebHarness.PostFormAsync(client, New, New, typed);
+        var page = await BodyAsync(response);
+
+        // The page comes back in the answer itself: nothing that was typed goes through an address.
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(reason, page);
+        Assert.Contains("value=\"Marta\"", page);
+        Assert.Contains($"value=\"{email}\"", page);
+        Assert.Contains("value=\"Calle 10 # 4-20\"", page);
+        Assert.Equal(2, web.State.Employees.Count);
+    }
+
+    [Fact]
+    public async Task Invalid_fields_are_named_and_everything_typed_stays()
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Hr);
+        web.State.RejectedFields = ["hire_date", "personal_email"];
+
+        var response = await WebHarness.PostFormAsync(client, New, New, Typed(web));
+        var page = await BodyAsync(response);
+
+        Assert.Contains("Check these fields: Hire date, Personal email.", page);
+        AssertKept(web, page);
+    }
+
+    // ---- Editing
+
+    [Fact]
+    public async Task Editing_shows_the_current_data_and_saves_the_changes()
+    {
+        await using var web = new WebHarness();
+        var ana = web.State.Employees[0];
+        var path = $"/employees/{ana.Id}/edit";
+        var position = ana.PositionId;
+        var client = await web.SignedInAsync(Hr);
+
+        var list = await WebHarness.GetAsync(client, "/employees");
+        var form = await WebHarness.GetAsync(client, path);
+        var response = await WebHarness.PostFormAsync(client, path, path, Typed(web));
+
+        Assert.Contains($"href=\"{path}\"", list);
+        Assert.Contains("Edit employee", form);
+        Assert.Contains("value=\"Gómez\"", form);
+        Assert.Contains("value=\"DOC-1\"", form);
+        Assert.Contains("value=\"2026-01-10\"", form);
+        Assert.Matches(new Regex($"<option value=\"{position}\" selected"), form);
+        Assert.Equal("/employees?saved=true", response.Headers.Location!.PathAndQuery());
+        Assert.Equal(("Ruiz", "ZX-9", web.State.Positions[1].Id), (ana.LastName, ana.DocumentNumber, ana.PositionId));
+        Assert.Contains("The changes were saved.", await WebHarness.GetAsync(client, "/employees?saved=true"));
+    }
+
+    [Fact]
+    public async Task A_refused_edit_keeps_what_was_typed_instead_of_the_stored_data()
+    {
+        await using var web = new WebHarness();
+        var path = $"/employees/{web.State.Employees[0].Id}/edit";
+        var client = await web.SignedInAsync(Hr);
+        web.State.RejectedFields = ["phone"];
+
+        var page = await BodyAsync(await WebHarness.PostFormAsync(client, path, path, Typed(web)));
+
+        Assert.Contains("Check these fields: Phone.", page);
+        AssertKept(web, page);
+        Assert.DoesNotContain("value=\"Gómez\"", page);
+    }
+
+    [Fact]
+    public async Task An_employee_that_is_not_there_is_reported_on_the_list()
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Hr);
+
+        var page = await WebHarness.GetAsync(client, $"/employees/{Guid.NewGuid()}/edit");
+
+        Assert.Contains("The employee does not exist.", page);
+        Assert.Contains("Pérez, Luis", page);
+    }
+
+    [Theory]
+    [InlineData("admin@andina.example")]
+    [InlineData("platform@corehr.example")]
+    public async Task Other_roles_cannot_open_or_send_the_forms(string email)
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(email);
+        var calls = web.State.Calls.Count;
+        var edit = $"/employees/{web.State.Employees[0].Id}/edit";
+
+        var responses = new[]
+        {
+            await client.GetAsync(New),
+            await client.GetAsync(edit),
+            await client.PostAsync(New, new FormUrlEncodedContent(Typed(web))),
+            await client.PostAsync(edit, new FormUrlEncodedContent(Typed(web))),
+        };
+
+        Assert.All(responses, response => Assert.Equal("/not-found", response.Headers.Location!.PathAndQuery()));
+        Assert.Equal(calls, web.State.Calls.Count);
+    }
+}
+
+file static class LocationExtensions
+{
+    // A redirect from a page is absolute and one from an endpoint is not.
+    public static string PathAndQuery(this Uri location) =>
+        location.IsAbsoluteUri ? location.PathAndQuery : location.OriginalString;
+}

@@ -121,29 +121,52 @@ internal sealed class FakeApiState
 
     private List<FakeEmployee>? _employees;
 
+    /// <summary>The fields the API rejects in the next employee it receives.</summary>
+    public string[] RejectedFields { get; set; } = [];
+
     /// <summary>The query of the last search of employees.</summary>
     public string? LastEmployeeQuery { get; set; }
 
     /// <summary>The employees of the company that HR sees, built over its first positions and departments.</summary>
     public List<FakeEmployee> Employees => _employees ??=
     [
-        new("Ana", "Gómez", "ana@andina.example", Positions[0].Id, Departments[0].Id),
-        new("Luis", "Pérez", "luis@andina.example", Positions[1].Id, Departments[1].Id),
+        new("Ana", "Gómez", "ana@andina.example", Positions[0].Id, Departments[0].Id)
+        {
+            DocumentTypeId = DocumentTypes[0].Id,
+            DocumentNumber = "DOC-1",
+        },
+        new("Luis", "Pérez", "luis@andina.example", Positions[1].Id, Departments[1].Id)
+        {
+            DocumentTypeId = DocumentTypes[0].Id,
+            DocumentNumber = "DOC-2",
+        },
     ];
 
     public sealed class FakeEmployee(string firstName, string lastName, string workEmail, Guid positionId, Guid departmentId)
     {
         public Guid Id { get; } = Guid.NewGuid();
 
-        public string FirstName { get; } = firstName;
+        public string FirstName { get; set; } = firstName;
 
-        public string LastName { get; } = lastName;
+        public string LastName { get; set; } = lastName;
 
-        public string WorkEmail { get; } = workEmail;
+        public string WorkEmail { get; set; } = workEmail;
 
-        public Guid PositionId { get; } = positionId;
+        public Guid PositionId { get; set; } = positionId;
 
-        public Guid DepartmentId { get; } = departmentId;
+        public Guid DepartmentId { get; set; } = departmentId;
+
+        public Guid DocumentTypeId { get; set; }
+
+        public string DocumentNumber { get; set; } = string.Empty;
+
+        public DateOnly HireDate { get; set; } = new(2026, 1, 10);
+
+        public string? Phone { get; set; }
+
+        public string? PersonalEmail { get; set; }
+
+        public string? Address { get; set; }
     }
 
     /// <summary>The identity document types of the company that its Company Admin sees.</summary>
@@ -421,7 +444,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 "/auth/change-password" => await ChangePasswordAsync(request, email, account, token),
                 "/company" => await ConfigurationAsync(request, account, token),
                 _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, email, account, path, token),
-                "/employees" => Employees(request, account),
+                _ when path == "/employees" || path.StartsWith("/employees/", StringComparison.Ordinal) => await EmployeesAsync(request, account, path, token),
                 _ when path == "/departments" || path.StartsWith("/departments/", StringComparison.Ordinal) => await DepartmentsAsync(request, account, path, token),
                 _ when path == "/positions" || path.StartsWith("/positions/", StringComparison.Ordinal) => await PositionsAsync(request, account, path, token),
                 _ when path == "/identity-document-types" || path.StartsWith("/identity-document-types/", StringComparison.Ordinal) => await DocumentTypesAsync(request, account, path, token),
@@ -707,11 +730,32 @@ internal sealed partial class WebHarness : IAsyncDisposable
             return account.CurrentToken;
         }
 
-        private HttpResponseMessage Employees(HttpRequestMessage request, FakeApiState.FakeAccount account)
+        private async Task<HttpResponseMessage> EmployeesAsync(
+            HttpRequestMessage request, FakeApiState.FakeAccount account, string path, CancellationToken token)
         {
             if (account.Role != "Hr")
             {
                 return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            FakeApiState.FakeEmployee? employee = null;
+            if (path != "/employees")
+            {
+                employee = state.Employees.SingleOrDefault(e => e.Id == Guid.Parse(path["/employees/".Length..]));
+                if (employee is null)
+                {
+                    return Problem(HttpStatusCode.NotFound, CoreHr.Contracts.Employees.EmployeeProblem.NotFoundTitle);
+                }
+
+                if (request.Method == HttpMethod.Get)
+                {
+                    return Json(Detail(employee));
+                }
+            }
+
+            if (request.Method != HttpMethod.Get)
+            {
+                return await SaveEmployeeAsync(request, employee, token);
             }
 
             state.LastEmployeeQuery = request.RequestUri!.Query;
@@ -736,6 +780,62 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 page,
                 20));
         }
+
+        private async Task<HttpResponseMessage> SaveEmployeeAsync(
+            HttpRequestMessage request, FakeApiState.FakeEmployee? employee, CancellationToken token)
+        {
+            var body = (await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Employees.EmployeeRequest>(token))!;
+            if (state.RejectedFields.Length > 0)
+            {
+                return new HttpResponseMessage(HttpStatusCode.BadRequest)
+                {
+                    Content = JsonContent.Create(new
+                    {
+                        title = CoreHr.Contracts.Employees.EmployeeProblem.InvalidTitle,
+                        status = 400,
+                        errors = state.RejectedFields.ToDictionary(field => field, _ => new[] { "Not valid." }),
+                    }),
+                };
+            }
+
+            var others = state.Employees.Where(other => other != employee).ToList();
+            if (others.Any(o => o.DocumentTypeId == body.DocumentTypeId && o.DocumentNumber == body.DocumentNumber))
+            {
+                return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Employees.EmployeeProblem.DuplicateDocumentTitle);
+            }
+
+            if (others.Any(o => o.WorkEmail == body.WorkEmail))
+            {
+                return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Employees.EmployeeProblem.DuplicateWorkEmailTitle);
+            }
+
+            var created = employee is null;
+            if (employee is null)
+            {
+                employee = new(body.FirstName!, body.LastName!, body.WorkEmail!, body.PositionId!.Value, body.DepartmentId!.Value);
+                state.Employees.Add(employee);
+            }
+
+            employee.FirstName = body.FirstName!;
+            employee.LastName = body.LastName!;
+            employee.DocumentTypeId = body.DocumentTypeId!.Value;
+            employee.DocumentNumber = body.DocumentNumber!;
+            employee.WorkEmail = body.WorkEmail!;
+            employee.HireDate = body.HireDate!.Value;
+            employee.PositionId = body.PositionId!.Value;
+            employee.DepartmentId = body.DepartmentId!.Value;
+            employee.Phone = body.Phone;
+            employee.PersonalEmail = body.PersonalEmail;
+            employee.Address = body.Address;
+
+            return created
+                ? new HttpResponseMessage(HttpStatusCode.Created) { Content = JsonContent.Create(Detail(employee)) }
+                : new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        private static CoreHr.Contracts.Employees.EmployeeResponse Detail(FakeApiState.FakeEmployee e) =>
+            new(e.Id, e.FirstName, e.LastName, e.DocumentTypeId, e.DocumentNumber, e.WorkEmail, e.HireDate, e.PositionId,
+                e.DepartmentId, e.Phone, e.PersonalEmail, e.Address);
 
         private async Task<HttpResponseMessage> DepartmentsAsync(
             HttpRequestMessage request, FakeApiState.FakeAccount account, string path, CancellationToken token)

@@ -177,4 +177,23 @@
   <data name="PreviousPage" xml:space="preserve"><value>Anterior</value></data>
   <data name="SearchButton" xml:space="preserve"><value>Buscar</value></data>
   <data name="WorkEmail" xml:space="preserve"><value>Correo laboral</value></data>
+  <data name="CheckFields" xml:space="preserve"><value>Revisa estos campos: {0}.</value></data>
+  <data name="ChooseOne" xml:space="preserve"><value>(elige uno)</value></data>
+  <data name="DuplicateEmployeeDocument" xml:space="preserve"><value>Otro empleado ya tiene este documento.</value></data>
+  <data name="DuplicateEmployeeWorkEmail" xml:space="preserve"><value>Otro empleado ya tiene este correo laboral.</value></data>
+  <data name="EditEmployee" xml:space="preserve"><value>Editar empleado</value></data>
+  <data name="EmployeeAddress" xml:space="preserve"><value>Dirección</value></data>
+  <data name="EmployeeDocumentNumber" xml:space="preserve"><value>Número de documento</value></data>
+  <data name="EmployeeDocumentType" xml:space="preserve"><value>Tipo de documento</value></data>
+  <data name="EmployeeFirstName" xml:space="preserve"><value>Nombres</value></data>
+  <data name="EmployeeHireDate" xml:space="preserve"><value>Fecha de ingreso</value></data>
+  <data name="EmployeeLastName" xml:space="preserve"><value>Apellidos</value></data>
+  <data name="EmployeeNotFound" xml:space="preserve"><value>El empleado no existe.</value></data>
+  <data name="EmployeePersonalEmail" xml:space="preserve"><value>Correo personal</value></data>
+  <data name="EmployeePhone" xml:space="preserve"><value>Teléfono</value></data>
+  <data name="EmployeeRegistered" xml:space="preserve"><value>El empleado se registró.</value></data>
+  <data name="EmployeeRejected" xml:space="preserve"><value>No se pudo guardar el empleado.</value></data>
+  <data name="EmployeeSaved" xml:space="preserve"><value>Los cambios se guardaron.</value></data>
+  <data name="NewEmployee" xml:space="preserve"><value>Nuevo empleado</value></data>
+  <data name="Optional" xml:space="preserve"><value>{0} (opcional)</value></data>
 </root>

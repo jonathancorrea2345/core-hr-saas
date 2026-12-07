@@ -1,0 +1,219 @@
+@page "/employees/new"
+@page "/employees/{Id:guid}/edit"
+@attribute [Authorize(Policy = SignInEndpoints.HrPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.Departments
+@using CoreHr.Contracts.DocumentTypes
+@using CoreHr.Contracts.Employees
+@using CoreHr.Contracts.Positions
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L[Title] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L[Title]</MudText>
+
+    @if (_problem is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@_problem</MudAlert>
+    }
+
+    @if (_unavailable)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    @if (Model is not null)
+    {
+        @* A plain server form: a rejection comes back with what was typed, and none of it goes through the address. *@
+        <EditForm Model="Model" FormName="employee" OnSubmit="SubmitAsync" class="sign-in-form">
+            <label for="firstName">@L["EmployeeFirstName"]</label>
+            <InputText id="firstName" @bind-Value="Model.FirstName" autocomplete="off" required />
+
+            <label for="lastName">@L["EmployeeLastName"]</label>
+            <InputText id="lastName" @bind-Value="Model.LastName" autocomplete="off" required />
+
+            <label for="documentTypeId">@L["EmployeeDocumentType"]</label>
+            <InputSelect id="documentTypeId" @bind-Value="Model.DocumentTypeId" required>
+                <option value="">@L["ChooseOne"]</option>
+                @foreach (var type in _documentTypes)
+                {
+                    <option value="@type.Id" selected="@(type.Id.ToString() == Model.DocumentTypeId)">@type.Name</option>
+                }
+            </InputSelect>
+
+            <label for="documentNumber">@L["EmployeeDocumentNumber"]</label>
+            <InputText id="documentNumber" @bind-Value="Model.DocumentNumber" autocomplete="off" required />
+
+            <label for="workEmail">@L["WorkEmail"]</label>
+            <InputText id="workEmail" type="email" @bind-Value="Model.WorkEmail" autocomplete="off" required />
+
+            <label for="hireDate">@L["EmployeeHireDate"]</label>
+            <InputText id="hireDate" type="date" @bind-Value="Model.HireDate" required />
+
+            <label for="positionId">@L["Position"]</label>
+            <InputSelect id="positionId" @bind-Value="Model.PositionId" required>
+                <option value="">@L["ChooseOne"]</option>
+                @foreach (var position in _positions)
+                {
+                    <option value="@position.Id" selected="@(position.Id.ToString() == Model.PositionId)">@position.Name</option>
+                }
+            </InputSelect>
+
+            <label for="departmentId">@L["Department"]</label>
+            <InputSelect id="departmentId" @bind-Value="Model.DepartmentId" required>
+                <option value="">@L["ChooseOne"]</option>
+                @foreach (var department in _departments)
+                {
+                    <option value="@department.Id" selected="@(department.Id.ToString() == Model.DepartmentId)">@department.Name</option>
+                }
+            </InputSelect>
+
+            <label for="phone">@L["Optional", L["EmployeePhone"]]</label>
+            <InputText id="phone" type="tel" @bind-Value="Model.Phone" autocomplete="off" />
+
+            <label for="personalEmail">@L["Optional", L["EmployeePersonalEmail"]]</label>
+            <InputText id="personalEmail" type="email" @bind-Value="Model.PersonalEmail" autocomplete="off" />
+
+            <label for="address">@L["Optional", L["EmployeeAddress"]]</label>
+            <InputText id="address" @bind-Value="Model.Address" autocomplete="off" />
+
+            <button type="submit">@L["Save"]</button>
+            <a href="/employees">@L["Cancel"]</a>
+        </EditForm>
+    }
+</MudPaper>
+
+@code {
+    // The names the API gives to the fields, and the text of each one.
+    private static readonly Dictionary<string, string> FieldTexts = new()
+    {
+        ["first_name"] = "EmployeeFirstName",
+        ["last_name"] = "EmployeeLastName",
+        ["document_type"] = "EmployeeDocumentType",
+        ["document_number"] = "EmployeeDocumentNumber",
+        ["work_email"] = "WorkEmail",
+        ["hire_date"] = "EmployeeHireDate",
+        ["position"] = "Position",
+        ["department"] = "Department",
+        ["phone"] = "EmployeePhone",
+        ["personal_email"] = "EmployeePersonalEmail",
+        ["address"] = "EmployeeAddress",
+    };
+
+    private IReadOnlyList<DocumentTypeResponse> _documentTypes = [];
+    private IReadOnlyList<PositionResponse> _positions = [];
+    private IReadOnlyList<DepartmentResponse> _departments = [];
+    private string? _problem;
+    private bool _unavailable;
+
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private EmployeeForm? Model { get; set; }
+
+    private string Title => Id is null ? "NewEmployee" : "EditEmployee";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Only when the page is opened: a submitted form already brings what was typed.
+        if (Model is null)
+        {
+            if (Id is not { } id)
+            {
+                Model = new();
+            }
+            else
+            {
+                var current = await Api.GetEmployeeAsync(id, CancellationToken.None);
+                if (!Accepted(current))
+                {
+                    return;
+                }
+
+                Model = EmployeeForm.From(current.Value!);
+            }
+        }
+
+        var types = await Api.ListDocumentTypesAsync(CancellationToken.None);
+        if (!Accepted(types))
+        {
+            return;
+        }
+
+        var positions = await Api.ListPositionsAsync(CancellationToken.None);
+        if (!Accepted(positions))
+        {
+            return;
+        }
+
+        var departments = await Api.ListDepartmentsAsync(CancellationToken.None);
+        if (!Accepted(departments))
+        {
+            return;
+        }
+
+        _documentTypes = types.Value ?? [];
+        _positions = positions.Value ?? [];
+        _departments = departments.Value ?? [];
+    }
+
+    private async Task SubmitAsync()
+    {
+        var request = Model!.ToRequest();
+        var result = Id is { } id
+            ? await Api.UpdateEmployeeAsync(id, request, CancellationToken.None)
+            : await Api.CreateEmployeeAsync(request, CancellationToken.None);
+
+        if (result.Status == ApiStatus.Rejected)
+        {
+            _problem = Reason(result);
+        }
+        else if (Accepted(result))
+        {
+            Navigation.NavigateTo(Id is null ? "/employees?created=true" : "/employees?saved=true");
+        }
+    }
+
+    private string Reason(ApiResult result) => result.Problem switch
+    {
+        EmployeeProblem.DuplicateDocumentTitle => L["DuplicateEmployeeDocument"],
+        EmployeeProblem.DuplicateWorkEmailTitle => L["DuplicateEmployeeWorkEmail"],
+        _ when result.InvalidFields is { Count: > 0 } fields => L["CheckFields", string.Join(", ", fields
+            .Where(FieldTexts.ContainsKey)
+            .OrderBy(field => FieldTexts.Keys.ToList().IndexOf(field))
+            .Select(field => L[FieldTexts[field]].Value))],
+        _ => L["EmployeeRejected"],
+    };
+
+    // False, after sending the user where it belongs, when the API did not do what was asked.
+    private bool Accepted(ApiResult result)
+    {
+        switch (result.Status)
+        {
+            case ApiStatus.Success:
+                return true;
+            case ApiStatus.NotFound:
+                Navigation.NavigateTo("/employees?error=not-found");
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+
+        return false;
+    }
+}

@@ -203,6 +203,10 @@ h1:focus {
     overflow-wrap: anywhere;
 }
 
+.new-employee {
+    margin-bottom: 1rem;
+}
+
 .clear-filters {
     margin-top: 0.75rem;
 }

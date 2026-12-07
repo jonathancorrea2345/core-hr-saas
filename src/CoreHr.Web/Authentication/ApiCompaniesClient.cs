@@ -39,7 +39,11 @@ internal enum ApiStatus
     Unavailable,
 }
 
-internal record ApiResult(ApiStatus Status, string? Problem = null);
+internal record ApiResult(ApiStatus Status, string? Problem = null)
+{
+    /// <summary>The fields a rejection names, when it names them.</summary>
+    public IReadOnlyList<string>? InvalidFields { get; init; }
+}
 
 internal sealed record ApiResult<T>(ApiStatus Status, T? Value = default, string? Problem = null) : ApiResult(Status, Problem);
 
@@ -103,6 +107,15 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
     public Task<ApiResult<EmployeeListResponse>> SearchEmployeesAsync(string query, CancellationToken cancellationToken) =>
         SendAsync<EmployeeListResponse>(HttpMethod.Get, "/employees" + query, null, cancellationToken);
 
+    public Task<ApiResult<EmployeeResponse>> GetEmployeeAsync(Guid id, CancellationToken cancellationToken) =>
+        SendAsync<EmployeeResponse>(HttpMethod.Get, $"/employees/{id}", null, cancellationToken);
+
+    public async Task<ApiResult> CreateEmployeeAsync(EmployeeRequest request, CancellationToken cancellationToken) =>
+        await SendAsync<EmployeeResponse>(HttpMethod.Post, "/employees", request, cancellationToken);
+
+    public async Task<ApiResult> UpdateEmployeeAsync(Guid id, EmployeeRequest request, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Put, $"/employees/{id}", request, cancellationToken);
+
     public Task<ApiResult<IReadOnlyList<PositionResponse>>> ListPositionsAsync(CancellationToken cancellationToken) =>
         SendAsync<IReadOnlyList<PositionResponse>>(HttpMethod.Get, "/positions", null, cancellationToken);
 
@@ -158,8 +171,7 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
                         ? ApiStatus.PasswordChangePending
                         : ApiStatus.Forbidden),
                 HttpStatusCode.NotFound => new ApiResult<T>(ApiStatus.NotFound, Problem: await ReadProblemAsync(response, cancellationToken)),
-                HttpStatusCode.BadRequest or HttpStatusCode.Conflict =>
-                    new ApiResult<T>(ApiStatus.Rejected, Problem: await ReadProblemAsync(response, cancellationToken)),
+                HttpStatusCode.BadRequest or HttpStatusCode.Conflict => await ReadRejectionAsync<T>(response, cancellationToken),
                 // A 502 with problem details is the API saying the mail did not leave; one without them is a proxy failing.
                 HttpStatusCode.BadGateway when await ReadProblemTitleAsync(response, cancellationToken) is not null =>
                     new ApiResult<T>(ApiStatus.MailFailed),
@@ -198,14 +210,29 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
             : await response.Content.ReadFromJsonAsync<T>(cancellationToken);
 
     // The API answers errors as problem details; the title and the detail are what a person needs.
-    private static async Task<string?> ReadProblemAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    private static async Task<string?> ReadProblemAsync(HttpResponseMessage response, CancellationToken cancellationToken) =>
+        Text(await ReadDetailsAsync(response, cancellationToken));
+
+    // The body can be read only once, so the reason and the fields it names come out together.
+    private static async Task<ApiResult<T>> ReadRejectionAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        var problem = await ReadDetailsAsync(response, cancellationToken);
+
+        return new ApiResult<T>(ApiStatus.Rejected, Problem: Text(problem)) { InvalidFields = problem?.Errors?.Keys.ToList() };
+    }
+
+    private static string? Text(Problem? problem)
+    {
+        var text = string.Join(' ', new[] { problem?.Title, problem?.Detail }.Where(part => !string.IsNullOrWhiteSpace(part)));
+
+        return text.Length == 0 ? null : text;
+    }
+
+    private static async Task<Problem?> ReadDetailsAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         try
         {
-            var problem = await response.Content.ReadFromJsonAsync<Problem>(cancellationToken);
-            var text = string.Join(' ', new[] { problem?.Title, problem?.Detail }.Where(part => !string.IsNullOrWhiteSpace(part)));
-
-            return text.Length == 0 ? null : text;
+            return await response.Content.ReadFromJsonAsync<Problem>(cancellationToken);
         }
         catch (JsonException)
         {
@@ -226,5 +253,5 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
         }
     }
 
-    private sealed record Problem(string? Title, string? Detail);
+    private sealed record Problem(string? Title, string? Detail, Dictionary<string, string[]>? Errors = null);
 }

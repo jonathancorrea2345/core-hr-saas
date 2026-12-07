@@ -177,4 +177,23 @@
   <data name="PreviousPage" xml:space="preserve"><value>Previous</value></data>
   <data name="SearchButton" xml:space="preserve"><value>Search</value></data>
   <data name="WorkEmail" xml:space="preserve"><value>Work email</value></data>
+  <data name="CheckFields" xml:space="preserve"><value>Check these fields: {0}.</value></data>
+  <data name="ChooseOne" xml:space="preserve"><value>(choose one)</value></data>
+  <data name="DuplicateEmployeeDocument" xml:space="preserve"><value>Another employee already has this document.</value></data>
+  <data name="DuplicateEmployeeWorkEmail" xml:space="preserve"><value>Another employee already has this work email.</value></data>
+  <data name="EditEmployee" xml:space="preserve"><value>Edit employee</value></data>
+  <data name="EmployeeAddress" xml:space="preserve"><value>Address</value></data>
+  <data name="EmployeeDocumentNumber" xml:space="preserve"><value>Document number</value></data>
+  <data name="EmployeeDocumentType" xml:space="preserve"><value>Document type</value></data>
+  <data name="EmployeeFirstName" xml:space="preserve"><value>First name</value></data>
+  <data name="EmployeeHireDate" xml:space="preserve"><value>Hire date</value></data>
+  <data name="EmployeeLastName" xml:space="preserve"><value>Last name</value></data>
+  <data name="EmployeeNotFound" xml:space="preserve"><value>The employee does not exist.</value></data>
+  <data name="EmployeePersonalEmail" xml:space="preserve"><value>Personal email</value></data>
+  <data name="EmployeePhone" xml:space="preserve"><value>Phone</value></data>
+  <data name="EmployeeRegistered" xml:space="preserve"><value>The employee was registered.</value></data>
+  <data name="EmployeeRejected" xml:space="preserve"><value>The employee could not be saved.</value></data>
+  <data name="EmployeeSaved" xml:space="preserve"><value>The changes were saved.</value></data>
+  <data name="NewEmployee" xml:space="preserve"><value>New employee</value></data>
+  <data name="Optional" xml:space="preserve"><value>{0} (optional)</value></data>
 </root>

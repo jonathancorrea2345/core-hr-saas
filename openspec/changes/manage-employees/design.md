@@ -39,3 +39,4 @@ Una migración crea las tablas, sus políticas y permisos, agrega `subject_id` e
 - Aviso de eliminación rechazada por estar en uso, en español y con Compose, a 1920 y 390 px: `/departments`, `/positions` y `/company/document-types`.
 - Orden alfabético de `/departments`, con un nombre acentuado, a 1920 y 390 px.
 - Lista `/employees` en español, con filtros, dos páginas y un nombre y un correo largos, a 1920 y 390 px.
+- Alta `/employees/new` (vacía y con un rechazo real por correo repetido) y edición `/employees/{id}/edit`, en español, a 1920 y 390 px, con las confirmaciones en la lista.
