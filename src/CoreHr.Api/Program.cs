@@ -2,6 +2,7 @@ using CoreHr.Api.Authentication;
 using CoreHr.Api.Companies;
 using CoreHr.Api.Users;
 using CoreHr.Api.Departments;
+using CoreHr.Api.Positions;
 using CoreHr.Domain.Accounts;
 using CoreHr.Api.Health;
 using CoreHr.Application.Tenancy;
@@ -60,6 +61,7 @@ builder.Services.AddAuthentication(BearerTokenDefaults.AuthenticationScheme).Add
 builder.Services.AddScoped<PlatformCompanies>();
 builder.Services.AddScoped<CompanyRegistration>();
 builder.Services.AddDepartmentAdministration();
+builder.Services.AddPositionAdministration();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(CompanyEndpoints.PlatformAdminPolicy, policy => policy.RequireRole(nameof(AccountRole.PlatformAdmin)));
@@ -92,5 +94,6 @@ app.MapCompanies();
 app.MapCompanyConfiguration();
 app.MapUsers();
 app.MapDepartments();
+app.MapPositions();
 
 app.Run();
