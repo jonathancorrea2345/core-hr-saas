@@ -188,6 +188,19 @@ public class DemoDataTests(DatabaseFixture database) : IClassFixture<DatabaseFix
     }
 
     [Fact]
+    public async Task Each_demo_employee_starts_its_history_with_what_it_has()
+    {
+        await using var api = CreateApi("Development");
+        _ = api.CreateClient();
+
+        Assert.NotEqual(0L, await CountAsync("SELECT count(*) FROM employees"));
+        Assert.Equal(0L, await CountAsync(
+            "SELECT count(*) FROM employees e WHERE NOT EXISTS (SELECT 1 FROM employee_assignments a "
+            + "WHERE a.employee_id = e.id AND a.effective_from = e.hire_date AND a.position_id = e.position_id "
+            + "AND a.department_id = e.department_id)"));
+    }
+
+    [Fact]
     public async Task Each_company_gets_its_employees_spread_over_departments_and_positions()
     {
         await using var api = CreateApi("Development");

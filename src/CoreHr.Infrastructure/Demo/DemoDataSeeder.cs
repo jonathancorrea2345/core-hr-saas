@@ -162,7 +162,7 @@ public static class DemoDataSeeder
             return;
         }
 
-        context.AddRange(demo.Employees.Select((fullName, index) =>
+        var employees = demo.Employees.Select((fullName, index) =>
         {
             var names = fullName.Split(' ', 2);
 
@@ -178,7 +178,21 @@ public static class DemoDataSeeder
                     positions[index % positions.Count],
                     departments[index % departments.Count]),
                 DateTimeOffset.UtcNow);
-        }));
+        }).ToList();
+
+        var departmentsById = await context.Departments.AsNoTracking().ToDictionaryAsync(d => d.Id, cancellationToken);
+        var positionNames = await context.Positions.ToDictionaryAsync(p => p.Id, p => p.Name, cancellationToken);
+        context.AddRange(employees);
+        context.AddRange(employees.Select(employee => EmployeeAssignment.Initial(
+            companyId,
+            employee.Id,
+            employee.HireDate,
+            new EmploymentSituation(
+                employee.PositionId,
+                positionNames[employee.PositionId],
+                employee.DepartmentId,
+                Department.PathOf(employee.DepartmentId, departmentsById),
+                employee.ManagerId))));
 
         await SaveUnlessPresentAsync(context, cancellationToken);
     }

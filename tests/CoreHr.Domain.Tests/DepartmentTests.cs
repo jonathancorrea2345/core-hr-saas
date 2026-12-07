@@ -86,4 +86,18 @@ public class DepartmentTests
         Assert.Throws<InvalidOperationException>(() => finance.MoveTo(treasury.Id, ParentOf));
         Assert.Null(finance.ParentId);
     }
+
+    [Fact]
+    public void The_path_of_a_department_names_its_parents_from_the_top()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var tenant = Guid.NewGuid();
+        var operations = Department.Create(tenant, "Operations", now);
+        var warehouse = Department.Create(tenant, "Warehouse", now, operations);
+        var night = Department.Create(tenant, "Night", now, warehouse);
+        var all = new[] { night, operations, warehouse }.ToDictionary(department => department.Id);
+
+        Assert.Equal("Operations / Warehouse / Night", Department.PathOf(night.Id, all));
+        Assert.Equal("Operations", Department.PathOf(operations.Id, all));
+    }
 }

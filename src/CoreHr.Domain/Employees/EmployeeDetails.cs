@@ -30,6 +30,7 @@ public static class EmployeeFields
     public const string PersonalEmail = "personal_email";
     public const string Address = "address";
     public const string Manager = "manager";
+    public const string EffectiveFrom = "effective_from";
 }
 
 /// <summary>A field that changed. Personal data carries no values, so it never reaches a record that cannot be erased.</summary>

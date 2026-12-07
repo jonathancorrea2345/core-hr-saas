@@ -376,6 +376,151 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database, ITestOutputH
         Assert.Equal(ana.Version, (await ReadAsync(hr, ana.Id)).Version);
     }
 
+    // ---- History
+
+    private static readonly DateOnly Hired = new(2026, 3, 1);
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    private static async Task<List<EmployeeHistoryEntry>> HistoryAsync(Hr hr, Guid id) =>
+        (await hr.Client.GetFromJsonAsync<List<EmployeeHistoryEntry>>($"{Path}/{id}/history"))!;
+
+    // Edits with the version the employee has now.
+    private static async Task<HttpResponseMessage> SaveAsync(Hr hr, Guid id, EmployeeRequest request) =>
+        await hr.Client.PutAsJsonAsync($"{Path}/{id}", request with { Version = (await ReadAsync(hr, id)).Version });
+
+    [Fact]
+    public async Task The_history_starts_at_the_hire_date_and_grows_with_position_department_or_manager()
+    {
+        var hr = await HrAsync();
+        var boss = await CreateAsync(hr, Person(hr, "Bea"));
+        var ana = await CreateAsync(hr, Person(hr, "Ana") with { EffectiveFrom = Today });
+        var june = new DateOnly(2026, 6, 1);
+
+        await SaveAsync(hr, ana.Id, Person(hr, "Ana") with { PositionId = hr.OtherPositionId, EffectiveFrom = june });
+        await SaveAsync(hr, ana.Id, Person(hr, "Ana") with { PositionId = hr.OtherPositionId, ManagerEmail = boss.WorkEmail });
+        // Other data leaves the history alone, whatever the date says.
+        var phone = await SaveAsync(hr, ana.Id, Person(hr, "Ana") with
+        {
+            PositionId = hr.OtherPositionId, ManagerEmail = boss.WorkEmail, Phone = "300", EffectiveFrom = Today.AddYears(1),
+        });
+
+        Assert.Equal(HttpStatusCode.NoContent, phone.StatusCode);
+        Assert.Equal(
+            [
+                new EmployeeHistoryEntry(Today, "Seller", "Sales", "Bea Restrepo"),
+                new EmployeeHistoryEntry(june, "Seller", "Sales", null),
+                new EmployeeHistoryEntry(Hired, "Analyst", "Sales", null),
+            ],
+            await HistoryAsync(hr, ana.Id));
+    }
+
+    [Theory]
+    [InlineData(1)] // tomorrow
+    [InlineData(-3000)] // before the hire date
+    public async Task A_date_that_is_not_allowed_is_named_and_nothing_changes(int daysFromToday)
+    {
+        var hr = await HrAsync();
+        var ana = await CreateAsync(hr, Person(hr, "Ana"));
+        var recorded = (await EntriesAsync(hr.Company)).Count;
+
+        var response = await SaveAsync(hr, ana.Id, Person(hr, "Ana") with
+        {
+            LastName = "Gil", PositionId = hr.OtherPositionId, EffectiveFrom = Today.AddDays(daysFromToday),
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equal([EmployeeFields.EffectiveFrom], problem!.Errors.Keys);
+        var read = await ReadAsync(hr, ana.Id);
+        Assert.Equal(("Restrepo", hr.PositionId, 1), (read.LastName, read.PositionId, read.Version));
+        Assert.Single(await HistoryAsync(hr, ana.Id));
+        Assert.Equal(recorded, (await EntriesAsync(hr.Company)).Count);
+    }
+
+    [Fact]
+    public async Task The_hire_date_moves_the_first_entry_but_not_past_the_first_change()
+    {
+        var hr = await HrAsync();
+        var ana = await CreateAsync(hr, Person(hr, "Ana"));
+        await SaveAsync(hr, ana.Id, Person(hr, "Ana") with { PositionId = hr.OtherPositionId, EffectiveFrom = new DateOnly(2026, 6, 1) });
+
+        var moved = await SaveAsync(hr, ana.Id, Person(hr, "Ana") with { PositionId = hr.OtherPositionId, HireDate = new DateOnly(2026, 2, 1) });
+        var past = await SaveAsync(hr, ana.Id, Person(hr, "Ana") with { PositionId = hr.OtherPositionId, HireDate = new DateOnly(2026, 6, 1) });
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.BadRequest), (moved.StatusCode, past.StatusCode));
+        var problem = await past.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equal([EmployeeFields.HireDate], problem!.Errors.Keys);
+        Assert.Equal(
+            [new DateOnly(2026, 6, 1), new DateOnly(2026, 2, 1)],
+            (await HistoryAsync(hr, ana.Id)).Select(entry => entry.EffectiveFrom));
+        Assert.Equal(new DateOnly(2026, 2, 1), (await ReadAsync(hr, ana.Id)).HireDate);
+    }
+
+    [Fact]
+    public async Task A_mistake_undone_on_the_same_date_leaves_no_trace_in_the_history()
+    {
+        var hr = await HrAsync();
+        var ana = await CreateAsync(hr, Person(hr, "Ana"));
+
+        await SaveAsync(hr, ana.Id, Person(hr, "Ana") with { PositionId = hr.OtherPositionId });
+        await SaveAsync(hr, ana.Id, Person(hr, "Ana"));
+
+        Assert.Equal([new EmployeeHistoryEntry(Hired, "Analyst", "Sales", null)], await HistoryAsync(hr, ana.Id));
+    }
+
+    [Fact]
+    public async Task Someone_not_hired_yet_only_has_the_start_corrected()
+    {
+        var hr = await HrAsync();
+        var start = Today.AddMonths(1);
+        var ana = await CreateAsync(hr, Person(hr, "Ana") with { HireDate = start });
+
+        var response = await SaveAsync(hr, ana.Id, Person(hr, "Ana") with { HireDate = start, PositionId = hr.OtherPositionId });
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal([new EmployeeHistoryEntry(start, "Seller", "Sales", null)], await HistoryAsync(hr, ana.Id));
+    }
+
+    [Fact]
+    public async Task Today_is_the_day_of_the_company_and_names_are_those_of_the_moment()
+    {
+        var hr = await HrAsync();
+        var ana = await CreateAsync(hr, Person(hr, "Ana"));
+        // Fourteen hours ahead of UTC, so its day often differs from the one of the server.
+        await using (var context = database.CreateAppContext(hr.Company.Id))
+        {
+            await context.Database.ExecuteSqlAsync($"UPDATE companies SET time_zone = 'Pacific/Kiritimati'");
+        }
+
+        await SaveAsync(hr, ana.Id, Person(hr, "Ana") with { PositionId = hr.OtherPositionId });
+        await using (var context = database.CreateAppContext(hr.Company.Id))
+        {
+            await context.Database.ExecuteSqlAsync($"UPDATE positions SET name = 'Renamed' WHERE id = {hr.OtherPositionId}");
+        }
+
+        var history = await HistoryAsync(hr, ana.Id);
+
+        Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow.AddHours(14)), history[0].EffectiveFrom);
+        Assert.Equal(["Seller", "Analyst"], history.Select(entry => entry.PositionName));
+    }
+
+    [Fact]
+    public async Task The_history_of_another_company_is_as_missing_as_one_that_does_not_exist()
+    {
+        var hr = await HrAsync();
+        var other = await HrAsync();
+        var foreign = await CreateAsync(other, other.NewEmployee());
+
+        foreach (var id in new[] { foreign.Id, Guid.NewGuid() })
+        {
+            var response = await hr.Client.GetAsync($"{Path}/{id}/history");
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal(EmployeeProblem.NotFoundTitle, await TitleAsync(response));
+        }
+    }
+
     private static EmployeeRequest Person(Hr hr, string name) => hr.NewEmployee() with
     {
         FirstName = name,
@@ -663,8 +808,9 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database, ITestOutputH
         var read = await client.GetAsync($"{Path}/{Guid.NewGuid()}");
         var edited = await client.PutAsJsonAsync($"{Path}/{Guid.NewGuid()}", request);
         var listed = await client.GetAsync(Path);
+        var history = await client.GetAsync($"{Path}/{Guid.NewGuid()}/history");
 
-        Assert.All([created, read, edited, listed], response => Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode));
+        Assert.All([created, read, edited, listed, history], response => Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode));
     }
 
     [Fact]

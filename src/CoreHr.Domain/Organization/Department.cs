@@ -57,6 +57,19 @@ public sealed class Department
         ParentId = parentId;
     }
 
+    /// <summary>
+    /// The name of a department preceded by those of its parents, as "Operations / Warehouse": on its own a name is
+    /// only unique among siblings. <paramref name="departments"/> holds every department of the company.
+    /// </summary>
+    public static string PathOf(Guid departmentId, IReadOnlyDictionary<Guid, Department> departments)
+    {
+        var department = departments[departmentId];
+
+        return department.ParentId is { } parentId
+            ? $"{PathOf(parentId, departments)} / {department.Name}"
+            : department.Name;
+    }
+
     /// <summary>Whether a name is acceptable: not blank, without control characters and at most <see cref="MaxNameLength"/> characters.</summary>
     public static bool IsValidName(string? name) => TextInput.Clean(name, MaxNameLength) is not null;
 

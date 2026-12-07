@@ -16,4 +16,5 @@ public sealed record EmployeeRequest(
     string? PersonalEmail = null,
     string? Address = null,
     int? Version = null,
-    string? ManagerEmail = null);
+    string? ManagerEmail = null,
+    DateOnly? EffectiveFrom = null);

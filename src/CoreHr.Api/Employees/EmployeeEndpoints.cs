@@ -17,6 +17,7 @@ internal static class EmployeeEndpoints
         employees.MapPost("/", CreateAsync);
         employees.MapGet("/{id:guid}", GetAsync);
         employees.MapPut("/{id:guid}", EditAsync);
+        employees.MapGet("/{id:guid}/history", HistoryAsync);
     }
 
     private static async Task<IResult> SearchAsync(
@@ -52,6 +53,12 @@ internal static class EmployeeEndpoints
 
         return result.Status == EmployeeStatus.Done ? Results.Ok(ToResponse(result.Employee!, result.Manager)) : Answer(result);
     }
+
+    private static async Task<IResult> HistoryAsync(Guid id, EmployeeAdministration administration, CancellationToken cancellationToken) =>
+        await administration.HistoryAsync(id, cancellationToken) is { } rows
+            ? Results.Ok(rows.Select(row => new EmployeeHistoryEntry(
+                row.EffectiveFrom, row.PositionName, row.DepartmentPath, row.ManagerName)))
+            : Answer(new EmployeeResult(EmployeeStatus.NotFound));
 
     private static async Task<IResult> CreateAsync(
         EmployeeRequest request,
@@ -92,7 +99,7 @@ internal static class EmployeeEndpoints
         }
 
         return Answer(await administration.EditAsync(
-            AccountId(user), id, version, details, request.ManagerEmail, cancellationToken));
+            AccountId(user), id, version, details, request.ManagerEmail, request.EffectiveFrom, cancellationToken));
     }
 
     private static Guid AccountId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -139,7 +146,8 @@ internal static class EmployeeEndpoints
         {
             EmployeeStatus.Done => Results.NoContent(),
             // The same answer for something of another company and for something that does not exist.
-            EmployeeStatus.UnknownReference => Invalid(result.UnknownFields!, "It does not exist."),
+            EmployeeStatus.UnknownReference => Invalid(result.Fields!, "It does not exist."),
+            EmployeeStatus.DateNotAllowed => Invalid(result.Fields!, "The history does not allow this date."),
             EmployeeStatus.DuplicateDocument => Conflict(EmployeeProblem.DuplicateDocumentTitle),
             EmployeeStatus.DuplicateWorkEmail => Conflict(EmployeeProblem.DuplicateWorkEmailTitle),
             EmployeeStatus.Stale => Conflict(EmployeeProblem.StaleTitle),

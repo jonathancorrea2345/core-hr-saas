@@ -1,10 +1,11 @@
 using CoreHr.Domain;
 using CoreHr.Domain.Auditing;
+using CoreHr.Domain.Companies;
 using CoreHr.Domain.Employees;
+using CoreHr.Domain.Organization;
 using CoreHr.Infrastructure.Persistence;
 using CoreHr.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -29,18 +30,23 @@ public enum EmployeeStatus
 
     /// <summary>The manager is the employee or someone who reports to them, directly or not.</summary>
     ReportingCycle,
+
+    /// <summary>A date that the history of the employee does not allow.</summary>
+    DateNotAllowed,
 }
 
 /// <param name="Manager">The manager of <paramref name="Employee"/>, when it has one.</param>
-/// <param name="UnknownFields">The fields that point to nothing; only with <see cref="EmployeeStatus.UnknownReference"/>.</param>
+/// <param name="Fields">The fields at fault, with <see cref="EmployeeStatus.UnknownReference"/> or <see cref="EmployeeStatus.DateNotAllowed"/>.</param>
 public sealed record EmployeeResult(
-    EmployeeStatus Status, Employee? Employee = null, IReadOnlyList<string>? UnknownFields = null, Employee? Manager = null);
+    EmployeeStatus Status, Employee? Employee = null, IReadOnlyList<string>? Fields = null, Employee? Manager = null);
 
 /// <param name="Name">Part of the full name; already read with <see cref="Employee.TryReadNameSearch"/>.</param>
 public sealed record EmployeeSearch(string? Name, Guid? DepartmentId, Guid? PositionId, int Page);
 
 public sealed record EmployeeRow(
     Guid Id, string FirstName, string LastName, string WorkEmail, string PositionName, string DepartmentName, Guid DepartmentId);
+
+public sealed record EmployeeHistoryRow(DateOnly EffectiveFrom, string PositionName, string DepartmentPath, string? ManagerName);
 
 public sealed record EmployeePage(IReadOnlyList<EmployeeRow> Rows, int Total);
 
@@ -114,12 +120,38 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
         return new EmployeeResult(EmployeeStatus.Done, employee, Manager: manager);
     }
 
+    /// <summary>The history of an employee, newest first, or null when the company has no such employee.</summary>
+    public async Task<IReadOnlyList<EmployeeHistoryRow>?> HistoryAsync(Guid employeeId, CancellationToken cancellationToken)
+    {
+        CompanyId();
+        if (!await context.Employees.AnyAsync(employee => employee.Id == employeeId, cancellationToken))
+        {
+            return null;
+        }
+
+        // Of the manager only the id is kept, so the name is the one they have now.
+        var rows = await (
+                from entry in context.EmployeeAssignments.Where(entry => entry.EmployeeId == employeeId)
+                join found in context.Employees on entry.ManagerId equals found.Id into managers
+                from manager in managers.DefaultIfEmpty()
+                orderby entry.EffectiveFrom descending
+                select new { entry, manager })
+            .ToListAsync(cancellationToken);
+
+        return [.. rows.Select(row => new EmployeeHistoryRow(
+            row.entry.EffectiveFrom,
+            row.entry.PositionName,
+            row.entry.DepartmentPath,
+            row.manager is null ? null : $"{row.manager.FirstName} {row.manager.LastName}"))];
+    }
+
     /// <param name="managerEmail">The work email of the manager, as typed; blank for none.</param>
     public async Task<EmployeeResult> CreateAsync(
         Guid accountId, EmployeeDetails details, string? managerEmail, CancellationToken cancellationToken)
     {
         var companyId = CompanyId();
-        await using var transaction = await LockCompanyAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await LockCompanyAsync(cancellationToken);
 
         var (manager, managerUnknown) = await ManagerAsync(managerEmail, cancellationToken);
         if (IsOwnEmail(managerEmail, details))
@@ -130,11 +162,17 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
         var unknown = await UnknownReferencesAsync(details, managerUnknown, cancellationToken);
         if (unknown.Count > 0)
         {
-            return new EmployeeResult(EmployeeStatus.UnknownReference, UnknownFields: unknown);
+            return new EmployeeResult(EmployeeStatus.UnknownReference, Fields: unknown);
         }
 
         var employee = Employee.Create(companyId, details with { ManagerId = manager?.Id }, DateTimeOffset.UtcNow);
+        if (await SituationAsync(employee, cancellationToken) is not { } situation)
+        {
+            return Unknown(EmployeeFields.Position);
+        }
+
         context.Employees.Add(employee);
+        context.EmployeeAssignments.Add(EmployeeAssignment.Initial(companyId, employee.Id, employee.HireDate, situation));
         Record(accountId, AuditEntry.EmployeeCreated, employee.Id, employee.CreationChanges());
 
         var result = await SaveAsync(cancellationToken);
@@ -154,10 +192,12 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
         int version,
         EmployeeDetails details,
         string? managerEmail,
+        DateOnly? effectiveFrom,
         CancellationToken cancellationToken)
     {
         CompanyId();
-        await using var transaction = await LockCompanyAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var company = await LockCompanyAsync(cancellationToken);
 
         // The row stays locked until the change is saved, so the old values recorded are the ones it replaces.
         var employee = await context.Employees
@@ -183,7 +223,7 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
         var unknown = await UnknownReferencesAsync(details, managerUnknown, cancellationToken);
         if (unknown.Count > 0)
         {
-            return new EmployeeResult(EmployeeStatus.UnknownReference, UnknownFields: unknown);
+            return new EmployeeResult(EmployeeStatus.UnknownReference, Fields: unknown);
         }
 
         if (manager is not null && manager.Id != employee.ManagerId
@@ -206,6 +246,13 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
             reports.ForEach(report => report.OutdateOpenEdits());
         }
 
+        // Nothing is saved yet, so a date the history rejects leaves the employee as it was.
+        if (changes.Any(change => HistoryFields.Contains(change.Field))
+            && await RecordHistoryAsync(employee, effectiveFrom, company.Today(DateTimeOffset.UtcNow), cancellationToken) is { } rejected)
+        {
+            return rejected;
+        }
+
         Record(accountId, AuditEntry.EmployeeEdited, employee.Id, changes);
         var result = await SaveAsync(cancellationToken);
         if (result.Status == EmployeeStatus.Done)
@@ -216,15 +263,79 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
         return result;
     }
 
+    private static readonly string[] HistoryFields =
+        [EmployeeFields.HireDate, EmployeeFields.Position, EmployeeFields.Department, EmployeeFields.Manager];
+
+    // The employee already holds the new data. Answers why it cannot be recorded, or null when it was.
+    private async Task<EmployeeResult?> RecordHistoryAsync(
+        Employee employee, DateOnly? effectiveFrom, DateOnly today, CancellationToken cancellationToken)
+    {
+        var history = new EmploymentHistory(await context.EmployeeAssignments
+            .Where(entry => entry.EmployeeId == employee.Id)
+            .ToListAsync(cancellationToken));
+
+        if (!history.CanStartOn(employee.HireDate))
+        {
+            return NotAllowed(EmployeeFields.HireDate);
+        }
+
+        history.StartOn(employee.HireDate);
+
+        if (await SituationAsync(employee, cancellationToken) is not { } situation)
+        {
+            return Unknown(EmployeeFields.Position);
+        }
+
+        var day = effectiveFrom ?? today;
+        if (history.Changes(situation) && !history.Accepts(day, today))
+        {
+            return NotAllowed(EmployeeFields.EffectiveFrom);
+        }
+
+        var change = history.Record(situation, day, today);
+        if (change.Added is { } added)
+        {
+            context.EmployeeAssignments.Add(added);
+        }
+
+        if (change.Removed is { } removed)
+        {
+            context.EmployeeAssignments.Remove(removed);
+        }
+
+        return null;
+    }
+
+    // The names as they are now. Null when the position was deleted after it was found; departments cannot be, because
+    // deleting one waits for the same company row.
+    private async Task<EmploymentSituation?> SituationAsync(Employee employee, CancellationToken cancellationToken)
+    {
+        var positionName = await context.Positions
+            .Where(position => position.Id == employee.PositionId)
+            .Select(position => position.Name)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (positionName is null)
+        {
+            return null;
+        }
+
+        var departments = await context.Departments.AsNoTracking()
+            .ToDictionaryAsync(department => department.Id, cancellationToken);
+
+        return new EmploymentSituation(
+            employee.PositionId,
+            positionName,
+            employee.DepartmentId,
+            Department.PathOf(employee.DepartmentId, departments),
+            employee.ManagerId);
+    }
+
+    private static EmployeeResult NotAllowed(string field) => new(EmployeeStatus.DateNotAllowed, Fields: [field]);
+
     // Whoever writes an employee waits its turn on the company, so two assignments at the same moment cannot close a
     // cycle between them. NO KEY: rows that only point to the company, such as audit entries, do not have to wait.
-    private async Task<IDbContextTransaction> LockCompanyAsync(CancellationToken cancellationToken)
-    {
-        var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        await context.Companies.FromSql($"SELECT * FROM companies FOR NO KEY UPDATE").SingleAsync(cancellationToken);
-
-        return transaction;
-    }
+    private Task<Company> LockCompanyAsync(CancellationToken cancellationToken) =>
+        context.Companies.FromSql($"SELECT * FROM companies FOR NO KEY UPDATE").SingleAsync(cancellationToken);
 
     // Unknown when something was typed and nobody of the company has it.
     private async Task<(Employee? Manager, bool Unknown)> ManagerAsync(string? typed, CancellationToken cancellationToken)
@@ -330,7 +441,7 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
         };
 
     private static EmployeeResult Unknown(string field) =>
-        new(EmployeeStatus.UnknownReference, UnknownFields: [field]);
+        new(EmployeeStatus.UnknownReference, Fields: [field]);
 
     private Guid CompanyId() =>
         tenant.TenantId ?? throw new InvalidOperationException("Administering employees needs the company of the caller.");
