@@ -22,6 +22,7 @@ Sistema de RR. HH. multiempresa. Es un MVP. Leer `docs/requirements.md` y `docs/
 - La empresa proviene del usuario autenticado, nunca de un parámetro de la petición. Toda tabla de empresa tiene `tenant_id`, un filtro de consulta de EF Core y una política de Row-Level Security.
 - No probar la persistencia con el proveedor en memoria de EF Core; usar PostgreSQL real.
 - Agregar abstracciones solo cuando haya una necesidad real.
+- Toda pantalla o formulario nuevo o modificado se revisa en un navegador real, con la aplicación en Compose, en escritorio (1920 px) y en pantalla estrecha (390 px), antes de darlo por terminado. Las pruebas del HTML no ven el aspecto. Se anotan las pantallas revisadas.
 - La documentación se escribe siempre en español. El código, los identificadores y los mensajes de commit, en inglés. En OpenSpec, los encabezados estructurales y `SHALL`/`MUST` quedan en inglés.
 
 ## Revisiones
