@@ -13,7 +13,7 @@ public class TableLayoutTests
 
         var page = await WebHarness.GetAsync(client, "/users");
 
-        Assert.Matches(new Regex(@"<div class=""table-scroll"">\s*<table class=""data-table"">"), page);
+        Assert.Matches(new Regex(@"<div class=""table-scroll"">\s*<table class=""data-table"" role=""table"">"), page);
         // The three accounts are active or pending, so each one offers actions.
         Assert.Equal(3, Regex.Matches(page, "<div class=\"row-actions\">").Count);
         Assert.Matches(new Regex(@"<div class=""row-actions"">\s*<form[^>]*action=""/users/[^""]+/role"""), page);
@@ -39,7 +39,7 @@ public class TableLayoutTests
 
         var page = await WebHarness.GetAsync(client, "/companies");
 
-        Assert.Matches(new Regex(@"<div class=""table-scroll"">\s*<table class=""data-table"">"), page);
+        Assert.Matches(new Regex(@"<div class=""table-scroll"">\s*<table class=""data-table"" role=""table"">"), page);
         Assert.Equal(web.State.Companies.Count, Regex.Matches(page, "<div class=\"row-actions\">").Count);
     }
 

@@ -84,13 +84,13 @@
     @if (_users.Count > 0)
     {
         <div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table" role="table">
             <thead>
-                <tr>
-                    <th>@L["Email"]</th>
-                    <th>@L["Role"]</th>
-                    <th>@L["Status"]</th>
-                    <th></th>
+                <tr role="row">
+                    <th role="columnheader">@L["Email"]</th>
+                    <th role="columnheader">@L["Role"]</th>
+                    <th role="columnheader">@L["Status"]</th>
+                    <th role="columnheader"></th>
                 </tr>
             </thead>
             <tbody>
@@ -98,11 +98,11 @@
                 {
                     var pending = user.Status == "Pending";
                     var deactivated = user.Status == "Deactivated";
-                    <tr>
-                        <td data-label="@L["Email"]">@user.Email</td>
-                        <td data-label="@L["Role"]">@RoleTexts.Display(L, user.Role)</td>
-                        <td data-label="@L["Status"]">@(deactivated ? L["UserDeactivated"] : pending ? L["UserPending"] : L["UserActive"])</td>
-                        <td>
+                    <tr role="row">
+                        <td role="cell" data-label="@L["Email"]">@user.Email</td>
+                        <td role="cell" data-label="@L["Role"]">@RoleTexts.Display(L, user.Role)</td>
+                        <td role="cell" data-label="@L["Status"]">@(deactivated ? L["UserDeactivated"] : pending ? L["UserPending"] : L["UserActive"])</td>
+                        <td role="cell">
                             @* A deactivated account is final: nothing is offered for it. *@
                             @if (!deactivated)
                             {

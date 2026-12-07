@@ -40,24 +40,24 @@
     @if (_companies.Count > 0)
     {
         <div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table" role="table">
             <thead>
-                <tr>
-                    <th>@L["Identifier"]</th>
-                    <th>@L["CompanyName"]</th>
-                    <th>@L["Status"]</th>
-                    <th></th>
+                <tr role="row">
+                    <th role="columnheader">@L["Identifier"]</th>
+                    <th role="columnheader">@L["CompanyName"]</th>
+                    <th role="columnheader">@L["Status"]</th>
+                    <th role="columnheader"></th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var company in _companies)
                 {
                     var active = company.Status == "Active";
-                    <tr>
-                        <td data-label="@L["Identifier"]">@company.Identifier</td>
-                        <td data-label="@L["CompanyName"]">@company.Name</td>
-                        <td data-label="@L["Status"]">@(active ? L["CompanyActive"] : L["CompanySuspended"])</td>
-                        <td>
+                    <tr role="row">
+                        <td role="cell" data-label="@L["Identifier"]">@company.Identifier</td>
+                        <td role="cell" data-label="@L["CompanyName"]">@company.Name</td>
+                        <td role="cell" data-label="@L["Status"]">@(active ? L["CompanyActive"] : L["CompanySuspended"])</td>
+                        <td role="cell">
                             <div class="row-actions">
                                 <form method="post" action="/companies/@company.Id/@(active ? "suspend" : "reactivate")">
                                     <AntiforgeryToken />

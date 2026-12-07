@@ -13,9 +13,9 @@ public class NarrowTableTests
 
         var page = await WebHarness.GetAsync(client, "/users");
 
-        Assert.Matches(new Regex(@"<td data-label=""Email"">maria@andina\.example</td>"), page);
-        Assert.Contains("<td data-label=\"Role\">", page);
-        Assert.Contains("<td data-label=\"Status\">", page);
+        Assert.Matches(new Regex(@"<td role=""cell"" data-label=""Email"">maria@andina\.example</td>"), page);
+        Assert.Contains("<td role=\"cell\" data-label=\"Role\">", page);
+        Assert.Contains("<td role=\"cell\" data-label=\"Status\">", page);
     }
 
     [Fact]
@@ -26,9 +26,9 @@ public class NarrowTableTests
 
         var page = await WebHarness.GetAsync(client, "/companies");
 
-        Assert.Contains("<td data-label=\"Identifier\">", page);
-        Assert.Contains("<td data-label=\"Name\">", page);
-        Assert.Contains("<td data-label=\"Status\">", page);
+        Assert.Contains("<td role=\"cell\" data-label=\"Identifier\">", page);
+        Assert.Contains("<td role=\"cell\" data-label=\"Name\">", page);
+        Assert.Contains("<td role=\"cell\" data-label=\"Status\">", page);
     }
 
     [Fact]
@@ -39,6 +39,22 @@ public class NarrowTableTests
 
         var page = await WebHarness.GetAsync(client, "/users");
 
-        Assert.Contains("<td data-label=\"Correo electrónico\">", page);
+        Assert.Contains("<td role=\"cell\" data-label=\"Correo electrónico\">", page);
+    }
+
+    [Theory]
+    [InlineData("admin@andina.example", "/users")]
+    [InlineData("platform@corehr.example", "/companies")]
+    public async Task The_table_keeps_its_roles_when_the_narrow_layout_stacks_it(string email, string path)
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(email);
+
+        var page = await WebHarness.GetAsync(client, path);
+
+        Assert.Contains("<table class=\"data-table\" role=\"table\">", page);
+        Assert.Contains("<tr role=\"row\">", page);
+        Assert.Contains("<th role=\"columnheader\">", page);
+        Assert.Contains("role=\"cell\"", page);
     }
 }
