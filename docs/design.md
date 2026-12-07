@@ -108,6 +108,15 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - La web ofrece `/departments` (solo HR, entrada «Departamentos» del menú): el árbol anidado, un formulario por departamento para renombrarlo y moverlo (el selector de padre deja fuera al propio departamento y a sus descendientes, solo como ayuda: decide la API), y «Eliminar», que lleva a una confirmación (`/departments/{id}/delete`); solo su botón elimina. Cada rechazo de la API se explica con su motivo.
 - Riesgos aceptados: la regla de «no eliminar un departamento con empleados activos» llega en la entrega 4, con la tabla de empleados; la lista no está paginada; crear un departamento no toma el bloqueo de la empresa, así que una carrera con mover o eliminar termina en un 400 o 409 limpio por la clave foránea y el índice; `lower(name)` sigue la collación de PostgreSQL para caracteres no ASCII; y los avisos de la pantalla viajan en parámetros de la dirección (un enlace manipulado puede mostrar un aviso falso), el mismo patrón de `/users`.
 
+## 3.7 Aspecto de la web
+
+- El aspecto se ordena solo con CSS propio (`wwwroot/app.css`) y marcado; no cambia rutas, formularios, políticas ni llamadas a la API. Los formularios son HTML estático con antiforgery, así que no se usan los componentes interactivos de MudBlazor (necesitan un circuito).
+- Las tarjetas de formulario miden como máximo 40 rem y van centradas; las que contienen una tabla o el árbol llevan `wide-card` y ocupan todo el contenedor (`MaxWidth.Medium`). Las tablas usan `data-table` y las acciones de cada fila `row-actions`.
+- A 600 px o menos el menú pasa a varias líneas (la barra deja de ser fija) y cada fila de tabla se apila en un bloque con el nombre de la columna (`data-label`); las tablas conservan sus `role` para los lectores de pantalla. Los roles se muestran traducidos con `RoleTexts.Display`, una sola función para todas las pantallas.
+- Los botones que confirman algo irreversible llevan la clase `danger` (rojo) y los enlaces del contenido se subrayan.
+- Pantallas revisadas en Chrome con la aplicación en Compose: a 1920 px, `/companies`, `/companies/new`, `/company`, `/users`, `/departments`, las confirmaciones de desactivar y de eliminar, y «no encontrada»; a 390 px reales (emulación móvil), esas mismas más `/account` y `/change-password`, sin desbordar la página ni superponer el menú. Idiomas: español; el inglés solo lo cubren las pruebas del HTML.
+- Riesgos aceptados: las pruebas solo fijan el marcado, no el aspecto, que depende de la revisión en navegador; el selector de formulario mide unos 4 px menos que un campo de texto; el inicio de sesión y «olvidé mi contraseña» no se volvieron a revisar en esta pasada; y un `MudPaper` anidado dentro de una tarjeta ancha heredaría el tope de 40 rem (hoy ninguna pantalla lo hace).
+
 ## 4. Contenedores
 
 Todo se ejecuta en Docker y se inicia con un único archivo de Docker Compose.
