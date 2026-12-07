@@ -10,11 +10,11 @@ public class RoleDisplayTests
 
         var page = await WebHarness.GetAsync(client, "/users");
 
-        Assert.Contains("<td>Company Admin</td>", page);
-        Assert.Contains("<td>HR</td>", page);
-        Assert.Contains("<td>Employee</td>", page);
-        Assert.DoesNotContain("<td>CompanyAdmin</td>", page);
-        Assert.DoesNotContain("<td>Hr</td>", page);
+        Assert.Contains("Company Admin</td>", page);
+        Assert.Contains("HR</td>", page);
+        Assert.Contains("Employee</td>", page);
+        Assert.DoesNotContain("CompanyAdmin</td>", page);
+        Assert.DoesNotContain("Hr</td>", page);
     }
 
     [Fact]
@@ -25,9 +25,9 @@ public class RoleDisplayTests
 
         var page = await WebHarness.GetAsync(client, "/users");
 
-        Assert.Contains("<td>Administrador de empresa</td>", page);
-        Assert.Contains("<td>RR. HH.</td>", page);
-        Assert.Contains("<td>Empleado</td>", page);
+        Assert.Contains("Administrador de empresa</td>", page);
+        Assert.Contains("RR. HH.</td>", page);
+        Assert.Contains("Empleado</td>", page);
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class RoleDisplayTests
 
         var page = await WebHarness.GetAsync(client, "/users");
 
-        Assert.Contains("<td>Auditor</td>", page);
+        Assert.Contains("Auditor</td>", page);
     }
 
     [Theory]

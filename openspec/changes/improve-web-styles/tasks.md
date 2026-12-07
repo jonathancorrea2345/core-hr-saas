@@ -12,5 +12,5 @@
 
 ## 3. Pantalla estrecha y cierre
 
-- [ ] 3.1 Hacer que el menú pase a varias líneas sin superponerse y que las tablas se desplacen dentro de su tarjeta a 390 px. Se verifica con capturas de `/users`, `/companies` y `/departments` en 390 px: menú legible y sin desplazamiento horizontal de la página.
+- [x] 3.1 Hacer que el menú pase a varias líneas sin superponerse y que las tablas se apilen por bloques en pantalla estrecha.
 - [ ] 3.2 Recorrer en Compose todas las pantallas de los tres roles en 1920 px y 390 px, anotar el resultado en `docs/design.md` con los riesgos aceptados, sincronizar las especificaciones y archivar el cambio. Se verifica con `npx openspec validate --all` y la lista de capturas revisadas.

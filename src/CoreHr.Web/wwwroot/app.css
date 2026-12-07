@@ -197,3 +197,56 @@ h1:focus {
     max-width: 40rem;
     margin-inline: auto;
 }
+
+/* Narrow screens: the menu wraps onto several lines and each table row becomes a labelled block. */
+@media (max-width: 600px) {
+    .mud-appbar.mud-appbar-fixed-top {
+        position: relative;
+        height: auto;
+    }
+
+    .mud-appbar .mud-toolbar {
+        flex-wrap: wrap;
+        height: auto;
+        padding-block: 0.5rem;
+    }
+
+    .mud-main-content {
+        padding-top: 0;
+    }
+
+    .table-scroll {
+        overflow-x: visible;
+    }
+
+    .data-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .data-table tr {
+        display: block;
+        padding: 0.5rem 0;
+        border-bottom: 2px solid #e0e0e0;
+    }
+
+    .data-table td {
+        display: flex;
+        gap: 1rem;
+        border-bottom: 0;
+        padding: 0.3rem 0.5rem;
+    }
+
+    .data-table td[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 7rem;
+        font-weight: bold;
+    }
+
+    .data-table td:first-child {
+        overflow-wrap: anywhere;
+    }
+}

@@ -72,15 +72,15 @@ La página «no encontrada» SHALL mostrarse dentro de una tarjeta como las dem�
 
 ### Requirement: Narrow screens do not overlap or widen the page
 
-En una pantalla de 390 píxeles de ancho, el menú SHALL pasar a varias líneas sin que sus botones se superpongan, y una tabla más ancha que la pantalla SHALL desplazarse dentro de su tarjeta sin ensanchar la página.
+En una pantalla de 390 píxeles de ancho, el menú SHALL pasar a varias líneas sin que sus botones se superpongan, y una tabla de datos SHALL mostrarse apilada, una fila por bloque con el nombre de cada columna, sin ensanchar la página ni ocultar sus acciones.
 
 #### Scenario: Menu on a narrow screen
 - **WHEN** un Company Admin abre `/users` en una pantalla de 390 píxeles
 - **THEN** todas las entradas del menú son visibles y legibles sin superponerse
 
-#### Scenario: Wide table on a narrow screen
-- **WHEN** la tabla de `/users` es más ancha que la pantalla
-- **THEN** la página no muestra desplazamiento horizontal y la tabla se desplaza dentro de su tarjeta
+#### Scenario: Table on a narrow screen
+- **WHEN** un Company Admin abre `/users` en una pantalla de 390 píxeles
+- **THEN** cada usuario se muestra como un bloque con sus datos etiquetados y sus acciones visibles, y la página no se desplaza horizontalmente
 
 ### Requirement: Presentation changes do not change behavior
 

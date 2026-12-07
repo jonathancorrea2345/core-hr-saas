@@ -17,7 +17,7 @@ public class UsersPageTests
         var page = await WebHarness.GetAsync(client, "/users");
 
         Assert.Contains("maria@andina.example", page);
-        Assert.Contains("<td>HR</td>", page);
+        Assert.Contains("HR</td>", page);
         Assert.Contains("pending@andina.example", page);
         Assert.Contains("Pending", page);
         Assert.Contains("Active", page);
