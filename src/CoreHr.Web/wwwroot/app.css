@@ -28,7 +28,9 @@ h1:focus {
     top: 0.5rem;
 }
 
+/* The single column may shrink, so a list with a long option does not push the form off a phone. */
 .sign-in-form {
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     gap: 0.5rem;
     max-width: 24rem;
@@ -110,6 +112,10 @@ h1:focus {
     flex-wrap: wrap;
     gap: 0.5rem;
     margin: 0;
+}
+
+.sign-in-form select {
+    min-width: 0;
 }
 
 .sign-in-form select,

@@ -36,6 +36,33 @@ public sealed class NarrowScreenTests(BrowserFixture browser) : IClassFixture<Br
         }
     }, Phone);
 
+    [E2EFact]
+    public Task Employee_screens_fit_a_phone() => browser.RunAsync(async page =>
+    {
+        await HrAccounts.InviteAndSignInAsync(browser, page);
+
+        // A list is as wide as its longest option, so one position gets a long name for the length of this test.
+        var position = $"Coordinador de operaciones y transporte internacional de la zona norte {Guid.NewGuid():N}"[..90];
+        await page.GotoAsync("/positions");
+        await page.Locator("#name").FillAsync(position);
+        await page.Locator("form[action='/positions/create'] button[type=submit]").ClickAsync();
+        await Assertions.Expect(page.Locator($"input[name=name][value='{position}']")).ToBeVisibleAsync();
+
+        // The demo company always has employees to fill the list.
+        await AssertFitsAsync(page, "/employees", ".employee-list");
+        await AssertFitsAsync(page, "/employees/new", "#address");
+
+        await page.GotoAsync("/employees");
+        await page.Locator(".employee-list a").First.ClickAsync();
+        await Assertions.Expect(page.Locator("#address")).ToBeVisibleAsync();
+        await AssertNoSidewaysScrollAsync(page);
+
+        await page.GotoAsync("/positions");
+        await page.Locator($".row-actions:has(input[value='{position}']) a[href$='/delete']").ClickAsync();
+        await page.Locator("form[action$='/delete'] button[type=submit]").ClickAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/positions[?]deleted=true"));
+    }, Phone);
+
     // Waiting for the content of each screen keeps a redirect or an error page from counting as fitting.
     private static async Task AssertFitsAsync(IPage page, string path, string content)
     {
