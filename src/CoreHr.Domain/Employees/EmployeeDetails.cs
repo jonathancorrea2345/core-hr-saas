@@ -12,7 +12,8 @@ public sealed record EmployeeDetails(
     Guid DepartmentId,
     string? Phone = null,
     string? PersonalEmail = null,
-    string? Address = null);
+    string? Address = null,
+    Guid? ManagerId = null);
 
 /// <summary>The names by which a field of an employee is reported, in errors and in the audit.</summary>
 public static class EmployeeFields
@@ -28,6 +29,7 @@ public static class EmployeeFields
     public const string Phone = "phone";
     public const string PersonalEmail = "personal_email";
     public const string Address = "address";
+    public const string Manager = "manager";
 }
 
 /// <summary>A field that changed. Personal data carries no values, so it never reaches a record that cannot be erased.</summary>

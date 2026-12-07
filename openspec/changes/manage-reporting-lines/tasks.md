@@ -6,7 +6,7 @@ Cada grupo es una rama, con `/code-review` y `/security-review` antes de integra
 
 - [x] 1.1 Rechazar ediciones desactualizadas en la base, la API y la web; verificar con pruebas de integración de dos ediciones y con pruebas de la web
 - [x] 1.2 Regla de líneas de reporte en `Domain`; verificar con pruebas de dominio de autoasignación y ciclos
-- [ ] 1.3 Columna del jefe y asignación por la API, con auditoría; verificar con pruebas contra PostgreSQL, incluidas las asignaciones cruzadas simultáneas
+- [x] 1.3 Columna del jefe y asignación por la API, con auditoría; verificar con pruebas contra PostgreSQL, incluidas las asignaciones cruzadas simultáneas
 - [ ] 1.4 Jefe en el alta y la edición, y `docs/design.md`; verificar con pruebas de la web y en el navegador a 1920 y 390 px
 
 ## 2. Historial

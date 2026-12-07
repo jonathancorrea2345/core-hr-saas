@@ -13,4 +13,6 @@ public sealed record EmployeeResponse(
     string? Phone,
     string? PersonalEmail,
     string? Address,
-    int Version);
+    int Version,
+    string? ManagerEmail = null,
+    string? ManagerName = null);

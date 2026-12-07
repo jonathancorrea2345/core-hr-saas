@@ -229,6 +229,129 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database, ITestOutputH
         Assert.Equal("Restrepo", (await hr.Client.GetFromJsonAsync<EmployeeResponse>($"{Path}/{created.Id}"))!.LastName);
     }
 
+    // ---- Manager
+
+    [Fact]
+    public async Task HR_names_the_manager_by_work_email_and_removes_it_by_sending_none()
+    {
+        var hr = await HrAsync();
+        var boss = await CreateAsync(hr, Person(hr, "Bea"));
+        var ana = await CreateAsync(hr, Person(hr, "Ana") with { ManagerEmail = " BEA@andina.example " });
+
+        var read = await ReadAsync(hr, ana.Id);
+        var removed = await hr.Client.PutAsJsonAsync($"{Path}/{ana.Id}", Person(hr, "Ana") with { ManagerEmail = "  " });
+        var after = await ReadAsync(hr, ana.Id);
+
+        Assert.Equal(("bea@andina.example", "Bea Restrepo"), (ana.ManagerEmail, ana.ManagerName));
+        Assert.Equal(("bea@andina.example", "Bea Restrepo"), (read.ManagerEmail, read.ManagerName));
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        Assert.Equal((null, null), (after.ManagerEmail, after.ManagerName));
+        Assert.Null((await ReadAsync(hr, boss.Id)).ManagerEmail);
+    }
+
+    [Fact]
+    public async Task An_unknown_manager_is_named_as_a_field_the_same_for_another_company()
+    {
+        var hr = await HrAsync();
+        var other = await HrAsync();
+        await CreateAsync(other, Person(other, "Otto"));
+        var ana = await CreateAsync(hr, Person(hr, "Ana"));
+        var answers = new List<string>();
+
+        foreach (var email in new[] { "otto@andina.example", "nobody@andina.example", "not an email" })
+        {
+            var edited = await hr.Client.PutAsJsonAsync(
+                $"{Path}/{ana.Id}", Person(hr, "Ana") with { LastName = "Gil", ManagerEmail = email });
+            var created = await hr.Client.PostAsJsonAsync(Path, Person(hr, "Zoe") with { ManagerEmail = email });
+
+            Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (edited.StatusCode, created.StatusCode));
+            var problem = await edited.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+            Assert.Equal([EmployeeFields.Manager], problem!.Errors.Keys);
+            answers.Add(problem.Errors[EmployeeFields.Manager].Single());
+        }
+
+        Assert.Single(answers.Distinct());
+        Assert.Equal(("Restrepo", 1), ((await ReadAsync(hr, ana.Id)).LastName, await CountAsync(hr.Company)));
+    }
+
+    [Fact]
+    public async Task Nobody_reports_to_themselves_or_to_someone_below_them()
+    {
+        var hr = await HrAsync();
+        var a = await CreateAsync(hr, Person(hr, "A"));
+        await CreateAsync(hr, Person(hr, "B") with { ManagerEmail = "a@andina.example" });
+        await CreateAsync(hr, Person(hr, "C") with { ManagerEmail = "b@andina.example" });
+        var recorded = (await EntriesAsync(hr.Company)).Count;
+
+        HttpResponseMessage[] responses =
+        [
+            await hr.Client.PutAsJsonAsync($"{Path}/{a.Id}", Person(hr, "A") with { ManagerEmail = "c@andina.example" }),
+            await hr.Client.PutAsJsonAsync($"{Path}/{a.Id}", Person(hr, "A") with { ManagerEmail = "A@andina.example" }),
+            // The email the same request gives the employee is theirs too.
+            await hr.Client.PutAsJsonAsync(
+                $"{Path}/{a.Id}", Person(hr, "A") with { WorkEmail = "new@andina.example", ManagerEmail = "new@andina.example" }),
+            await hr.Client.PostAsJsonAsync(Path, Person(hr, "D") with { ManagerEmail = "d@andina.example" }),
+        ];
+
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal(EmployeeProblem.ReportingCycleTitle, await TitleAsync(response));
+        }
+
+        Assert.Equal(((string?)null, "a@andina.example"), ((await ReadAsync(hr, a.Id)).ManagerEmail, (await ReadAsync(hr, a.Id)).WorkEmail));
+        Assert.Equal(3, await CountAsync(hr.Company));
+        Assert.Equal(recorded, (await EntriesAsync(hr.Company)).Count);
+    }
+
+    [Fact]
+    public async Task Crossed_assignments_at_the_same_moment_cannot_close_a_cycle()
+    {
+        var hr = await HrAsync();
+
+        for (var round = 0; round < 5; round++)
+        {
+            var left = await CreateAsync(hr, Person(hr, $"L{round}"));
+            var right = await CreateAsync(hr, Person(hr, $"R{round}"));
+
+            var responses = await Task.WhenAll(
+                hr.Client.PutAsJsonAsync($"{Path}/{left.Id}", Person(hr, $"L{round}") with { ManagerEmail = right.WorkEmail }),
+                hr.Client.PutAsJsonAsync($"{Path}/{right.Id}", Person(hr, $"R{round}") with { ManagerEmail = left.WorkEmail }));
+
+            Assert.Equal(
+                [HttpStatusCode.NoContent, HttpStatusCode.Conflict],
+                responses.Select(response => response.StatusCode).Order());
+        }
+    }
+
+    [Fact]
+    public async Task A_change_of_manager_is_recorded_with_ids_only()
+    {
+        var hr = await HrAsync();
+        var bea = await CreateAsync(hr, Person(hr, "Bea"));
+        var carl = await CreateAsync(hr, Person(hr, "Carl"));
+        var ana = await CreateAsync(hr, Person(hr, "Ana") with { ManagerEmail = bea.WorkEmail });
+
+        await hr.Client.PutAsJsonAsync($"{Path}/{ana.Id}", Person(hr, "Ana") with { ManagerEmail = carl.WorkEmail });
+
+        Assert.Equal(
+            [(AuditEntry.EmployeeCreated, null, bea.Id.ToString()), (AuditEntry.EmployeeEdited, bea.Id.ToString(), carl.Id.ToString())],
+            (await EntriesAsync(hr.Company))
+                .Where(entry => entry.Field == EmployeeFields.Manager)
+                .OrderBy(entry => entry.OccurredAt)
+                .Select(entry => (entry.Action, entry.OldValue, entry.NewValue)));
+    }
+
+    private static EmployeeRequest Person(Hr hr, string name) => hr.NewEmployee() with
+    {
+        FirstName = name,
+        DocumentNumber = $"DOC-{name}",
+        WorkEmail = $"{name.ToLowerInvariant()}@andina.example",
+    };
+
+    private static async Task<EmployeeResponse> ReadAsync(Hr hr, Guid id) =>
+        (await hr.Client.GetFromJsonAsync<EmployeeResponse>($"{Path}/{id}"))!;
+
     // ---- Audit
 
     [Fact]

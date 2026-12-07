@@ -77,6 +77,25 @@ public class EmployeePersistenceTests(DatabaseFixture database) : IClassFixture<
         }
     }
 
+    [Fact]
+    public async Task A_manager_is_another_employee_of_the_same_company()
+    {
+        var seed = await CompanyWithEmployeeAsync();
+        var other = await CompanyWithEmployeeAsync();
+        await using var context = database.CreateAppContext(seed.CompanyId);
+        var id = (await context.Employees.SingleAsync()).Id;
+        await using var foreignContext = database.CreateAppContext(other.CompanyId);
+        var foreignId = (await foreignContext.Employees.SingleAsync()).Id;
+
+        var foreign = await Assert.ThrowsAsync<PostgresException>(() => context.Database.ExecuteSqlAsync(
+            $"UPDATE employees SET manager_id = {foreignId} WHERE id = {id}"));
+        var self = await Assert.ThrowsAsync<PostgresException>(() => context.Database.ExecuteSqlAsync(
+            $"UPDATE employees SET manager_id = {id} WHERE id = {id}"));
+
+        Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, foreign.SqlState);
+        Assert.Equal("ck_employees_manager_not_self", self.ConstraintName);
+    }
+
     [Theory]
     [InlineData("departments")]
     [InlineData("positions")]

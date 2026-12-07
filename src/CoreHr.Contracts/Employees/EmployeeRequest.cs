@@ -15,4 +15,5 @@ public sealed record EmployeeRequest(
     string? Phone = null,
     string? PersonalEmail = null,
     string? Address = null,
-    int? Version = null);
+    int? Version = null,
+    string? ManagerEmail = null);

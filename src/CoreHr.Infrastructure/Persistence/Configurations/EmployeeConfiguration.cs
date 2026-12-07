@@ -10,7 +10,7 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
 {
     public void Configure(EntityTypeBuilder<Employee> builder)
     {
-        builder.ToTable("employees");
+        builder.ToTable("employees", table => table.HasCheckConstraint("ck_employees_manager_not_self", "manager_id <> id"));
         builder.HasKey(employee => employee.Id);
 
         builder.Property(employee => employee.Id).HasColumnName("id").ValueGeneratedNever();
@@ -27,6 +27,7 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(employee => employee.Phone).HasColumnName("phone");
         builder.Property(employee => employee.PersonalEmail).HasColumnName("personal_email");
         builder.Property(employee => employee.Address).HasColumnName("address");
+        builder.Property(employee => employee.ManagerId).HasColumnName("manager_id");
         builder.Property(employee => employee.CreatedAt).HasColumnName("created_at");
         builder.Property(employee => employee.Version).HasColumnName("version");
 
@@ -47,6 +48,12 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
             .WithMany()
             .HasForeignKey(employee => new { employee.TenantId, employee.PositionId })
             .HasPrincipalKey(position => new { position.TenantId, position.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Employee>()
+            .WithMany()
+            .HasForeignKey(employee => new { employee.TenantId, employee.ManagerId })
+            .HasPrincipalKey(manager => new { manager.TenantId, manager.Id })
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne<IdentityDocumentType>()

@@ -46,10 +46,12 @@ internal static class EmployeeEndpoints
             EmployeeAdministration.PageSize));
     }
 
-    private static async Task<IResult> GetAsync(Guid id, EmployeeAdministration administration, CancellationToken cancellationToken) =>
-        await administration.FindAsync(id, cancellationToken) is { } employee
-            ? Results.Ok(ToResponse(employee))
-            : Answer(new EmployeeResult(EmployeeStatus.NotFound));
+    private static async Task<IResult> GetAsync(Guid id, EmployeeAdministration administration, CancellationToken cancellationToken)
+    {
+        var result = await administration.FindAsync(id, cancellationToken);
+
+        return result.Status == EmployeeStatus.Done ? Results.Ok(ToResponse(result.Employee!, result.Manager)) : Answer(result);
+    }
 
     private static async Task<IResult> CreateAsync(
         EmployeeRequest request,
@@ -63,10 +65,10 @@ internal static class EmployeeEndpoints
             return Invalid(invalid, "The value is missing or not valid.");
         }
 
-        var result = await administration.CreateAsync(AccountId(user), details, cancellationToken);
+        var result = await administration.CreateAsync(AccountId(user), details, request.ManagerEmail, cancellationToken);
 
         return result.Status == EmployeeStatus.Done
-            ? Results.Created($"/employees/{result.Employee!.Id}", ToResponse(result.Employee))
+            ? Results.Created($"/employees/{result.Employee!.Id}", ToResponse(result.Employee, result.Manager))
             : Answer(result);
     }
 
@@ -89,7 +91,8 @@ internal static class EmployeeEndpoints
             return Invalid(invalid, "The value is missing or not valid.");
         }
 
-        return Answer(await administration.EditAsync(AccountId(user), id, version, details, cancellationToken));
+        return Answer(await administration.EditAsync(
+            AccountId(user), id, version, details, request.ManagerEmail, cancellationToken));
     }
 
     private static Guid AccountId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -109,7 +112,7 @@ internal static class EmployeeEndpoints
             request.PersonalEmail,
             request.Address);
 
-    private static EmployeeResponse ToResponse(Employee employee) =>
+    private static EmployeeResponse ToResponse(Employee employee, Employee? manager) =>
         new(
             employee.Id,
             employee.FirstName,
@@ -123,7 +126,9 @@ internal static class EmployeeEndpoints
             employee.Phone,
             employee.PersonalEmail,
             employee.Address,
-            employee.Version);
+            employee.Version,
+            manager?.WorkEmail,
+            manager is null ? null : $"{manager.FirstName} {manager.LastName}");
 
     private static IResult Invalid(IReadOnlyList<string> fields, string message) =>
         Results.ValidationProblem(
@@ -138,6 +143,7 @@ internal static class EmployeeEndpoints
             EmployeeStatus.DuplicateDocument => Conflict(EmployeeProblem.DuplicateDocumentTitle),
             EmployeeStatus.DuplicateWorkEmail => Conflict(EmployeeProblem.DuplicateWorkEmailTitle),
             EmployeeStatus.Stale => Conflict(EmployeeProblem.StaleTitle),
+            EmployeeStatus.ReportingCycle => Conflict(EmployeeProblem.ReportingCycleTitle),
             _ => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: EmployeeProblem.NotFoundTitle),
         };
 

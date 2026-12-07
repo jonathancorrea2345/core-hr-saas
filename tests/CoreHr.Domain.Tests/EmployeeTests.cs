@@ -164,6 +164,44 @@ public class EmployeeTests
     }
 
     [Fact]
+    public void A_manager_is_recorded_by_id_when_given_changed_or_removed()
+    {
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var employee = Employee.Create(Guid.NewGuid(), Valid with { ManagerId = first }, Now);
+        var registered = employee.CreationChanges().Single(change => change.Field == EmployeeFields.Manager);
+
+        var changed = employee.Edit(Valid with { ManagerId = second });
+        var removed = employee.Edit(Valid);
+
+        Assert.Equal(new EmployeeChange(EmployeeFields.Manager, NewValue: first.ToString()), registered);
+        Assert.Equal([new EmployeeChange(EmployeeFields.Manager, first.ToString(), second.ToString())], changed);
+        Assert.Equal([new EmployeeChange(EmployeeFields.Manager, second.ToString())], removed);
+        Assert.Equal((null, 3), (employee.ManagerId, employee.Version));
+    }
+
+    [Fact]
+    public void Nobody_is_their_own_manager()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), Valid, Now);
+
+        Assert.Throws<InvalidOperationException>(() => employee.Edit(Valid with { ManagerId = employee.Id, LastName = "Gil" }));
+        Assert.Equal((null, Valid.LastName, 1), (employee.ManagerId, employee.LastName, employee.Version));
+    }
+
+    [Theory]
+    [InlineData(null, true, null)]
+    [InlineData("   ", true, null)]
+    [InlineData(" Boss@Andina.example ", true, "Boss@Andina.example")]
+    [InlineData("not an email", false, null)]
+    public void The_email_of_a_manager_is_read_as_work_emails_are_kept(string? typed, bool readable, string? expected)
+    {
+        var read = Employee.TryReadManagerEmail(typed, out var email);
+
+        Assert.Equal((readable, expected), (read, email));
+    }
+
+    [Fact]
     public void A_change_of_personal_data_names_the_field_without_any_value()
     {
         var employee = Employee.Create(Guid.NewGuid(), Valid, Now);

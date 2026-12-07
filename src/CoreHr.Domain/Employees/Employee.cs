@@ -47,6 +47,8 @@ public sealed class Employee
 
     public string? Address { get; private set; }
 
+    public Guid? ManagerId { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     /// <summary>Grows with every change, so an edit made over older data can be told apart.</summary>
@@ -119,6 +121,28 @@ public sealed class Employee
         return !string.IsNullOrEmpty(term);
     }
 
+    /// <summary>
+    /// Reads the work email typed to name a manager. A blank text means no manager; a text that no work email can be
+    /// returns false.
+    /// </summary>
+    public static bool TryReadManagerEmail(string? typed, out string? email)
+    {
+        email = null;
+        if (string.IsNullOrWhiteSpace(typed))
+        {
+            return true;
+        }
+
+        if (!IsEmail(typed))
+        {
+            return false;
+        }
+
+        email = TextInput.CleanIdentifier(typed, MaxEmailLength);
+
+        return true;
+    }
+
     /// <summary>The fields given when the employee was registered, with values only where an edit would keep them.</summary>
     public IReadOnlyList<EmployeeChange> CreationChanges()
     {
@@ -133,6 +157,11 @@ public sealed class Employee
             new(EmployeeFields.Position, NewValue: PositionId.ToString()),
             new(EmployeeFields.Department, NewValue: DepartmentId.ToString()),
         ];
+
+        if (ManagerId is not null)
+        {
+            changes.Add(new(EmployeeFields.Manager, NewValue: ManagerId.ToString()));
+        }
 
         if (Phone is not null)
         {
@@ -156,6 +185,13 @@ public sealed class Employee
     public IReadOnlyList<EmployeeChange> Edit(EmployeeDetails details)
     {
         var next = Accepted(details);
+
+        // Only the direct case: longer loops need the rest of the company, see Hierarchy.WouldCreateCycle.
+        if (next.ManagerId == Id)
+        {
+            throw new InvalidOperationException("Nobody is their own manager.");
+        }
+
         var changes = new List<EmployeeChange>();
 
         Personal(FirstName != next.FirstName, EmployeeFields.FirstName);
@@ -166,6 +202,7 @@ public sealed class Employee
         Recorded(EmployeeFields.HireDate, Day(HireDate), Day(next.HireDate!.Value));
         Recorded(EmployeeFields.Position, PositionId.ToString(), next.PositionId.ToString());
         Recorded(EmployeeFields.Department, DepartmentId.ToString(), next.DepartmentId.ToString());
+        Recorded(EmployeeFields.Manager, ManagerId?.ToString(), next.ManagerId?.ToString());
         Personal(Phone != next.Phone, EmployeeFields.Phone);
         Personal(PersonalEmail != next.PersonalEmail, EmployeeFields.PersonalEmail);
         Personal(Address != next.Address, EmployeeFields.Address);
@@ -186,7 +223,7 @@ public sealed class Employee
             }
         }
 
-        void Recorded(string field, string oldValue, string newValue)
+        void Recorded(string field, string? oldValue, string? newValue)
         {
             if (oldValue != newValue)
             {
@@ -228,6 +265,7 @@ public sealed class Employee
         HireDate = details.HireDate!.Value;
         PositionId = details.PositionId;
         DepartmentId = details.DepartmentId;
+        ManagerId = details.ManagerId;
         Phone = details.Phone;
         PersonalEmail = details.PersonalEmail;
         Address = details.Address;
