@@ -1,3 +1,4 @@
+using CoreHr.Domain;
 using System.Security.Claims;
 using CoreHr.Api.Authentication;
 using CoreHr.Api.Companies;

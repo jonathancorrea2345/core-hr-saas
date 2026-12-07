@@ -1,6 +1,6 @@
-namespace CoreHr.Api.Authentication;
+namespace CoreHr.Domain;
 
-internal static class EmailAddresses
+public static class EmailAddresses
 {
     /// <summary>True for exactly one address, as typed: no list, no display name, no text around it.</summary>
     public static bool IsValid(string? value) =>

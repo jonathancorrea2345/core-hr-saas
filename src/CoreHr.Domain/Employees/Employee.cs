@@ -1,0 +1,179 @@
+using System.Globalization;
+
+namespace CoreHr.Domain.Employees;
+
+/// <summary>A person who works in a company. It may exist without a user account.</summary>
+public sealed class Employee
+{
+    public const int MaxNameLength = 100;
+    public const int MaxDocumentNumberLength = 50;
+    public const int MaxEmailLength = 254;
+    public const int MaxPhoneLength = 30;
+    public const int MaxAddressLength = 300;
+
+    // For EF Core.
+    private Employee()
+    {
+        FirstName = LastName = DocumentNumber = WorkEmail = string.Empty;
+    }
+
+    public Guid Id { get; private set; }
+
+    public Guid TenantId { get; private set; }
+
+    public string FirstName { get; private set; }
+
+    public string LastName { get; private set; }
+
+    public Guid DocumentTypeId { get; private set; }
+
+    public string DocumentNumber { get; private set; }
+
+    public string WorkEmail { get; private set; }
+
+    /// <summary>A calendar date: it means the same day in every time zone.</summary>
+    public DateOnly HireDate { get; private set; }
+
+    public Guid PositionId { get; private set; }
+
+    public Guid DepartmentId { get; private set; }
+
+    public string? Phone { get; private set; }
+
+    public string? PersonalEmail { get; private set; }
+
+    public string? Address { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public static Employee Create(Guid tenantId, EmployeeDetails details, DateTimeOffset now)
+    {
+        if (tenantId == Guid.Empty)
+        {
+            throw new ArgumentException("A tenant is required.", nameof(tenantId));
+        }
+
+        var employee = new Employee
+        {
+            Id = Guid.CreateVersion7(),
+            TenantId = tenantId,
+            CreatedAt = now.ToUniversalTime(),
+        };
+        employee.Apply(Accepted(details));
+
+        return employee;
+    }
+
+    /// <summary>The fields that are missing or not acceptable, named as in <see cref="EmployeeFields"/>.</summary>
+    public static IReadOnlyList<string> InvalidFields(EmployeeDetails details)
+    {
+        ArgumentNullException.ThrowIfNull(details);
+
+        var invalid = new List<string>();
+        Check(TextInput.Clean(details.FirstName, MaxNameLength) is not null, EmployeeFields.FirstName);
+        Check(TextInput.Clean(details.LastName, MaxNameLength) is not null, EmployeeFields.LastName);
+        Check(details.DocumentTypeId != Guid.Empty, EmployeeFields.DocumentType);
+        Check(TextInput.Clean(details.DocumentNumber, MaxDocumentNumberLength) is not null, EmployeeFields.DocumentNumber);
+        Check(IsEmail(details.WorkEmail), EmployeeFields.WorkEmail);
+        Check(details.HireDate is not null, EmployeeFields.HireDate);
+        Check(details.PositionId != Guid.Empty, EmployeeFields.Position);
+        Check(details.DepartmentId != Guid.Empty, EmployeeFields.Department);
+        Check(IsAbsentOr(details.Phone, value => TextInput.Clean(value, MaxPhoneLength) is not null), EmployeeFields.Phone);
+        Check(IsAbsentOr(details.PersonalEmail, IsEmail), EmployeeFields.PersonalEmail);
+        Check(IsAbsentOr(details.Address, value => TextInput.Clean(value, MaxAddressLength) is not null), EmployeeFields.Address);
+
+        return invalid;
+
+        void Check(bool valid, string field)
+        {
+            if (!valid)
+            {
+                invalid.Add(field);
+            }
+        }
+    }
+
+    /// <summary>Replaces the data and says which fields changed. Nothing changes when any field is invalid.</summary>
+    public IReadOnlyList<EmployeeChange> Edit(EmployeeDetails details)
+    {
+        var next = Accepted(details);
+        var changes = new List<EmployeeChange>();
+
+        Personal(FirstName != next.FirstName, EmployeeFields.FirstName);
+        Personal(LastName != next.LastName, EmployeeFields.LastName);
+        Personal(DocumentTypeId != next.DocumentTypeId, EmployeeFields.DocumentType);
+        Personal(DocumentNumber != next.DocumentNumber, EmployeeFields.DocumentNumber);
+        Personal(WorkEmail != next.WorkEmail, EmployeeFields.WorkEmail);
+        Recorded(EmployeeFields.HireDate, Day(HireDate), Day(next.HireDate!.Value));
+        Recorded(EmployeeFields.Position, PositionId.ToString(), next.PositionId.ToString());
+        Recorded(EmployeeFields.Department, DepartmentId.ToString(), next.DepartmentId.ToString());
+        Personal(Phone != next.Phone, EmployeeFields.Phone);
+        Personal(PersonalEmail != next.PersonalEmail, EmployeeFields.PersonalEmail);
+        Personal(Address != next.Address, EmployeeFields.Address);
+
+        Apply(next);
+
+        return changes;
+
+        void Personal(bool changed, string field)
+        {
+            if (changed)
+            {
+                changes.Add(new EmployeeChange(field));
+            }
+        }
+
+        void Recorded(string field, string oldValue, string newValue)
+        {
+            if (oldValue != newValue)
+            {
+                changes.Add(new EmployeeChange(field, oldValue, newValue));
+            }
+        }
+    }
+
+    // The details cleaned as they are kept; throws when any field is invalid.
+    private static EmployeeDetails Accepted(EmployeeDetails details)
+    {
+        var invalid = InvalidFields(details);
+        if (invalid.Count > 0)
+        {
+            // Only field names: the message may be logged, and the values are personal data.
+            throw new ArgumentException($"Invalid fields: {string.Join(", ", invalid)}.", nameof(details));
+        }
+
+        return details with
+        {
+            FirstName = TextInput.Clean(details.FirstName, MaxNameLength),
+            LastName = TextInput.Clean(details.LastName, MaxNameLength),
+            DocumentNumber = TextInput.Clean(details.DocumentNumber, MaxDocumentNumberLength),
+            WorkEmail = TextInput.Clean(details.WorkEmail, MaxEmailLength),
+            Phone = TextInput.Clean(details.Phone, MaxPhoneLength),
+            PersonalEmail = TextInput.Clean(details.PersonalEmail, MaxEmailLength),
+            Address = TextInput.Clean(details.Address, MaxAddressLength),
+        };
+    }
+
+    private void Apply(EmployeeDetails details)
+    {
+        FirstName = details.FirstName!;
+        LastName = details.LastName!;
+        DocumentTypeId = details.DocumentTypeId;
+        DocumentNumber = details.DocumentNumber!;
+        WorkEmail = details.WorkEmail!;
+        HireDate = details.HireDate!.Value;
+        PositionId = details.PositionId;
+        DepartmentId = details.DepartmentId;
+        Phone = details.Phone;
+        PersonalEmail = details.PersonalEmail;
+        Address = details.Address;
+    }
+
+    private static bool IsEmail(string? value) =>
+        TextInput.Clean(value, MaxEmailLength) is { } email && EmailAddresses.IsValid(email);
+
+    private static bool IsAbsentOr(string? value, Func<string, bool> valid) =>
+        string.IsNullOrWhiteSpace(value) || valid(value);
+
+    private static string Day(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}

@@ -1,12 +1,12 @@
 using System.Text;
 
-namespace CoreHr.Domain.Organization;
+namespace CoreHr.Domain;
 
-/// <summary>How the name of a department or a position is cleaned before it is checked and kept.</summary>
-internal static class OrganizationName
+/// <summary>How a typed text, such as a name or a document number, is cleaned before it is checked and kept.</summary>
+internal static class TextInput
 {
     /// <summary>
-    /// The trimmed name in composed Unicode form, so two ways of writing an accent are the same name; or null when it
+    /// The trimmed text in composed Unicode form, so two ways of writing an accent are the same text; or null when it
     /// is blank, longer than <paramref name="maxLength"/>, or holds a control character, half a character or a code
     /// point that is not a character.
     /// </summary>

@@ -58,13 +58,13 @@ public sealed class Department
     }
 
     /// <summary>Whether a name is acceptable: not blank, without control characters and at most <see cref="MaxNameLength"/> characters.</summary>
-    public static bool IsValidName(string? name) => OrganizationName.Clean(name, MaxNameLength) is not null;
+    public static bool IsValidName(string? name) => TextInput.Clean(name, MaxNameLength) is not null;
 
     private static string ValidName(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-        return OrganizationName.Clean(name, MaxNameLength) ?? throw new ArgumentException(
+        return TextInput.Clean(name, MaxNameLength) ?? throw new ArgumentException(
             $"The name has at most {MaxNameLength} characters and no control characters.", nameof(name));
     }
 }

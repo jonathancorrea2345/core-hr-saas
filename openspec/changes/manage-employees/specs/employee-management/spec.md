@@ -7,7 +7,7 @@ Permite a HR mantener el registro de las personas que trabajan en su empresa y e
 ## ADDED Requirements
 
 ### Requirement: Crear un empleado
-La API SHALL permitir a HR crear un empleado con nombre, apellido, tipo y número de documento, correo laboral, fecha de ingreso, cargo y departamento, todos obligatorios, y opcionalmente teléfono, correo personal y dirección. El empleado SHALL poder existir sin cuenta de usuario.
+La API SHALL permitir a HR crear un empleado con nombre, apellido, tipo y número de documento, correo laboral, fecha de ingreso, cargo y departamento, todos obligatorios, y opcionalmente teléfono, correo personal y dirección. El empleado SHALL poder existir sin cuenta de usuario. Los textos MUST guardarse sin espacios en los extremos y sin caracteres de control, con hasta 100 caracteres en nombre y apellido, 50 en el número de documento, 254 en los correos, 30 en el teléfono y 300 en la dirección.
 
 #### Scenario: Empleado nuevo
 - **WHEN** HR envía todos los datos obligatorios válidos
