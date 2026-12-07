@@ -1,6 +1,7 @@
 using CoreHr.Application.Tenancy;
 using CoreHr.Domain.Auditing;
 using CoreHr.Domain.Companies;
+using CoreHr.Domain.Employees;
 using CoreHr.Infrastructure.Accounts;
 using CoreHr.Domain.Organization;
 using CoreHr.Infrastructure.Tenancy;
@@ -25,6 +26,8 @@ public sealed class CoreHrDbContext(DbContextOptions<CoreHrDbContext> options, I
     public DbSet<Position> Positions => Set<Position>();
 
     public DbSet<IdentityDocumentType> IdentityDocumentTypes => Set<IdentityDocumentType>();
+
+    public DbSet<Employee> Employees => Set<Employee>();
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
@@ -58,6 +61,7 @@ public sealed class CoreHrDbContext(DbContextOptions<CoreHrDbContext> options, I
         modelBuilder.Entity<Department>().HasQueryFilter(department => department.TenantId == CurrentTenantId);
         modelBuilder.Entity<Position>().HasQueryFilter(position => position.TenantId == CurrentTenantId);
         modelBuilder.Entity<IdentityDocumentType>().HasQueryFilter(type => type.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Employee>().HasQueryFilter(employee => employee.TenantId == CurrentTenantId);
         modelBuilder.Entity<AuditEntry>().HasQueryFilter(entry => entry.TenantId == CurrentTenantId);
     }
 }
