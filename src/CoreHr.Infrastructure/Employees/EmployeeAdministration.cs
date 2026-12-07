@@ -26,12 +26,64 @@ public enum EmployeeStatus
 /// <param name="UnknownFields">The fields that point to nothing; only with <see cref="EmployeeStatus.UnknownReference"/>.</param>
 public sealed record EmployeeResult(EmployeeStatus Status, Employee? Employee = null, IReadOnlyList<string>? UnknownFields = null);
 
+/// <param name="Name">Part of the full name; already read with <see cref="Employee.TryReadNameSearch"/>.</param>
+public sealed record EmployeeSearch(string? Name, Guid? DepartmentId, Guid? PositionId, int Page);
+
+public sealed record EmployeeRow(
+    Guid Id, string FirstName, string LastName, string WorkEmail, string PositionName, string DepartmentName);
+
+public sealed record EmployeePage(IReadOnlyList<EmployeeRow> Rows, int Total);
+
 /// <summary>
 /// What HR does to the employees of its company. Each change and its audit entries are saved together.
 /// The caller must have checked the role of the account and that the details are valid.
 /// </summary>
 public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDbContext context)
 {
+    public const int PageSize = 20;
+
+    /// <summary>One page of the employees that match, ordered by last and first name.</summary>
+    public async Task<EmployeePage> SearchAsync(EmployeeSearch search, CancellationToken cancellationToken)
+    {
+        CompanyId();
+
+        var matching = context.Employees.AsNoTracking();
+        if (search.Name is { } name)
+        {
+            // What was typed is text, not a pattern.
+            var pattern = $"%{name.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_")}%";
+            matching = matching.Where(employee => EF.Functions.ILike(employee.FirstName + " " + employee.LastName, pattern, @"\"));
+        }
+
+        if (search.DepartmentId is { } departmentId)
+        {
+            matching = matching.Where(employee => employee.DepartmentId == departmentId);
+        }
+
+        if (search.PositionId is { } positionId)
+        {
+            matching = matching.Where(employee => employee.PositionId == positionId);
+        }
+
+        var total = await matching.CountAsync(cancellationToken);
+        var rows = await matching
+            .OrderBy(employee => employee.LastName.ToLower())
+            .ThenBy(employee => employee.FirstName.ToLower())
+            .ThenBy(employee => employee.Id)
+            .Skip((search.Page - 1) * PageSize)
+            .Take(PageSize)
+            .Select(employee => new EmployeeRow(
+                employee.Id,
+                employee.FirstName,
+                employee.LastName,
+                employee.WorkEmail,
+                context.Positions.Where(position => position.Id == employee.PositionId).Select(position => position.Name).Single(),
+                context.Departments.Where(department => department.Id == employee.DepartmentId).Select(department => department.Name).Single()))
+            .ToListAsync(cancellationToken);
+
+        return new EmployeePage(rows, total);
+    }
+
     public Task<Employee?> FindAsync(Guid employeeId, CancellationToken cancellationToken)
     {
         CompanyId();

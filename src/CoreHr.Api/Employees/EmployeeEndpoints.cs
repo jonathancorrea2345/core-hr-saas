@@ -13,9 +13,37 @@ internal static class EmployeeEndpoints
     {
         var employees = app.MapGroup("/employees").RequireAuthorization(DepartmentEndpoints.HrPolicy);
 
+        employees.MapGet("/", SearchAsync);
         employees.MapPost("/", CreateAsync);
         employees.MapGet("/{id:guid}", GetAsync);
         employees.MapPut("/{id:guid}", EditAsync);
+    }
+
+    private static async Task<IResult> SearchAsync(
+        string? name,
+        Guid? departmentId,
+        Guid? positionId,
+        int? page,
+        EmployeeAdministration administration,
+        CancellationToken cancellationToken)
+    {
+        // Capped so the number of rows to skip still fits.
+        var number = Math.Clamp(page ?? 1, 1, int.MaxValue / EmployeeAdministration.PageSize);
+
+        if (!Employee.TryReadNameSearch(name, out var term))
+        {
+            return Results.Ok(new EmployeeListResponse([], 0, number, EmployeeAdministration.PageSize));
+        }
+
+        var found = await administration.SearchAsync(
+            new EmployeeSearch(term, departmentId, positionId, number), cancellationToken);
+
+        return Results.Ok(new EmployeeListResponse(
+            [.. found.Rows.Select(row => new EmployeeSummary(
+                row.Id, row.FirstName, row.LastName, row.WorkEmail, row.PositionName, row.DepartmentName))],
+            found.Total,
+            number,
+            EmployeeAdministration.PageSize));
     }
 
     private static async Task<IResult> GetAsync(Guid id, EmployeeAdministration administration, CancellationToken cancellationToken) =>

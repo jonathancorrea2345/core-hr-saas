@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -20,11 +21,13 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Xunit.Abstractions;
 
 namespace CoreHr.Api.IntegrationTests;
 
 /// <summary>HR registers, reads and edits the employees of its company.</summary>
-public sealed class EmployeeEndpointTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>, IAsyncLifetime
+public sealed class EmployeeEndpointTests(DatabaseFixture database, ITestOutputHelper output)
+    : IClassFixture<DatabaseFixture>, IAsyncLifetime
 {
     private const string Path = "/employees";
     private const string Password = "Correct-Horse-9";
@@ -229,6 +232,126 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database) : IClassFixt
         Assert.Equal(recorded, (await EntriesAsync(hr.Company)).Count);
     }
 
+    // ---- Search
+
+    [Fact]
+    public async Task The_list_is_paged_by_20_ordered_by_last_and_first_name_with_the_total()
+    {
+        var hr = await HrAsync();
+        // 21 with the same last name, so the first name decides, and one that goes before them all.
+        await SeedAsync(hr, [.. Enumerable.Range(1, 21).Select(index => ($"N{index:00}", "perez")), ("Zoe", "Alvarez")]);
+
+        var first = await SearchAsync(hr, "");
+        var second = await SearchAsync(hr, "?page=2");
+        var beyond = await SearchAsync(hr, $"?page={int.MaxValue}");
+
+        Assert.Equal((22, 1, 20), (first.Total, first.Page, first.PageSize));
+        Assert.Equal(20, first.Items.Count);
+        Assert.Equal(("Alvarez", "N01"), (first.Items[0].LastName, first.Items[1].FirstName));
+        Assert.Equal(["N20", "N21"], second.Items.Select(item => item.FirstName));
+        Assert.Equal((22, 2), (second.Total, second.Page));
+        Assert.Empty(beyond.Items);
+        Assert.Equal(22, (await SearchAsync(hr, "?page=0")).Total);
+    }
+
+    [Fact]
+    public async Task Each_result_carries_what_the_list_shows_and_no_more()
+    {
+        var hr = await HrAsync();
+        var created = await CreateAsync(hr, hr.NewEmployee() with { Phone = "300", Address = "Calle 1" });
+
+        var json = await hr.Client.GetStringAsync(Path);
+
+        Assert.Equal(
+            new EmployeeSummary(created.Id, "Ana", "Restrepo", "ana@andina.example", "Analyst", "Sales"),
+            (await SearchAsync(hr, "")).Items.Single());
+        Assert.DoesNotContain("AB-123", json);
+        Assert.DoesNotContain("Calle 1", json);
+    }
+
+    [Theory]
+    [InlineData("an", new[] { "Ana", "Juan" })]
+    [InlineData("  GÓMEZ ", new[] { "Juan" })]
+    [InlineData("ana res", new[] { "Ana" })]
+    [InlineData("gómez", new[] { "Juan" })]
+    [InlineData("%", new string[0])]
+    [InlineData("_", new string[0])]
+    [InlineData("a\tn", new string[0])]
+    [InlineData("a￾", new string[0])]
+    public async Task The_name_filter_matches_part_of_the_name_as_typed(string typed, string[] expected)
+    {
+        var hr = await HrAsync();
+        await SeedAsync(hr, ("Ana", "Restrepo"), ("Juan", "Gómez"), ("Luis", "Diaz"));
+
+        var result = await SearchAsync(hr, $"?name={Uri.EscapeDataString(typed)}");
+
+        Assert.Equal(expected.Order(), result.Items.Select(item => item.FirstName).Order());
+        Assert.Equal(expected.Length, result.Total);
+    }
+
+    [Fact]
+    public async Task The_filters_combine()
+    {
+        var hr = await HrAsync();
+        await CreateAsync(hr, hr.NewEmployee());
+        await CreateAsync(hr, hr.NewEmployee() with
+        {
+            FirstName = "Andrea",
+            DocumentNumber = "CD-9",
+            WorkEmail = "andrea@andina.example",
+            PositionId = hr.OtherPositionId,
+        });
+
+        Assert.Equal(2, (await SearchAsync(hr, $"?name=an&departmentId={hr.DepartmentId}")).Total);
+        Assert.Equal("Andrea", (await SearchAsync(hr, $"?name=an&positionId={hr.OtherPositionId}")).Items.Single().FirstName);
+        Assert.Empty((await SearchAsync(hr, $"?name=andrea&positionId={hr.PositionId}")).Items);
+        Assert.Empty((await SearchAsync(hr, $"?departmentId={Guid.NewGuid()}")).Items);
+    }
+
+    [Fact]
+    public async Task Only_the_company_employees_are_found_even_asking_for_another_company_data()
+    {
+        var hr = await HrAsync();
+        var other = await HrAsync();
+        await CreateAsync(other, other.NewEmployee());
+
+        Assert.Equal(0, (await SearchAsync(hr, "")).Total);
+        Assert.Equal(0, (await SearchAsync(hr, $"?departmentId={other.DepartmentId}&positionId={other.PositionId}")).Total);
+    }
+
+    [Fact]
+    public async Task A_search_over_5000_employees_answers_in_under_2_seconds()
+    {
+        var hr = await HrAsync();
+        await SeedAsync(hr, [.. Enumerable.Range(1, 5000).Select(index => ($"Name{index}", $"Last{index % 100}"))]);
+        // The first request warms up the application, which is not what is measured.
+        await SearchAsync(hr, "");
+
+        var clock = Stopwatch.StartNew();
+        var result = await SearchAsync(hr, $"?name=name&departmentId={hr.DepartmentId}&positionId={hr.PositionId}&page=200");
+        clock.Stop();
+        output.WriteLine($"Search over 5000 employees: {clock.ElapsedMilliseconds} ms");
+
+        Assert.Equal((5000, 20), (result.Total, result.Items.Count));
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(2), $"It took {clock.ElapsedMilliseconds} ms.");
+    }
+
+    private static async Task<EmployeeListResponse> SearchAsync(Hr hr, string query) =>
+        (await hr.Client.GetFromJsonAsync<EmployeeListResponse>(Path + query))!;
+
+    // Written straight to the database: the API is not what is under test while filling it.
+    private async Task SeedAsync(Hr hr, params (string FirstName, string LastName)[] people)
+    {
+        await using var context = database.CreateAppContext(hr.Company.Id);
+        context.Employees.AddRange(people.Select((person, index) => Employee.Create(
+            hr.Company.Id,
+            new EmployeeDetails(
+                person.FirstName, person.LastName, hr.DocumentTypeId, $"S-{index}", $"s{index}@andina.example",
+                new DateOnly(2026, 1, 1), hr.PositionId, hr.DepartmentId),
+            Now)));
+        await context.SaveChangesAsync();
+    }
+
     // ---- Roles
 
     [Theory]
@@ -245,8 +368,9 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database) : IClassFixt
         var created = await client.PostAsJsonAsync(Path, request);
         var read = await client.GetAsync($"{Path}/{Guid.NewGuid()}");
         var edited = await client.PutAsJsonAsync($"{Path}/{Guid.NewGuid()}", request);
+        var listed = await client.GetAsync(Path);
 
-        Assert.All([created, read, edited], response => Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode));
+        Assert.All([created, read, edited, listed], response => Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode));
     }
 
     [Fact]

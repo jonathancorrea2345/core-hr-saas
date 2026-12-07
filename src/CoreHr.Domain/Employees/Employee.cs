@@ -93,6 +93,25 @@ public sealed class Employee
         }
     }
 
+    /// <summary>
+    /// Reads what was typed to search by name. A blank text gives no term, so it filters nothing; a text that no name
+    /// can hold returns false.
+    /// </summary>
+    public static bool TryReadNameSearch(string? typed, out string? term)
+    {
+        term = null;
+        if (string.IsNullOrWhiteSpace(typed))
+        {
+            return true;
+        }
+
+        // The longest full name: first name, a space and last name. Cleaned as names are, so an accent typed in two
+        // parts still finds them.
+        term = TextInput.Clean(typed, (MaxNameLength * 2) + 1);
+
+        return term is not null;
+    }
+
     /// <summary>The fields given when the employee was registered, with values only where an edit would keep them.</summary>
     public IReadOnlyList<EmployeeChange> CreationChanges()
     {
