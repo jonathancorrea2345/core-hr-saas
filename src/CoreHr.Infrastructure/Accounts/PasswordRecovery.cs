@@ -32,7 +32,7 @@ public sealed class PasswordRecovery(
         // The company is not known yet: find it, then act for it so Row-Level Security lets the account through.
         tenant.TenantId = await tenantLookup.FindAsync(email, cancellationToken);
         var account = await users.FindByEmailAsync(email);
-        if (account is null)
+        if (account is null || account.IsDeactivated)
         {
             return;
         }
@@ -78,7 +78,7 @@ public sealed class PasswordRecovery(
         email = email.Trim();
         tenant.TenantId = await tenantLookup.FindAsync(email, cancellationToken);
         var account = await users.FindByEmailAsync(email);
-        if (account is null)
+        if (account is null || account.IsDeactivated)
         {
             return new PasswordReset(PasswordResetOutcome.InvalidLink, []);
         }

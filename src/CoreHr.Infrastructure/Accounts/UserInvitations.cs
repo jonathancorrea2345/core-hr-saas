@@ -25,6 +25,7 @@ public enum ResendStatus
     Sent,
     NotFound,
     AlreadyActive,
+    Deactivated,
     MailFailed,
 }
 
@@ -97,6 +98,7 @@ public sealed class UserInvitations(
         tenant.TenantId = await tenantLookup.FindAsync(email, cancellationToken);
         var account = await users.FindByEmailAsync(email);
         if (account is null
+            || account.IsDeactivated
             || account.PasswordHash is not null
             || !await users.VerifyUserTokenAsync(account, InvitationTokenProviderOptions.ProviderName, Purpose, code))
         {
@@ -128,6 +130,11 @@ public sealed class UserInvitations(
         if (account is null)
         {
             return ResendStatus.NotFound;
+        }
+
+        if (account.IsDeactivated)
+        {
+            return ResendStatus.Deactivated;
         }
 
         if (account.PasswordHash is not null)

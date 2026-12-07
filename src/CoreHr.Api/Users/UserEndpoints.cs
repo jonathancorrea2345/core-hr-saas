@@ -76,6 +76,8 @@ internal static class UserEndpoints
             ResendStatus.Sent => Results.NoContent(),
             ResendStatus.AlreadyActive => Results.Problem(
                 statusCode: StatusCodes.Status409Conflict, title: "The account already has a password."),
+            ResendStatus.Deactivated => Results.Problem(
+                statusCode: StatusCodes.Status409Conflict, title: "The account is deactivated."),
             ResendStatus.MailFailed => Results.Problem(
                 statusCode: StatusCodes.Status502BadGateway, title: "The invitation email could not be sent."),
             // The same answer for an account of another company and for one that does not exist.

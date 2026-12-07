@@ -33,6 +33,7 @@ public sealed class SignInService(
             != PasswordVerificationResult.Failed;
 
         if (account is null
+            || account.IsDeactivated
             || !await CompanyAllowsSignInAsync(account, cancellationToken)
             || await users.IsLockedOutAsync(account))
         {
