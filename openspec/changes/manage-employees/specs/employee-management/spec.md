@@ -7,7 +7,7 @@ Permite a HR mantener el registro de las personas que trabajan en su empresa y e
 ## ADDED Requirements
 
 ### Requirement: Crear un empleado
-La API SHALL permitir a HR crear un empleado con nombre, apellido, tipo y número de documento, correo laboral, fecha de ingreso, cargo y departamento, todos obligatorios, y opcionalmente teléfono, correo personal y dirección. El empleado SHALL poder existir sin cuenta de usuario. Los textos MUST guardarse sin espacios en los extremos y sin caracteres de control, con hasta 100 caracteres en nombre y apellido, 50 en el número de documento, 254 en los correos, 30 en el teléfono y 300 en la dirección.
+La API SHALL permitir a HR crear un empleado con nombre, apellido, tipo y número de documento, correo laboral, fecha de ingreso, cargo y departamento, todos obligatorios, y opcionalmente teléfono, correo personal y dirección. El empleado SHALL poder existir sin cuenta de usuario.
 
 #### Scenario: Empleado nuevo
 - **WHEN** HR envía todos los datos obligatorios válidos
@@ -20,6 +20,13 @@ La API SHALL permitir a HR crear un empleado con nombre, apellido, tipo y númer
 #### Scenario: Referencia ajena
 - **WHEN** el cargo, departamento o tipo de documento no existe o es de otra empresa
 - **THEN** la API responde 400 con el mismo mensaje en ambos casos
+
+### Requirement: Formato de los textos
+Los textos MUST guardarse sin espacios en los extremos y sin caracteres de control, con hasta 100 caracteres en nombre y apellido, 50 en el número de documento, 254 en los correos, 30 en el teléfono y 300 en la dirección. Un opcional en blanco SHALL guardarse como ausente.
+
+#### Scenario: Texto demasiado largo
+- **WHEN** HR envía un número de documento de 51 caracteres
+- **THEN** la API responde 400 indicando el campo y no se guarda nada
 
 ### Requirement: Unicidad por empresa
 El documento (tipo y número) y el correo laboral MUST ser únicos dentro de la empresa, sin distinguir mayúsculas ni espacios en los extremos. Otra empresa SHALL poder usar los mismos.
