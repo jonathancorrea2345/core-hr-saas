@@ -204,6 +204,60 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CoreHr.Domain.Employees.EmployeeAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<string>("DepartmentPath")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("department_path");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_from");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("employee_id");
+
+                    b.Property<Guid?>("ManagerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("manager_id");
+
+                    b.Property<Guid>("PositionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("position_id");
+
+                    b.Property<string>("PositionName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("position_name");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ManagerId");
+
+                    b.HasIndex("TenantId", "EmployeeId", "EffectiveFrom")
+                        .IsUnique()
+                        .HasDatabaseName("ix_employee_assignments_day");
+
+                    b.ToTable("employee_assignments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_employee_assignments_manager_not_self", "manager_id <> employee_id");
+                        });
+                });
+
             modelBuilder.Entity("CoreHr.Domain.Organization.Department", b =>
                 {
                     b.Property<Guid>("Id")
@@ -420,6 +474,22 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CoreHr.Domain.Employees.EmployeeAssignment", b =>
+                {
+                    b.HasOne("CoreHr.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EmployeeId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoreHr.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ManagerId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("CoreHr.Domain.Organization.Department", b =>

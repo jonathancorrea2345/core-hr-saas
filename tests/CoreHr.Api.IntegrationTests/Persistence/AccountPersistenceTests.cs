@@ -181,7 +181,7 @@ public class AccountPersistenceTests(DatabaseFixture database) : IClassFixture<D
 
         var tables = (string)(await command.ExecuteScalarAsync())!;
 
-        Assert.Equal("__EFMigrationsHistory,accounts,audit_entries,companies,departments,employees,identity_document_types,positions", tables);
+        Assert.Equal("__EFMigrationsHistory,accounts,audit_entries,companies,departments,employee_assignments,employees,identity_document_types,positions", tables);
     }
 
     private static string NewEmail() => $"user-{Guid.NewGuid():N}@example.com";
