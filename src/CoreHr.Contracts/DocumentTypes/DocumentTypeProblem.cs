@@ -1,0 +1,11 @@
+namespace CoreHr.Contracts.DocumentTypes;
+
+/// <summary>The titles of the problems the API answers, so a client can tell them apart without guessing at texts.</summary>
+public static class DocumentTypeProblem
+{
+    public const string DuplicateNameTitle = "A document type with this name already exists.";
+
+    public const string NotFoundTitle = "The document type does not exist.";
+
+    public const string InvalidNameTitle = "The name is required and has at most 100 characters.";
+}

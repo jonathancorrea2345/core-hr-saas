@@ -53,6 +53,10 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("old_value");
 
+                    b.Property<Guid?>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");

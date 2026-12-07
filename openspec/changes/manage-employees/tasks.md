@@ -5,7 +5,7 @@ Cada grupo es una rama, con `/code-review` y `/security-review` antes de integra
 ## 1. Tipos de documento
 
 - [x] 1.1 Tabla, permisos, política y tipos de las empresas existentes y nuevas; verificar con pruebas contra PostgreSQL
-- [ ] 1.2 API para listar y administrar, con auditoría (`subject_id`); verificar con pruebas de integración de rechazos, roles y aislamiento
+- [x] 1.2 API para listar y administrar, con auditoría (`subject_id`); verificar con pruebas de integración de rechazos, roles y aislamiento
 - [ ] 1.3 Pantalla en la configuración de la empresa y documentación en `docs/design.md`; verificar con pruebas de la web y en el navegador a 1920 y 390 px
 
 ## 2. Empleados en el dominio y la API

@@ -21,6 +21,7 @@ internal sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEn
         builder.Property(entry => entry.Field).HasColumnName("field");
         builder.Property(entry => entry.OldValue).HasColumnName("old_value");
         builder.Property(entry => entry.NewValue).HasColumnName("new_value");
+        builder.Property(entry => entry.SubjectId).HasColumnName("subject_id");
 
         builder.HasIndex(entry => new { entry.TenantId, entry.OccurredAt });
 

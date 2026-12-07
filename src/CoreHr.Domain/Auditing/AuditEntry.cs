@@ -9,6 +9,9 @@ public sealed class AuditEntry
     public const string AccountInvited = "account.invited";
     public const string AccountDeactivated = "account.deactivated";
     public const string AccountRoleChanged = "account.role_changed";
+    public const string DocumentTypeCreated = "document_type.created";
+    public const string DocumentTypeRenamed = "document_type.renamed";
+    public const string DocumentTypeDeleted = "document_type.deleted";
 
     // For EF Core.
     private AuditEntry()
@@ -32,6 +35,9 @@ public sealed class AuditEntry
 
     public string? NewValue { get; private set; }
 
+    /// <summary>The record that changed, when the action is about one of many in the company.</summary>
+    public Guid? SubjectId { get; private set; }
+
     public static AuditEntry Create(
         Guid tenantId,
         Guid accountId,
@@ -39,7 +45,8 @@ public sealed class AuditEntry
         string action,
         string? field = null,
         string? oldValue = null,
-        string? newValue = null)
+        string? newValue = null,
+        Guid? subjectId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(action);
 
@@ -53,6 +60,7 @@ public sealed class AuditEntry
             Field = field,
             OldValue = oldValue,
             NewValue = newValue,
+            SubjectId = subjectId,
         };
     }
 }

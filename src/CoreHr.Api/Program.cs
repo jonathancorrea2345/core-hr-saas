@@ -2,6 +2,7 @@ using CoreHr.Api.Authentication;
 using CoreHr.Api.Companies;
 using CoreHr.Api.Users;
 using CoreHr.Api.Departments;
+using CoreHr.Api.DocumentTypes;
 using CoreHr.Api.Positions;
 using CoreHr.Domain.Accounts;
 using CoreHr.Api.Health;
@@ -62,11 +63,13 @@ builder.Services.AddScoped<PlatformCompanies>();
 builder.Services.AddScoped<CompanyRegistration>();
 builder.Services.AddDepartmentAdministration();
 builder.Services.AddPositionAdministration();
+builder.Services.AddDocumentTypeAdministration();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(CompanyEndpoints.PlatformAdminPolicy, policy => policy.RequireRole(nameof(AccountRole.PlatformAdmin)));
     options.AddPolicy(CompanyConfigurationEndpoints.CompanyAdminPolicy, policy => policy.RequireRole(nameof(AccountRole.CompanyAdmin)));
     options.AddPolicy(DepartmentEndpoints.HrPolicy, policy => policy.RequireRole(nameof(AccountRole.Hr)));
+    options.AddPolicy(DocumentTypeEndpoints.ReaderPolicy, policy => policy.RequireRole(nameof(AccountRole.CompanyAdmin), nameof(AccountRole.Hr)));
 });
 
 var app = builder.Build();
@@ -95,5 +98,6 @@ app.MapCompanyConfiguration();
 app.MapUsers();
 app.MapDepartments();
 app.MapPositions();
+app.MapDocumentTypes();
 
 app.Run();

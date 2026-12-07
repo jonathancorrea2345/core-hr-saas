@@ -28,11 +28,18 @@ public sealed class IdentityDocumentType
             throw new ArgumentException("A tenant is required.", nameof(tenantId));
         }
 
-        var cleaned = OrganizationName.Clean(name, MaxNameLength) ?? throw new ArgumentException(
-            $"The name is required, has at most {MaxNameLength} characters and no control characters.", nameof(name));
-
-        return new IdentityDocumentType(Guid.CreateVersion7(), tenantId, cleaned, now.ToUniversalTime());
+        return new IdentityDocumentType(Guid.CreateVersion7(), tenantId, ValidName(name), now.ToUniversalTime());
     }
+
+    /// <summary>Gives the type another name, with the same rules as when it was created.</summary>
+    public void Rename(string name) => Name = ValidName(name);
+
+    /// <summary>Whether a name is acceptable: not blank, without control characters and at most <see cref="MaxNameLength"/> characters.</summary>
+    public static bool IsValidName(string? name) => OrganizationName.Clean(name, MaxNameLength) is not null;
+
+    private static string ValidName(string name) =>
+        OrganizationName.Clean(name, MaxNameLength) ?? throw new ArgumentException(
+            $"The name is required, has at most {MaxNameLength} characters and no control characters.", nameof(name));
 
     /// <summary>What every company starts with, named in its default language.</summary>
     public static IReadOnlyList<IdentityDocumentType> Defaults(Guid tenantId, string language, DateTimeOffset now)
