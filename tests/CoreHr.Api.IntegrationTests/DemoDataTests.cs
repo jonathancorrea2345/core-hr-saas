@@ -121,6 +121,38 @@ public class DemoDataTests(DatabaseFixture database) : IClassFixture<DatabaseFix
         Assert.Throws<InvalidOperationException>(() => publicCompany.CreateClient());
     }
 
+    [Fact]
+    public async Task Each_company_gets_a_small_department_tree_and_positions()
+    {
+        await using var api = CreateApi("Development");
+        _ = api.CreateClient();
+
+        foreach (var identifier in new[] { "andina-logistica", "harbor-analytics" })
+        {
+            var ofCompany = $"tenant_id = (SELECT id FROM companies WHERE identifier = '{identifier}')";
+            Assert.Equal(2L, await CountAsync($"SELECT count(*) FROM departments WHERE parent_id IS NULL AND {ofCompany}"));
+            Assert.Equal(2L, await CountAsync($"SELECT count(*) FROM departments WHERE parent_id IS NOT NULL AND {ofCompany}"));
+            Assert.Equal(4L, await CountAsync($"SELECT count(*) FROM positions WHERE {ofCompany}"));
+        }
+    }
+
+    [Fact]
+    public async Task Starting_again_does_not_duplicate_departments_or_positions_whatever_their_letter_case()
+    {
+        await using (var first = CreateApi("Development"))
+        {
+            _ = first.CreateClient();
+        }
+
+        await ExecuteAsync("UPDATE departments SET name = upper(name); UPDATE positions SET name = upper(name)");
+
+        await using var second = CreateApi("Development");
+        _ = second.CreateClient();
+
+        Assert.Equal(8L, await CountAsync("SELECT count(*) FROM departments"));
+        Assert.Equal(8L, await CountAsync("SELECT count(*) FROM positions"));
+    }
+
     private WebApplicationFactory<Program> CreateApi(string environment, string? platformPassword = null, string? companyPassword = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
@@ -152,6 +184,14 @@ public class DemoDataTests(DatabaseFixture database) : IClassFixture<DatabaseFix
         client.DefaultRequestHeaders.Authorization = new("Bearer", token);
 
         return (await client.GetFromJsonAsync<CurrentAccountResponse>("/auth/me"))!;
+    }
+
+    private async Task ExecuteAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(database.AdminConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
     }
 
     private async Task<long> CountAsync(string sql)

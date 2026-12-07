@@ -12,5 +12,5 @@ Cada grupo va en su propia rama, con `/code-review` antes de integrarlo a `main`
 ## 2. T28: pantallas, datos demo y cierre
 
 - [x] 2.1 Página `/positions` solo para HR, con la lista, formularios de crear y renombrar, confirmación de eliminar con botón `danger`, entrada «Cargos» en el menú y textos en español e inglés; pruebas de cada rechazo, API caída, otros roles y textos en español; revisión en el navegador a 1920 y 390 px.
-- [ ] 2.2 Datos demo de departamentos y cargos por empresa, repetibles; pruebas de la carga y de que repetirla no duplica.
+- [x] 2.2 Datos demo de departamentos y cargos por empresa, repetibles; pruebas de la carga y de que repetirla no duplica.
 - [ ] 2.3 Recorrido completo contra la API real con Docker Compose, README, `docs/design.md` con los riesgos aceptados y las pantallas revisadas, sincronizar las especificaciones y archivar el cambio.
