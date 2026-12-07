@@ -1,0 +1,14 @@
+namespace CoreHr.Contracts.Employees;
+
+/// <summary>The titles of the problems the API answers, so a client can tell them apart without guessing at texts.</summary>
+public static class EmployeeProblem
+{
+    /// <summary>The answer also lists each invalid field by name.</summary>
+    public const string InvalidTitle = "The employee data is not valid.";
+
+    public const string DuplicateDocumentTitle = "Another employee already has this document.";
+
+    public const string DuplicateWorkEmailTitle = "Another employee already has this work email.";
+
+    public const string NotFoundTitle = "The employee does not exist.";
+}

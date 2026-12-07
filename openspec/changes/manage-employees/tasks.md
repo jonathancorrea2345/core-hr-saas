@@ -12,7 +12,7 @@ Cada grupo es una rama, con `/code-review` y `/security-review` antes de integra
 
 - [x] 2.1 Entidad y reglas del empleado; verificar con pruebas de dominio
 - [x] 2.2 Tabla `employees` con claves compuestas, índices únicos, permisos y política; verificar con pruebas contra PostgreSQL
-- [ ] 2.3 Crear, consultar y editar con auditoría sin valores personales; verificar con pruebas de integración, incluidas las altas simultáneas
+- [x] 2.3 Crear, consultar y editar con auditoría sin valores personales; verificar con pruebas de integración, incluidas las altas simultáneas
 - [ ] 2.4 Búsqueda paginada; verificar los filtros y medir menos de 2 segundos con 5.000 empleados
 - [ ] 2.5 Impedir eliminar departamentos, cargos y tipos en uso, con su mensaje en la web; verificar con pruebas de integración y de la web
 

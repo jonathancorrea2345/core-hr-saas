@@ -93,6 +93,39 @@ public sealed class Employee
         }
     }
 
+    /// <summary>The fields given when the employee was registered, with values only where an edit would keep them.</summary>
+    public IReadOnlyList<EmployeeChange> CreationChanges()
+    {
+        List<EmployeeChange> changes =
+        [
+            new(EmployeeFields.FirstName),
+            new(EmployeeFields.LastName),
+            new(EmployeeFields.DocumentType),
+            new(EmployeeFields.DocumentNumber),
+            new(EmployeeFields.WorkEmail),
+            new(EmployeeFields.HireDate, NewValue: Day(HireDate)),
+            new(EmployeeFields.Position, NewValue: PositionId.ToString()),
+            new(EmployeeFields.Department, NewValue: DepartmentId.ToString()),
+        ];
+
+        if (Phone is not null)
+        {
+            changes.Add(new(EmployeeFields.Phone));
+        }
+
+        if (PersonalEmail is not null)
+        {
+            changes.Add(new(EmployeeFields.PersonalEmail));
+        }
+
+        if (Address is not null)
+        {
+            changes.Add(new(EmployeeFields.Address));
+        }
+
+        return changes;
+    }
+
     /// <summary>Replaces the data and says which fields changed. Nothing changes when any field is invalid.</summary>
     public IReadOnlyList<EmployeeChange> Edit(EmployeeDetails details)
     {

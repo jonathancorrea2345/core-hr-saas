@@ -82,6 +82,26 @@ public class EmployeeTests
         Assert.Throws<ArgumentException>(() => Employee.Create(Guid.Empty, Valid, Now));
 
     [Fact]
+    public void Creating_reports_each_field_given_and_values_only_for_position_department_and_hire_date()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), Valid with { Phone = "300" }, Now);
+
+        Assert.Equal(
+            [
+                new EmployeeChange(EmployeeFields.FirstName),
+                new EmployeeChange(EmployeeFields.LastName),
+                new EmployeeChange(EmployeeFields.DocumentType),
+                new EmployeeChange(EmployeeFields.DocumentNumber),
+                new EmployeeChange(EmployeeFields.WorkEmail),
+                new EmployeeChange(EmployeeFields.HireDate, NewValue: "2026-03-01"),
+                new EmployeeChange(EmployeeFields.Position, NewValue: Valid.PositionId.ToString()),
+                new EmployeeChange(EmployeeFields.Department, NewValue: Valid.DepartmentId.ToString()),
+                new EmployeeChange(EmployeeFields.Phone),
+            ],
+            employee.CreationChanges());
+    }
+
+    [Fact]
     public void Editing_without_changes_reports_none()
     {
         var employee = Employee.Create(Guid.NewGuid(), Valid, Now);

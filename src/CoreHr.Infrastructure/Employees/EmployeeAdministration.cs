@@ -1,0 +1,168 @@
+using CoreHr.Domain.Auditing;
+using CoreHr.Domain.Employees;
+using CoreHr.Infrastructure.Persistence;
+using CoreHr.Infrastructure.Tenancy;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace CoreHr.Infrastructure.Employees;
+
+public enum EmployeeStatus
+{
+    Done,
+
+    /// <summary>No such employee in the company: one of another company is as missing as one that does not exist.</summary>
+    NotFound,
+
+    /// <summary>A position, department or document type that the company does not have.</summary>
+    UnknownReference,
+
+    DuplicateDocument,
+
+    DuplicateWorkEmail,
+}
+
+/// <param name="UnknownFields">The fields that point to nothing; only with <see cref="EmployeeStatus.UnknownReference"/>.</param>
+public sealed record EmployeeResult(EmployeeStatus Status, Employee? Employee = null, IReadOnlyList<string>? UnknownFields = null);
+
+/// <summary>
+/// What HR does to the employees of its company. Each change and its audit entries are saved together.
+/// The caller must have checked the role of the account and that the details are valid.
+/// </summary>
+public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDbContext context)
+{
+    public Task<Employee?> FindAsync(Guid employeeId, CancellationToken cancellationToken)
+    {
+        CompanyId();
+
+        // A query, not a lookup by key: the tenant filter and Row-Level Security leave only this company's employees.
+        return context.Employees.AsNoTracking().SingleOrDefaultAsync(employee => employee.Id == employeeId, cancellationToken);
+    }
+
+    public async Task<EmployeeResult> CreateAsync(Guid accountId, EmployeeDetails details, CancellationToken cancellationToken)
+    {
+        var employee = Employee.Create(CompanyId(), details, DateTimeOffset.UtcNow);
+        var unknown = await UnknownReferencesAsync(details, cancellationToken);
+        if (unknown.Count > 0)
+        {
+            return new EmployeeResult(EmployeeStatus.UnknownReference, UnknownFields: unknown);
+        }
+
+        context.Employees.Add(employee);
+        Record(accountId, AuditEntry.EmployeeCreated, employee.Id, employee.CreationChanges());
+
+        var result = await SaveAsync(cancellationToken);
+
+        return result.Status == EmployeeStatus.Done ? result with { Employee = employee } : result;
+    }
+
+    public async Task<EmployeeResult> EditAsync(
+        Guid accountId, Guid employeeId, EmployeeDetails details, CancellationToken cancellationToken)
+    {
+        CompanyId();
+
+        // The row stays locked until the change is saved, so the old values recorded are the ones it replaces.
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var employee = await context.Employees
+            .FromSql($"SELECT * FROM employees WHERE id = {employeeId} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (employee is null)
+        {
+            return new EmployeeResult(EmployeeStatus.NotFound);
+        }
+
+        var unknown = await UnknownReferencesAsync(details, cancellationToken);
+        if (unknown.Count > 0)
+        {
+            return new EmployeeResult(EmployeeStatus.UnknownReference, UnknownFields: unknown);
+        }
+
+        var changes = employee.Edit(details);
+        if (changes.Count == 0)
+        {
+            return new EmployeeResult(EmployeeStatus.Done);
+        }
+
+        Record(accountId, AuditEntry.EmployeeEdited, employee.Id, changes);
+        var result = await SaveAsync(cancellationToken);
+        if (result.Status == EmployeeStatus.Done)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return result;
+    }
+
+    private async Task<IReadOnlyList<string>> UnknownReferencesAsync(EmployeeDetails details, CancellationToken cancellationToken)
+    {
+        var unknown = new List<string>();
+        if (!await context.IdentityDocumentTypes.AnyAsync(type => type.Id == details.DocumentTypeId, cancellationToken))
+        {
+            unknown.Add(EmployeeFields.DocumentType);
+        }
+
+        if (!await context.Positions.AnyAsync(position => position.Id == details.PositionId, cancellationToken))
+        {
+            unknown.Add(EmployeeFields.Position);
+        }
+
+        if (!await context.Departments.AnyAsync(department => department.Id == details.DepartmentId, cancellationToken))
+        {
+            unknown.Add(EmployeeFields.Department);
+        }
+
+        return unknown;
+    }
+
+    private void Record(Guid accountId, string action, Guid employeeId, IReadOnlyList<EmployeeChange> changes)
+    {
+        var companyId = CompanyId();
+        var occurredAt = DateTimeOffset.UtcNow;
+        context.AuditEntries.AddRange(changes.Select(change => AuditEntry.Create(
+            companyId, accountId, occurredAt, action, change.Field, change.OldValue, change.NewValue, employeeId)));
+    }
+
+    // The database decides: two requests at the same moment cannot both win, and a position, department or type
+    // deleted after it was found is reported as unknown.
+    private async Task<EmployeeResult> SaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException violation && Explain(violation) is { } result)
+        {
+            return result;
+        }
+
+        return new EmployeeResult(EmployeeStatus.Done);
+    }
+
+    private static EmployeeResult? Explain(PostgresException violation) =>
+        (violation.SqlState, violation.ConstraintName) switch
+        {
+            (PostgresErrorCodes.UniqueViolation, "ix_employees_document") => new(EmployeeStatus.DuplicateDocument),
+            (PostgresErrorCodes.UniqueViolation, "ix_employees_work_email") => new(EmployeeStatus.DuplicateWorkEmail),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_employees_identity_document_types_tenant_id_document_type_id") =>
+                Unknown(EmployeeFields.DocumentType),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_employees_positions_tenant_id_position_id") =>
+                Unknown(EmployeeFields.Position),
+            (PostgresErrorCodes.ForeignKeyViolation, "FK_employees_departments_tenant_id_department_id") =>
+                Unknown(EmployeeFields.Department),
+            _ => null,
+        };
+
+    private static EmployeeResult Unknown(string field) =>
+        new(EmployeeStatus.UnknownReference, UnknownFields: [field]);
+
+    private Guid CompanyId() =>
+        tenant.TenantId ?? throw new InvalidOperationException("Administering employees needs the company of the caller.");
+}
+
+public static class EmployeeAdministrationExtensions
+{
+    /// <summary>Registers the service that keeps the employees of a company.</summary>
+    public static IServiceCollection AddEmployeeAdministration(this IServiceCollection services) =>
+        services.AddScoped<EmployeeAdministration>();
+}

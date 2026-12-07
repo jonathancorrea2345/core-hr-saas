@@ -12,6 +12,8 @@ public sealed class AuditEntry
     public const string DocumentTypeCreated = "document_type.created";
     public const string DocumentTypeRenamed = "document_type.renamed";
     public const string DocumentTypeDeleted = "document_type.deleted";
+    public const string EmployeeCreated = "employee.created";
+    public const string EmployeeEdited = "employee.edited";
 
     // For EF Core.
     private AuditEntry()

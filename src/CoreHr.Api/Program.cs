@@ -3,6 +3,8 @@ using CoreHr.Api.Companies;
 using CoreHr.Api.Users;
 using CoreHr.Api.Departments;
 using CoreHr.Api.DocumentTypes;
+using CoreHr.Api.Employees;
+using CoreHr.Infrastructure.Employees;
 using CoreHr.Api.Positions;
 using CoreHr.Domain.Accounts;
 using CoreHr.Api.Health;
@@ -64,6 +66,7 @@ builder.Services.AddScoped<CompanyRegistration>();
 builder.Services.AddDepartmentAdministration();
 builder.Services.AddPositionAdministration();
 builder.Services.AddDocumentTypeAdministration();
+builder.Services.AddEmployeeAdministration();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(CompanyEndpoints.PlatformAdminPolicy, policy => policy.RequireRole(nameof(AccountRole.PlatformAdmin)));
@@ -99,5 +102,6 @@ app.MapUsers();
 app.MapDepartments();
 app.MapPositions();
 app.MapDocumentTypes();
+app.MapEmployees();
 
 app.Run();
