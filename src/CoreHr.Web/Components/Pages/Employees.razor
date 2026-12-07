@@ -42,9 +42,9 @@
         <label for="departmentId">@L["Department"]</label>
         <select id="departmentId" name="departmentId">
             <option value="">@L["AllDepartments"]</option>
-            @foreach (var department in _departments)
+            @foreach (var (id, path) in _departments)
             {
-                <option value="@department.Id" selected="@(department.Id == _departmentId)">@department.Name</option>
+                <option value="@id" selected="@(id == _departmentId)">@path</option>
             }
         </select>
 
@@ -94,7 +94,7 @@
                                 <td role="cell" data-label="@L["EmployeeName"]"><a href="/employees/@employee.Id/edit">@($"{employee.LastName}, {employee.FirstName}")</a></td>
                                 <td role="cell" data-label="@L["WorkEmail"]">@employee.WorkEmail</td>
                                 <td role="cell" data-label="@L["Position"]">@employee.PositionName</td>
-                                <td role="cell" data-label="@L["Department"]">@employee.DepartmentName</td>
+                                <td role="cell" data-label="@L["Department"]">@Department(employee)</td>
                             </tr>
                         }
                     </tbody>
@@ -121,7 +121,7 @@
 </MudPaper>
 
 @code {
-    private IReadOnlyList<DepartmentResponse> _departments = [];
+    private IReadOnlyList<(Guid Id, string Path)> _departments = [];
     private IReadOnlyList<PositionResponse> _positions = [];
     private EmployeeListResponse? _found;
     private string? _name;
@@ -182,9 +182,13 @@
         }
 
         _found = found.Value;
-        _departments = departments.Value ?? [];
+        _departments = DepartmentPaths.From(departments.Value ?? []);
         _positions = positions.Value ?? [];
     }
+
+    // The name alone only if the department was created after the list of departments was read.
+    private string Department(EmployeeSummary employee) =>
+        _departments.FirstOrDefault(department => department.Id == employee.DepartmentId).Path ?? employee.DepartmentName;
 
     // False, after sending the user where it belongs, when the API did not give the data.
     private bool Accepted(ApiResult result)

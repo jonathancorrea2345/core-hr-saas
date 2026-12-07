@@ -30,7 +30,7 @@ public sealed record EmployeeResult(EmployeeStatus Status, Employee? Employee = 
 public sealed record EmployeeSearch(string? Name, Guid? DepartmentId, Guid? PositionId, int Page);
 
 public sealed record EmployeeRow(
-    Guid Id, string FirstName, string LastName, string WorkEmail, string PositionName, string DepartmentName);
+    Guid Id, string FirstName, string LastName, string WorkEmail, string PositionName, string DepartmentName, Guid DepartmentId);
 
 public sealed record EmployeePage(IReadOnlyList<EmployeeRow> Rows, int Total);
 
@@ -78,7 +78,7 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
                 employee.LastName,
                 employee.WorkEmail,
                 context.Positions.Where(position => position.Id == employee.PositionId).Select(position => position.Name).Single(),
-                context.Departments.Where(department => department.Id == employee.DepartmentId).Select(department => department.Name).Single()))
+                context.Departments.Where(department => department.Id == employee.DepartmentId).Select(department => department.Name).Single(), employee.DepartmentId))
             .ToListAsync(cancellationToken);
 
         return new EmployeePage(rows, total);

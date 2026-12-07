@@ -30,6 +30,8 @@ Ver `proposal.md`. Las tablas de empresa usan `tenant_id`, filtro de EF Core y R
 - [Al rechazar un formulario hay que volver a escribirlo] → la página se vuelve a mostrar con lo escrito, sin redirigir.
 - [La búsqueda por nombre con `lower(...) LIKE` recorre los empleados de la empresa] → medir con 5.000 antes de agregar un índice de texto.
 
+- [Dos ediciones simultáneas del mismo empleado: la última reemplaza a la otra sin aviso] → aceptado en 4A; el control de versión va en 4B, antes de usar datos reales.
+
 ## Migration Plan
 
 Una migración crea las tablas, sus políticas y permisos, agrega `subject_id` e inserta los tipos de documento de las empresas existentes. No transforma datos.
@@ -41,3 +43,4 @@ Una migración crea las tablas, sus políticas y permisos, agrega `subject_id` e
 - Lista `/employees` en español, con filtros, dos páginas y un nombre y un correo largos, a 1920 y 390 px.
 - Alta `/employees/new` (vacía y con un rechazo real por correo repetido) y edición `/employees/{id}/edit`, en español, a 1920 y 390 px, con las confirmaciones en la lista.
 - Tras permitir que los formularios se encojan: alta de empleado a 390 px, lista a 1920 px e inicio de sesión a 1920 y 390 px.
+- Todos los formularios tras los ajustes de la revisión, en español, a 1920 y 390 px: ingreso, recuperación y restablecimiento de contraseña, aceptación de invitación, cambio de contraseña, empresa, tipos de documento, usuarios, registro de empresa, departamentos, cargos, y lista, alta y edición de empleados.

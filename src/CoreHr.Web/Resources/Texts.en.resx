@@ -196,4 +196,5 @@
   <data name="EmployeeSaved" xml:space="preserve"><value>The changes were saved.</value></data>
   <data name="NewEmployee" xml:space="preserve"><value>New employee</value></data>
   <data name="Optional" xml:space="preserve"><value>{0} (optional)</value></data>
+  <data name="CurrentSelection" xml:space="preserve"><value>Current selection</value></data>
 </root>

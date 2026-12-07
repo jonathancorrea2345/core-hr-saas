@@ -40,7 +40,7 @@ internal static class EmployeeEndpoints
 
         return Results.Ok(new EmployeeListResponse(
             [.. found.Rows.Select(row => new EmployeeSummary(
-                row.Id, row.FirstName, row.LastName, row.WorkEmail, row.PositionName, row.DepartmentName))],
+                row.Id, row.FirstName, row.LastName, row.WorkEmail, row.PositionName, row.DepartmentName, row.DepartmentId))],
             found.Total,
             number,
             EmployeeAdministration.PageSize));

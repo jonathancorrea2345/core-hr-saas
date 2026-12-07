@@ -7,7 +7,8 @@ public sealed record EmployeeSummary(
     string LastName,
     string WorkEmail,
     string PositionName,
-    string DepartmentName);
+    string DepartmentName,
+    Guid DepartmentId);
 
 /// <summary>One page of a search.</summary>
 /// <param name="Total">How many employees match, in all the pages.</param>

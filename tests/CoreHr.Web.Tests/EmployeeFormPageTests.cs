@@ -124,6 +124,46 @@ public class EmployeeFormPageTests
         AssertKept(web, page);
     }
 
+    [Fact]
+    public async Task Departments_with_the_same_name_are_told_apart_by_their_parents()
+    {
+        await using var web = new WebHarness();
+        var finance = new FakeApiState.FakeDepartment("Support", web.State.Departments[0].Id);
+        var sales = new FakeApiState.FakeDepartment("Support", web.State.Departments[1].Id);
+        web.State.Departments.AddRange([finance, sales]);
+        web.State.Employees[0].DepartmentId = sales.Id;
+        var client = await web.SignedInAsync(Hr);
+
+        var form = await WebHarness.GetAsync(client, New);
+        var list = await WebHarness.GetAsync(client, "/employees");
+
+        foreach (var page in new[] { form, list })
+        {
+            Assert.Contains($">Finance / Support</option>", page);
+            Assert.Contains($">Sales / Support</option>", page);
+            // Each one sits right after its parent, in the order the API gives.
+            Assert.True(page.IndexOf(finance.Id.ToString(), StringComparison.Ordinal)
+                < page.IndexOf(web.State.Departments[1].Id.ToString(), StringComparison.Ordinal));
+        }
+
+        Assert.Contains("data-label=\"Department\">Sales / Support</td>", list);
+    }
+
+    [Fact]
+    public async Task When_the_api_is_down_the_choices_stay_with_the_rest_of_what_was_typed()
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Hr);
+        var typed = Typed(web);
+        web.State.Unreachable = true;
+
+        var page = await BodyAsync(await WebHarness.PostFormAsync(client, New, New, typed));
+
+        Assert.Contains("Current selection", page);
+        AssertKept(web, page);
+        Assert.Equal(2, web.State.Employees.Count);
+    }
+
     // ---- Editing
 
     [Fact]

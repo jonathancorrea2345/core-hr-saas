@@ -39,7 +39,11 @@
             <label for="documentTypeId">@L["EmployeeDocumentType"]</label>
             <InputSelect id="documentTypeId" @bind-Value="Model.DocumentTypeId" required>
                 <option value="">@L["ChooseOne"]</option>
-                @foreach (var type in _documentTypes)
+                @if (Kept(_documentTypes, Model.DocumentTypeId))
+                {
+                    <option value="@Model.DocumentTypeId" selected>@L["CurrentSelection"]</option>
+                }
+                @foreach (var type in _documentTypes ?? [])
                 {
                     <option value="@type.Id" selected="@(type.Id.ToString() == Model.DocumentTypeId)">@type.Name</option>
                 }
@@ -57,7 +61,11 @@
             <label for="positionId">@L["Position"]</label>
             <InputSelect id="positionId" @bind-Value="Model.PositionId" required>
                 <option value="">@L["ChooseOne"]</option>
-                @foreach (var position in _positions)
+                @if (Kept(_positions, Model.PositionId))
+                {
+                    <option value="@Model.PositionId" selected>@L["CurrentSelection"]</option>
+                }
+                @foreach (var position in _positions ?? [])
                 {
                     <option value="@position.Id" selected="@(position.Id.ToString() == Model.PositionId)">@position.Name</option>
                 }
@@ -66,9 +74,13 @@
             <label for="departmentId">@L["Department"]</label>
             <InputSelect id="departmentId" @bind-Value="Model.DepartmentId" required>
                 <option value="">@L["ChooseOne"]</option>
-                @foreach (var department in _departments)
+                @if (Kept(_departments, Model.DepartmentId))
                 {
-                    <option value="@department.Id" selected="@(department.Id.ToString() == Model.DepartmentId)">@department.Name</option>
+                    <option value="@Model.DepartmentId" selected>@L["CurrentSelection"]</option>
+                }
+                @foreach (var (id, path) in _departments ?? [])
+                {
+                    <option value="@id" selected="@(id.ToString() == Model.DepartmentId)">@path</option>
                 }
             </InputSelect>
 
@@ -104,9 +116,10 @@
         ["address"] = "EmployeeAddress",
     };
 
-    private IReadOnlyList<DocumentTypeResponse> _documentTypes = [];
-    private IReadOnlyList<PositionResponse> _positions = [];
-    private IReadOnlyList<DepartmentResponse> _departments = [];
+    // Null while a list could not be loaded.
+    private IReadOnlyList<DocumentTypeResponse>? _documentTypes;
+    private IReadOnlyList<PositionResponse>? _positions;
+    private IReadOnlyList<(Guid Id, string Path)>? _departments;
     private string? _problem;
     private bool _unavailable;
 
@@ -145,11 +158,15 @@
             return;
         }
 
+        _documentTypes = types.Value ?? [];
+
         var positions = await Api.ListPositionsAsync(CancellationToken.None);
         if (!Accepted(positions))
         {
             return;
         }
+
+        _positions = positions.Value ?? [];
 
         var departments = await Api.ListDepartmentsAsync(CancellationToken.None);
         if (!Accepted(departments))
@@ -157,10 +174,11 @@
             return;
         }
 
-        _documentTypes = types.Value ?? [];
-        _positions = positions.Value ?? [];
-        _departments = departments.Value ?? [];
+        _departments = DepartmentPaths.From(departments.Value ?? []);
     }
+
+    // A list that did not load cannot show what was chosen, and an unshown choice would be lost.
+    private static bool Kept<T>(IReadOnlyList<T>? list, string? chosen) => list is null && !string.IsNullOrEmpty(chosen);
 
     private async Task SubmitAsync()
     {

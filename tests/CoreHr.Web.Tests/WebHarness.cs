@@ -775,7 +775,8 @@ internal sealed partial class WebHarness : IAsyncDisposable
                     e.LastName,
                     e.WorkEmail,
                     state.Positions.Single(p => p.Id == e.PositionId).Name,
-                    state.Departments.Single(d => d.Id == e.DepartmentId).Name))],
+                    state.Departments.Single(d => d.Id == e.DepartmentId).Name,
+                    e.DepartmentId))],
                 matching.Count,
                 page,
                 20));
