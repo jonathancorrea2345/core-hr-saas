@@ -15,7 +15,7 @@
         <dd>@User?.FindFirstValue(ClaimTypes.Email)</dd>
 
         <dt>@L["Role"]</dt>
-        <dd>@RoleName(User?.FindFirstValue(ClaimTypes.Role))</dd>
+        <dd>@RoleTexts.Display(L, User?.FindFirstValue(ClaimTypes.Role))</dd>
 
         @if (User?.FindFirstValue(SignInEndpoints.CompanyClaim) is { } company)
         {
@@ -35,9 +35,6 @@
     private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
     private ClaimsPrincipal? User { get; set; }
-
-    // A role without a translated name is shown as it comes.
-    private string RoleName(string? role) => RoleTexts.KeyOf(role) is { } key ? L[key] : role ?? "";
 
     protected override async Task OnInitializedAsync() => User = (await AuthenticationState).User;
 }

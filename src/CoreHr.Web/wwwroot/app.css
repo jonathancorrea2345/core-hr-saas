@@ -182,7 +182,7 @@ h1:focus {
 }
 
 /* Links inside the content are recognisable as links; the app bar and MudBlazor buttons keep their own look. */
-.mud-main-content a:not(.mud-button-root) {
+.mud-main-content a:not([class*="mud-"]) {
     color: #594ae2;
     text-decoration: underline;
 }
@@ -190,4 +190,10 @@ h1:focus {
 /* In a form the select has the same size as the text fields around it. */
 .sign-in-form select {
     padding: 0.6rem 0.75rem;
+}
+
+/* Cards are as wide as a form needs; the ones that hold a table or a tree opt in to the full width. */
+.mud-main-content .mud-paper:not(.wide-card) {
+    max-width: 40rem;
+    margin-inline: auto;
 }

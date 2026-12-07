@@ -42,4 +42,21 @@ public class TableLayoutTests
         Assert.Matches(new Regex(@"<div class=""table-scroll"">\s*<table class=""data-table"">"), page);
         Assert.Equal(web.State.Companies.Count, Regex.Matches(page, "<div class=\"row-actions\">").Count);
     }
+
+    [Theory]
+    [InlineData("admin@andina.example", "/users", true)]
+    [InlineData("platform@corehr.example", "/companies", true)]
+    [InlineData("hr@andina.example", "/departments", true)]
+    [InlineData("admin@andina.example", "/account", false)]
+    [InlineData("admin@andina.example", "/company", false)]
+    [InlineData("admin@andina.example", "/change-password", false)]
+    public async Task Only_the_cards_with_a_table_or_a_tree_use_the_full_width(string email, string path, bool wide)
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(email);
+
+        var page = await WebHarness.GetAsync(client, path);
+
+        Assert.Equal(wide, page.Contains("wide-card"));
+    }
 }
