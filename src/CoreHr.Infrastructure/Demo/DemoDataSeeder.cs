@@ -146,6 +146,8 @@ public static class DemoDataSeeder
 
     // Only a company without employees gets them, all in one save, so what HR registered or edited is never touched.
     // They go into whatever departments, positions and document types the company has by then.
+    private const int DemoSecondLevel = 4;
+
     private static async Task EnsureEmployeesAsync(
         CoreHrDbContext context, DemoCompany demo, Guid companyId, CancellationToken cancellationToken)
     {
@@ -166,11 +168,20 @@ public static class DemoDataSeeder
             return;
         }
 
-        var employees = demo.Employees.Select((fullName, index) =>
+        // Three levels: the first employee has no manager, the next four report to them and everyone else is shared out
+        // among those four. Managers come first in the list, so each one already exists and was hired earlier.
+        var employees = new List<Employee>(demo.Employees.Length);
+        foreach (var (index, fullName) in demo.Employees.Index())
         {
             var names = fullName.Split(' ', 2);
+            var managerId = index switch
+            {
+                0 => (Guid?)null,
+                <= DemoSecondLevel => employees[0].Id,
+                _ => employees[1 + ((index - 1) % DemoSecondLevel)].Id,
+            };
 
-            return Employee.Create(
+            employees.Add(Employee.Create(
                 companyId,
                 new EmployeeDetails(
                     names[0],
@@ -180,9 +191,10 @@ public static class DemoDataSeeder
                     $"{MailboxFor(fullName)}@{demo.EmailDomain}",
                     new DateOnly(2021, 1, 11).AddMonths(index * 3),
                     positions[index % positions.Count],
-                    departments[index % departments.Count]),
-                DateTimeOffset.UtcNow);
-        }).ToList();
+                    departments[index % departments.Count],
+                    ManagerId: managerId),
+                DateTimeOffset.UtcNow));
+        }
 
         var departmentsById = await context.Departments.AsNoTracking().ToDictionaryAsync(d => d.Id, cancellationToken);
         var positionNames = await context.Positions.ToDictionaryAsync(p => p.Id, p => p.Name, cancellationToken);

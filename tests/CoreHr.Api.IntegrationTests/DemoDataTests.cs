@@ -188,6 +188,41 @@ public class DemoDataTests(DatabaseFixture database) : IClassFixture<DatabaseFix
     }
 
     [Fact]
+    public async Task Each_company_gets_three_levels_of_managers_and_starting_again_changes_nothing()
+    {
+        // Who has no manager, who reports to that person and who reports to those.
+        const string levels =
+            "WITH RECURSIVE tree AS (SELECT id, tenant_id, 1 AS level FROM employees WHERE manager_id IS NULL "
+            + "UNION ALL SELECT e.id, e.tenant_id, t.level + 1 FROM employees e JOIN tree t ON e.manager_id = t.id) "
+            + "SELECT count(*) FROM tree WHERE tenant_id = (SELECT id FROM companies WHERE identifier = '{0}') AND level = {1}";
+        const string snapshot =
+            "SELECT count(*) FROM employees e JOIN employee_assignments a ON a.employee_id = e.id "
+            + "AND a.manager_id IS NOT DISTINCT FROM e.manager_id";
+
+        await using (var api = CreateApi("Development"))
+        {
+            _ = api.CreateClient();
+        }
+
+        var first = await CountAsync(snapshot);
+        await using var again = CreateApi("Development");
+        _ = again.CreateClient();
+
+        foreach (var identifier in new[] { "andina-logistica", "harbor-analytics" })
+        {
+            Assert.Equal(1L, await CountAsync(string.Format(levels, identifier, 1)));
+            Assert.Equal(4L, await CountAsync(string.Format(levels, identifier, 2)));
+            Assert.Equal(13L, await CountAsync(string.Format(levels, identifier, 3)));
+            Assert.Equal(0L, await CountAsync(string.Format(levels, identifier, 4)));
+        }
+
+        // Every initial entry names the manager the employee has.
+        Assert.Equal(36L, first);
+        Assert.Equal(first, await CountAsync(snapshot));
+        Assert.Equal(36L, await CountAsync("SELECT count(*) FROM employee_assignments"));
+    }
+
+    [Fact]
     public async Task Each_demo_employee_starts_its_history_with_what_it_has()
     {
         await using var api = CreateApi("Development");
