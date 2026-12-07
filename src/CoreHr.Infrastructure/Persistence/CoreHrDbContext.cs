@@ -22,6 +22,8 @@ public sealed class CoreHrDbContext(DbContextOptions<CoreHrDbContext> options, I
 
     public DbSet<Department> Departments => Set<Department>();
 
+    public DbSet<Position> Positions => Set<Position>();
+
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -52,6 +54,7 @@ public sealed class CoreHrDbContext(DbContextOptions<CoreHrDbContext> options, I
         modelBuilder.Entity<Company>().HasQueryFilter(company => company.Id == CurrentTenantId);
         modelBuilder.Entity<Account>().HasQueryFilter(account => account.TenantId == CurrentTenantId);
         modelBuilder.Entity<Department>().HasQueryFilter(department => department.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Position>().HasQueryFilter(position => position.TenantId == CurrentTenantId);
         modelBuilder.Entity<AuditEntry>().HasQueryFilter(entry => entry.TenantId == CurrentTenantId);
     }
 }

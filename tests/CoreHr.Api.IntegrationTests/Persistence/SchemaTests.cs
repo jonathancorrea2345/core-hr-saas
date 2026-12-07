@@ -12,6 +12,7 @@ public class SchemaTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
     [Theory]
     [InlineData("companies", "created_at,default_language,id,identifier,name,status,time_zone")]
     [InlineData("departments", "created_at,id,name,parent_id,tenant_id")]
+    [InlineData("positions", "created_at,id,name,tenant_id")]
     public async Task Tables_have_the_specified_columns(string table, string columns)
     {
         var actual = await ScalarAsync<string>(
