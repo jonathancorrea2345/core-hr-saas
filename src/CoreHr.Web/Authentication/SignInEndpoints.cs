@@ -11,6 +11,7 @@ internal static class SignInEndpoints
     public const string MustChangePasswordClaim = "must_change_password";
     public const string PlatformAdminPolicy = "PlatformAdmin";
     public const string CompanyAdminPolicy = "CompanyAdmin";
+    public const string HrPolicy = "Hr";
     internal const string AccessTokenName = "access_token";
     private const string AccountPath = "/account";
 
@@ -45,6 +46,7 @@ internal static class SignInEndpoints
         {
             options.AddPolicy(PlatformAdminPolicy, policy => policy.RequireRole("PlatformAdmin"));
             options.AddPolicy(CompanyAdminPolicy, policy => policy.RequireRole("CompanyAdmin"));
+            options.AddPolicy(HrPolicy, policy => policy.RequireRole("Hr"));
         });
         services.AddCascadingAuthenticationState();
 

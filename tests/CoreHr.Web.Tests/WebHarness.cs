@@ -22,6 +22,7 @@ internal sealed class FakeApiState
         ["admin@andina.example"] = new("CompanyAdmin", "Andina Foods", false),
         ["new-admin@andina.example"] = new("CompanyAdmin", "Andina Foods", true),
         ["employee@andina.example"] = new("Employee", "Andina Foods", false),
+        ["hr@andina.example"] = new("Hr", "Andina Foods", false),
     };
 
     /// <summary>Accounts whose session the API rejects with 401, as when the company is suspended.</summary>
@@ -86,6 +87,22 @@ internal sealed class FakeApiState
         public string Role { get; set; } = role;
 
         public string Status { get; set; } = status;
+    }
+
+    /// <summary>The departments of the company that HR sees: a root with a child, and another root.</summary>
+    public List<FakeDepartment> Departments { get; } =
+    [
+        new("Finance", null),
+        new("Sales", null),
+    ];
+
+    public sealed class FakeDepartment(string name, Guid? parentId)
+    {
+        public Guid Id { get; } = Guid.NewGuid();
+
+        public string Name { get; set; } = name;
+
+        public Guid? ParentId { get; set; } = parentId;
     }
 
     public const string ValidInvitationCode = "valid-invitation";
@@ -346,6 +363,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 "/auth/change-password" => await ChangePasswordAsync(request, email, account, token),
                 "/company" => await ConfigurationAsync(request, account, token),
                 _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, email, account, path, token),
+                _ when path == "/departments" || path.StartsWith("/departments/", StringComparison.Ordinal) => await DepartmentsAsync(request, account, path, token),
                 _ => new HttpResponseMessage(HttpStatusCode.NotFound),
             };
         }
@@ -626,6 +644,116 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 : $"{ApiToken}:{email}#{account.SessionVersion}";
 
             return account.CurrentToken;
+        }
+
+        private async Task<HttpResponseMessage> DepartmentsAsync(
+            HttpRequestMessage request, FakeApiState.FakeAccount account, string path, CancellationToken token)
+        {
+            if (account.Role != "Hr")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            var departments = state.Departments;
+            bool Taken(string name, Guid? parentId, Guid? except) =>
+                departments.Any(d => d.Id != except && d.ParentId == parentId && string.Equals(d.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+
+            if (path == "/departments" && request.Method == HttpMethod.Get)
+            {
+                return Json(departments.OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase).Select(d => new { d.Id, d.Name, d.ParentId }));
+            }
+
+            if (path == "/departments" && request.Method == HttpMethod.Post)
+            {
+                var body = (await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Departments.DepartmentRequest>(token))!;
+                if (string.IsNullOrWhiteSpace(body.Name) || body.Name.Trim().Length > 100)
+                {
+                    return Problem(HttpStatusCode.BadRequest, CoreHr.Contracts.Departments.DepartmentProblem.InvalidNameTitle);
+                }
+
+                if (body.ParentId is { } parent && departments.All(d => d.Id != parent))
+                {
+                    return Problem(HttpStatusCode.BadRequest, CoreHr.Contracts.Departments.DepartmentProblem.ParentNotFoundTitle);
+                }
+
+                if (Taken(body.Name, body.ParentId, null))
+                {
+                    return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Departments.DepartmentProblem.DuplicateNameTitle);
+                }
+
+                var created = new FakeApiState.FakeDepartment(body.Name.Trim(), body.ParentId);
+                departments.Add(created);
+
+                return new HttpResponseMessage(HttpStatusCode.Created)
+                {
+                    Content = JsonContent.Create(new { created.Id, created.Name, created.ParentId }),
+                };
+            }
+
+            if (!Guid.TryParse(path["/departments/".Length..], out var id))
+            {
+                return new HttpResponseMessage(HttpStatusCode.NotFound);
+            }
+
+            var department = departments.FirstOrDefault(d => d.Id == id);
+            if (department is null)
+            {
+                return Problem(HttpStatusCode.NotFound, CoreHr.Contracts.Departments.DepartmentProblem.NotFoundTitle);
+            }
+
+            if (request.Method == HttpMethod.Delete)
+            {
+                if (departments.Any(d => d.ParentId == id))
+                {
+                    return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Departments.DepartmentProblem.HasChildrenTitle);
+                }
+
+                departments.Remove(department);
+
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
+            var update = (await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Departments.DepartmentRequest>(token))!;
+            if (string.IsNullOrWhiteSpace(update.Name) || update.Name.Trim().Length > 100)
+            {
+                return Problem(HttpStatusCode.BadRequest, CoreHr.Contracts.Departments.DepartmentProblem.InvalidNameTitle);
+            }
+
+            if (update.ParentId is { } newParent && departments.All(d => d.Id != newParent))
+            {
+                return Problem(HttpStatusCode.BadRequest, CoreHr.Contracts.Departments.DepartmentProblem.ParentNotFoundTitle);
+            }
+
+            // The same rule as the API: the new parent cannot be the department or one of its descendants.
+            bool Cycle(Guid? candidate)
+            {
+                for (var steps = 0; candidate is { } c && steps <= departments.Count; steps++)
+                {
+                    if (c == id)
+                    {
+                        return true;
+                    }
+
+                    candidate = departments.FirstOrDefault(d => d.Id == c)?.ParentId;
+                }
+
+                return false;
+            }
+
+            if (update.ParentId != department.ParentId && Cycle(update.ParentId))
+            {
+                return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Departments.DepartmentProblem.CycleTitle);
+            }
+
+            if (Taken(update.Name, update.ParentId, id))
+            {
+                return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Departments.DepartmentProblem.DuplicateNameTitle);
+            }
+
+            department.Name = update.Name.Trim();
+            department.ParentId = update.ParentId;
+
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
         }
 
         private static HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };

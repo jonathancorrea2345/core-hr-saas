@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using CoreHr.Contracts.Authentication;
 using CoreHr.Contracts.Companies;
+using CoreHr.Contracts.Departments;
 using CoreHr.Contracts.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -82,6 +83,18 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
 
     public async Task<ApiResult> DeactivateUserAsync(Guid userId, CancellationToken cancellationToken) =>
         await SendAsync<object>(HttpMethod.Post, $"/users/{userId}/deactivation", null, cancellationToken);
+
+    public Task<ApiResult<IReadOnlyList<DepartmentResponse>>> ListDepartmentsAsync(CancellationToken cancellationToken) =>
+        SendAsync<IReadOnlyList<DepartmentResponse>>(HttpMethod.Get, "/departments", null, cancellationToken);
+
+    public async Task<ApiResult> CreateDepartmentAsync(string name, Guid? parentId, CancellationToken cancellationToken) =>
+        await SendAsync<DepartmentResponse>(HttpMethod.Post, "/departments", new DepartmentRequest(name, parentId), cancellationToken);
+
+    public async Task<ApiResult> UpdateDepartmentAsync(Guid id, string name, Guid? parentId, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Put, $"/departments/{id}", new DepartmentRequest(name, parentId), cancellationToken);
+
+    public async Task<ApiResult> DeleteDepartmentAsync(Guid id, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Delete, $"/departments/{id}", null, cancellationToken);
 
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {

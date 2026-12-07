@@ -103,4 +103,25 @@
   <data name="DeactivationWarning" xml:space="preserve"><value>This cannot be undone. The person loses access for good and the email stays taken.</value></data>
   <data name="ConfirmDeactivate" xml:space="preserve"><value>Yes, deactivate</value></data>
   <data name="BackToUsers" xml:space="preserve"><value>Back to users</value></data>
+  <data name="Departments" xml:space="preserve"><value>Departments</value></data>
+  <data name="CreateDepartment" xml:space="preserve"><value>New department</value></data>
+  <data name="CreateDepartmentButton" xml:space="preserve"><value>Create</value></data>
+  <data name="DepartmentName" xml:space="preserve"><value>Name</value></data>
+  <data name="ParentDepartment" xml:space="preserve"><value>Parent department</value></data>
+  <data name="TopLevel" xml:space="preserve"><value>(top level)</value></data>
+  <data name="DeleteDepartment" xml:space="preserve"><value>Delete</value></data>
+  <data name="DepartmentCreated" xml:space="preserve"><value>The department was created.</value></data>
+  <data name="DepartmentUpdated" xml:space="preserve"><value>The department was updated.</value></data>
+  <data name="DepartmentDeleted" xml:space="preserve"><value>The department was deleted.</value></data>
+  <data name="DuplicateDepartmentName" xml:space="preserve"><value>Another department with this name already exists under the same parent.</value></data>
+  <data name="DepartmentCycle" xml:space="preserve"><value>A department cannot be moved under itself or under one of its descendants.</value></data>
+  <data name="DepartmentHasChildren" xml:space="preserve"><value>A department with subdepartments cannot be deleted. Delete or move them first.</value></data>
+  <data name="InvalidDepartmentName" xml:space="preserve"><value>The name is required and has at most 100 characters.</value></data>
+  <data name="ParentDepartmentNotFound" xml:space="preserve"><value>The parent department does not exist.</value></data>
+  <data name="DepartmentNotFound" xml:space="preserve"><value>The department does not exist.</value></data>
+  <data name="DepartmentRejected" xml:space="preserve"><value>The change could not be made.</value></data>
+  <data name="ConfirmDepartmentDeletion" xml:space="preserve"><value>Delete this department?</value></data>
+  <data name="DepartmentDeletionWarning" xml:space="preserve"><value>This cannot be undone. The department is removed for good.</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>Yes, delete</value></data>
+  <data name="BackToDepartments" xml:space="preserve"><value>Back to departments</value></data>
 </root>

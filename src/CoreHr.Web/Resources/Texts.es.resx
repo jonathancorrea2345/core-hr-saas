@@ -103,4 +103,25 @@
   <data name="DeactivationWarning" xml:space="preserve"><value>No se puede deshacer. La persona pierde el acceso para siempre y el correo queda ocupado.</value></data>
   <data name="ConfirmDeactivate" xml:space="preserve"><value>Sí, desactivar</value></data>
   <data name="BackToUsers" xml:space="preserve"><value>Volver a usuarios</value></data>
+  <data name="Departments" xml:space="preserve"><value>Departamentos</value></data>
+  <data name="CreateDepartment" xml:space="preserve"><value>Nuevo departamento</value></data>
+  <data name="CreateDepartmentButton" xml:space="preserve"><value>Crear</value></data>
+  <data name="DepartmentName" xml:space="preserve"><value>Nombre</value></data>
+  <data name="ParentDepartment" xml:space="preserve"><value>Departamento superior</value></data>
+  <data name="TopLevel" xml:space="preserve"><value>(nivel superior)</value></data>
+  <data name="DeleteDepartment" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="DepartmentCreated" xml:space="preserve"><value>El departamento se creó.</value></data>
+  <data name="DepartmentUpdated" xml:space="preserve"><value>El departamento se actualizó.</value></data>
+  <data name="DepartmentDeleted" xml:space="preserve"><value>El departamento se eliminó.</value></data>
+  <data name="DuplicateDepartmentName" xml:space="preserve"><value>Ya existe otro departamento con este nombre bajo el mismo superior.</value></data>
+  <data name="DepartmentCycle" xml:space="preserve"><value>Un departamento no puede quedar bajo sí mismo ni bajo uno de sus descendientes.</value></data>
+  <data name="DepartmentHasChildren" xml:space="preserve"><value>Un departamento con subdepartamentos no se puede eliminar. Elimínalos o muévelos primero.</value></data>
+  <data name="InvalidDepartmentName" xml:space="preserve"><value>El nombre es obligatorio y tiene hasta 100 caracteres.</value></data>
+  <data name="ParentDepartmentNotFound" xml:space="preserve"><value>El departamento superior no existe.</value></data>
+  <data name="DepartmentNotFound" xml:space="preserve"><value>El departamento no existe.</value></data>
+  <data name="DepartmentRejected" xml:space="preserve"><value>No se pudo hacer el cambio.</value></data>
+  <data name="ConfirmDepartmentDeletion" xml:space="preserve"><value>¿Eliminar este departamento?</value></data>
+  <data name="DepartmentDeletionWarning" xml:space="preserve"><value>No se puede deshacer. El departamento se elimina para siempre.</value></data>
+  <data name="ConfirmDelete" xml:space="preserve"><value>Sí, eliminar</value></data>
+  <data name="BackToDepartments" xml:space="preserve"><value>Volver a departamentos</value></data>
 </root>

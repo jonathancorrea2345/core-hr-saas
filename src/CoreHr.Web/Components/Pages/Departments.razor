@@ -1,0 +1,173 @@
+@page "/departments"
+@attribute [Authorize(Policy = SignInEndpoints.HrPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.Departments
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["Departments"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["Departments"]</MudText>
+
+    @if (Created == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["DepartmentCreated"]</MudAlert>
+    }
+    else if (Updated == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["DepartmentUpdated"]</MudAlert>
+    }
+    else if (Deleted == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["DepartmentDeleted"]</MudAlert>
+    }
+    else if (ErrorText is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L[ErrorText]</MudAlert>
+    }
+
+    @if (_unavailable || Error == "unavailable")
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@L["CreateDepartment"]</MudText>
+    @* A plain form: no interactive circuit is needed to keep the tree. *@
+    <form method="post" action="/departments/create" class="sign-in-form">
+        <AntiforgeryToken />
+
+        <label for="name">@L["DepartmentName"]</label>
+        <input id="name" name="name" type="text" maxlength="100" autocomplete="off" required />
+
+        <label for="parentId">@L["ParentDepartment"]</label>
+        <select id="parentId" name="parentId">
+            <option value="">@L["TopLevel"]</option>
+            @foreach (var department in _all)
+            {
+                <option value="@department.Id">@department.Name</option>
+            }
+        </select>
+
+        <button type="submit">@L["CreateDepartmentButton"]</button>
+    </form>
+
+    @if (_all.Count > 0)
+    {
+        <ul class="department-tree">
+            @foreach (var root in ChildrenOf(null))
+            {
+                @Node(root)
+            }
+        </ul>
+    }
+</MudPaper>
+
+@code {
+    private IReadOnlyList<DepartmentResponse> _all = [];
+    private ILookup<Guid?, DepartmentResponse> _byParent = Array.Empty<DepartmentResponse>().ToLookup(d => d.ParentId);
+    private bool _unavailable;
+
+    [SupplyParameterFromQuery]
+    private string? Error { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Created { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Updated { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Deleted { get; set; }
+
+    // The text key of the reason the API gave, or nothing when there was no error to explain.
+    private string? ErrorText => Error switch
+    {
+        "duplicate-name" => "DuplicateDepartmentName",
+        "cycle" => "DepartmentCycle",
+        "has-children" => "DepartmentHasChildren",
+        "invalid-name" => "InvalidDepartmentName",
+        "parent-not-found" => "ParentDepartmentNotFound",
+        "not-found" => "DepartmentNotFound",
+        "rejected" => "DepartmentRejected",
+        _ => null,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.ListDepartmentsAsync(CancellationToken.None);
+
+        switch (result.Status)
+        {
+            case ApiStatus.Success:
+                _all = result.Value ?? [];
+                _byParent = _all.ToLookup(department => department.ParentId);
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+    }
+
+    private IEnumerable<DepartmentResponse> ChildrenOf(Guid? parentId) =>
+        _byParent[parentId].OrderBy(department => department.Name, StringComparer.OrdinalIgnoreCase);
+
+    // The department and everything below it: it cannot be moved under any of them.
+    private HashSet<Guid> SelfAndDescendants(Guid id)
+    {
+        var found = new HashSet<Guid> { id };
+        var pending = new Queue<Guid>([id]);
+        while (pending.Count > 0)
+        {
+            foreach (var child in _byParent[pending.Dequeue()])
+            {
+                if (found.Add(child.Id))
+                {
+                    pending.Enqueue(child.Id);
+                }
+            }
+        }
+
+        return found;
+    }
+
+    private RenderFragment Node(DepartmentResponse department) => @<li>
+        @{
+            // Only a help: the API is the one that refuses a cycle.
+            var excluded = SelfAndDescendants(department.Id);
+        }
+        <form method="post" action="/departments/@department.Id/update">
+            <AntiforgeryToken />
+            <input name="name" type="text" maxlength="100" value="@department.Name" aria-label="@L["DepartmentName"]" required />
+            <select name="parentId" aria-label="@L["ParentDepartment"]">
+                <option value="" selected="@(department.ParentId is null)">@L["TopLevel"]</option>
+                @foreach (var candidate in _all.Where(candidate => !excluded.Contains(candidate.Id)))
+                {
+                    <option value="@candidate.Id" selected="@(candidate.Id == department.ParentId)">@candidate.Name</option>
+                }
+            </select>
+            <button type="submit">@L["Save"]</button>
+            <a href="/departments/@department.Id/delete">@L["DeleteDepartment"]</a>
+        </form>
+        @if (_byParent[department.Id].Any())
+        {
+            <ul>
+                @foreach (var child in ChildrenOf(department.Id))
+                {
+                    @Node(child)
+                }
+            </ul>
+        }
+    </li>;
+}
