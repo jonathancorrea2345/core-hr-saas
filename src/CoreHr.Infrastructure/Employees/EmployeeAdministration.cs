@@ -198,6 +198,14 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
             return new EmployeeResult(EmployeeStatus.Done);
         }
 
+        if (changes.Any(change => change.Field == EmployeeFields.WorkEmail))
+        {
+            var reports = await context.Employees
+                .Where(report => report.ManagerId == employee.Id)
+                .ToListAsync(cancellationToken);
+            reports.ForEach(report => report.OutdateOpenEdits());
+        }
+
         Record(accountId, AuditEntry.EmployeeEdited, employee.Id, changes);
         var result = await SaveAsync(cancellationToken);
         if (result.Status == EmployeeStatus.Done)

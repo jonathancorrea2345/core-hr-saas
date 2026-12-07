@@ -181,6 +181,12 @@ public sealed class Employee
         return changes;
     }
 
+    /// <summary>
+    /// Makes edits already open stale without changing any data, as when the work email that names this employee's
+    /// manager stops being theirs: saving it again could fail or name someone else.
+    /// </summary>
+    public void OutdateOpenEdits() => Version++;
+
     /// <summary>Replaces the data and says which fields changed. Nothing changes when any field is invalid.</summary>
     public IReadOnlyList<EmployeeChange> Edit(EmployeeDetails details)
     {

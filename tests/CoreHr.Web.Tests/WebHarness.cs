@@ -814,6 +814,19 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Employees.EmployeeProblem.DuplicateWorkEmailTitle);
             }
 
+            if (employee is not null && body.Version is null)
+            {
+                return new HttpResponseMessage(HttpStatusCode.BadRequest)
+                {
+                    Content = JsonContent.Create(new
+                    {
+                        title = CoreHr.Contracts.Employees.EmployeeProblem.InvalidTitle,
+                        status = 400,
+                        errors = new Dictionary<string, string[]> { ["version"] = ["The value is missing or not valid."] },
+                    }),
+                };
+            }
+
             if (employee is not null && body.Version != employee.Version)
             {
                 return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Employees.EmployeeProblem.StaleTitle);

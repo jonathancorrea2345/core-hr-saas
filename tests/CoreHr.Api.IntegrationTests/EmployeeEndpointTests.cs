@@ -342,6 +342,40 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database, ITestOutputH
                 .Select(entry => (entry.Action, entry.OldValue, entry.NewValue)));
     }
 
+    [Fact]
+    public async Task A_new_work_email_of_a_manager_outdates_the_forms_of_those_who_report_to_them()
+    {
+        var hr = await HrAsync();
+        var boss = await CreateAsync(hr, Person(hr, "Bea"));
+        var ana = await CreateAsync(hr, Person(hr, "Ana") with { ManagerEmail = boss.WorkEmail });
+        // Ana's form is open here, holding the email Bea had.
+        var open = Person(hr, "Ana") with { Phone = "300 999", ManagerEmail = boss.WorkEmail, Version = ana.Version };
+        await hr.Client.PutAsJsonAsync($"{Path}/{boss.Id}", Person(hr, "Bea") with { WorkEmail = "bea.new@andina.example" });
+        // And someone else gets the email Bea left behind.
+        await CreateAsync(hr, Person(hr, "Carl") with { WorkEmail = boss.WorkEmail });
+        var recorded = (await EntriesAsync(hr.Company)).Count;
+
+        var response = await hr.Client.PutAsJsonAsync($"{Path}/{ana.Id}", open);
+        var read = await ReadAsync(hr, ana.Id);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(EmployeeProblem.StaleTitle, await TitleAsync(response));
+        Assert.Equal(("bea.new@andina.example", (string?)null), (read.ManagerEmail, read.Phone));
+        Assert.Equal(recorded, (await EntriesAsync(hr.Company)).Count);
+    }
+
+    [Fact]
+    public async Task Other_changes_of_a_manager_leave_the_forms_of_their_reports_valid()
+    {
+        var hr = await HrAsync();
+        var boss = await CreateAsync(hr, Person(hr, "Bea"));
+        var ana = await CreateAsync(hr, Person(hr, "Ana") with { ManagerEmail = boss.WorkEmail });
+
+        await hr.Client.PutAsJsonAsync($"{Path}/{boss.Id}", Person(hr, "Bea") with { Phone = "300 111" });
+
+        Assert.Equal(ana.Version, (await ReadAsync(hr, ana.Id)).Version);
+    }
+
     private static EmployeeRequest Person(Hr hr, string name) => hr.NewEmployee() with
     {
         FirstName = name,

@@ -33,3 +33,9 @@ Ver `proposal.md`. La edición de un empleado ya corre en una transacción que b
 ## Migration Plan
 
 Una migración agrega `manager_id` y `version`, crea el historial con su política y permisos, e inserta la entrada inicial de cada empleado existente. La API y la web se despliegan juntas, porque la edición empieza a exigir la versión.
+
+## Pantallas revisadas
+
+- Edición `/employees/{id}/edit` con el aviso de datos desactualizados y su enlace, en español y con Compose, a 1920 y 390 px.
+- Alta `/employees/new` con jefe y edición con «Jefe actual», a 1920 y 390 px.
+- Rechazos de ciclo y de correo de jefe desconocido en la edición, a 390 px.

@@ -207,7 +207,8 @@
 
         if (result.Status == ApiStatus.Rejected)
         {
-            _stale = result.Problem == EmployeeProblem.StaleTitle;
+            // A form without its version was filled before the system asked for it, so its data is old too.
+            _stale = result.Problem == EmployeeProblem.StaleTitle || result.InvalidFields?.Contains("version") == true;
             _problem = Reason(result);
         }
         else if (Accepted(result))
@@ -218,9 +219,9 @@
 
     private string Reason(ApiResult result) => result.Problem switch
     {
+        _ when _stale => L["StaleEmployee"],
         EmployeeProblem.DuplicateDocumentTitle => L["DuplicateEmployeeDocument"],
         EmployeeProblem.DuplicateWorkEmailTitle => L["DuplicateEmployeeWorkEmail"],
-        EmployeeProblem.StaleTitle => L["StaleEmployee"],
         EmployeeProblem.ReportingCycleTitle => L["ReportingCycle"],
         _ when result.InvalidFields is { Count: > 0 } fields => L["CheckFields", string.Join(", ", fields
             .Where(FieldTexts.ContainsKey)

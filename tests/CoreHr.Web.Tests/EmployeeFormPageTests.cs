@@ -232,6 +232,23 @@ public class EmployeeFormPageTests
         Assert.Equal("Changed", ana.LastName);
     }
 
+    [Fact]
+    public async Task A_form_without_a_version_is_told_apart_as_outdated_data()
+    {
+        await using var web = new WebHarness();
+        var path = $"/employees/{web.State.Employees[0].Id}/edit";
+        var client = await web.SignedInAsync(Hr);
+        var typed = Typed(web);
+        typed.Remove("Model.Version");
+
+        var page = await BodyAsync(await WebHarness.PostFormAsync(client, path, path, typed));
+
+        Assert.Contains("Someone else changed this employee", page);
+        Assert.Contains("Open the current data", page);
+        Assert.DoesNotContain("Check these fields", page);
+        AssertKept(web, page);
+    }
+
     [Theory]
     [InlineData("en", "Manager's work email (optional)", "Current manager: Luis Pérez")]
     [InlineData("es", "Correo laboral del jefe (opcional)", "Jefe actual: Luis Pérez")]
