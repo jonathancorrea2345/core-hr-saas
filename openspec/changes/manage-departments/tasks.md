@@ -5,7 +5,7 @@ Cada grupo va en su propia rama, con `/code-review` antes de integrarlo a `main`
 ## 1. T25: departamentos en la API
 
 - [x] 1.1 `Domain`: `Department.Rename` y `Department.MoveTo`, la validación del nombre (obligatorio, sin espacios en los extremos, hasta 100 caracteres) y `DepartmentHierarchy.WouldCreateCycle`; pruebas unitarias del ciclo (a sí mismo, a un descendiente, a un hermano, a la raíz) y del nombre.
-- [ ] 1.2 Migración con el índice único `ix_departments_sibling_name` sobre `(tenant_id, COALESCE(parent_id, uuid cero), lower(name))`; pruebas directas en la base: hermano repetido con otras mayúsculas, raíz repetida, mismo nombre bajo otro padre.
+- [x] 1.2 Migración con el índice único `ix_departments_sibling_name` sobre `(tenant_id, COALESCE(parent_id, uuid cero), lower(name))`; pruebas directas en la base: hermano repetido con otras mayúsculas, raíz repetida, mismo nombre bajo otro padre.
 - [ ] 1.3 Política `Hr`, servicio `DepartmentAdministration` y endpoints `POST|GET /departments`, `PUT|DELETE /departments/{id}` con el bloqueo de la empresa al mover y eliminar, y los títulos de conflicto en `Contracts`; pruebas de crear, nombre único (incluidas dos creaciones simultáneas), mover (ciclo y movimientos simultáneos), eliminar (hoja y con hijos), departamento ajeno e inexistente con el mismo 404, otros roles y sin sesión.
 
 ## 2. T26: pantallas y cierre
