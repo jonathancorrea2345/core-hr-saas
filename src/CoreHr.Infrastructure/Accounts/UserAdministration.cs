@@ -58,7 +58,7 @@ public sealed class UserAdministration(
         account.Deactivate(now);
 
         // The new stamp spends every session and every link the account had; saving it saves the deactivation too.
-        await users.UpdateSecurityStampAsync(account);
+        EnsureStampWasReplaced(await users.UpdateSecurityStampAsync(account));
         context.AuditEntries.Add(AuditEntry.Create(
             companyId, actorId, now, AuditEntry.AccountDeactivated, account.Id.ToString()));
         await context.SaveChangesAsync(cancellationToken);
@@ -108,13 +108,24 @@ public sealed class UserAdministration(
         if (account.PasswordHash is not null)
         {
             // Saving the new stamp saves the role and its entry too.
-            await users.UpdateSecurityStampAsync(account);
+            EnsureStampWasReplaced(await users.UpdateSecurityStampAsync(account));
         }
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return AdministrationStatus.Done;
+    }
+
+    // Identity answers a failure instead of throwing. Going on would answer "done" while the old sessions stay open,
+    // so the change is abandoned (the transaction is not committed) and the caller sees an error.
+    private static void EnsureStampWasReplaced(IdentityResult result)
+    {
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                "The sessions of the account could not be ended: " + string.Join(" ", result.Errors.Select(error => error.Code)));
+        }
     }
 
     // Active means it can act: it has a password, and it was not deactivated.
