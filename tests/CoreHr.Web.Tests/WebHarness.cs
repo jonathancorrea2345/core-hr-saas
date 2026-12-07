@@ -898,7 +898,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
             return new HttpResponseMessage(HttpStatusCode.Created) { Content = JsonContent.Create(new { created.Id, created.Name }) };
         }
 
-        private static HttpResponseMessage Json(object body) =>new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
+        private static HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
 
         private static HttpResponseMessage Problem(HttpStatusCode status, string title, string? detail = null) =>
             new(status) { Content = JsonContent.Create(new { title, detail, status = (int)status }) };

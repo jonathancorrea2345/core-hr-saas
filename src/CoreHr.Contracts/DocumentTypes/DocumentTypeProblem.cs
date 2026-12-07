@@ -7,5 +7,5 @@ public static class DocumentTypeProblem
 
     public const string NotFoundTitle = "The document type does not exist.";
 
-    public const string InvalidNameTitle = "The name is required and has at most 100 characters.";
+    public const string InvalidNameTitle = "The name is required, has at most 100 characters and no control or invalid characters.";
 }

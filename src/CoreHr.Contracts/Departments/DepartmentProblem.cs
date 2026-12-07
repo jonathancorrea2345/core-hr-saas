@@ -13,5 +13,5 @@ public static class DepartmentProblem
 
     public const string ParentNotFoundTitle = "The parent department does not exist.";
 
-    public const string InvalidNameTitle = "The name is required and has at most 100 characters.";
+    public const string InvalidNameTitle = "The name is required, has at most 100 characters and no control or invalid characters.";
 }

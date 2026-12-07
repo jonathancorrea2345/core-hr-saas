@@ -7,12 +7,14 @@ internal static class OrganizationName
 {
     /// <summary>
     /// The trimmed name in composed Unicode form, so two ways of writing an accent are the same name; or null when it
-    /// is blank, longer than <paramref name="maxLength"/>, or holds a control character or half a character.
+    /// is blank, longer than <paramref name="maxLength"/>, or holds a control character, half a character or a code
+    /// point that is not a character.
     /// </summary>
     public static string? Clean(string? name, int maxLength)
     {
         var trimmed = name?.Trim();
-        if (string.IsNullOrEmpty(trimmed) || trimmed.Any(char.IsControl) || HasUnpairedSurrogate(trimmed))
+        if (string.IsNullOrEmpty(trimmed) || trimmed.Any(char.IsControl) || HasUnpairedSurrogate(trimmed)
+            || trimmed.EnumerateRunes().Any(IsNoncharacter))
         {
             return null;
         }
@@ -21,6 +23,10 @@ internal static class OrganizationName
 
         return composed.Length <= maxLength ? composed : null;
     }
+
+    // Unicode reserves these for internal use; normalizing U+FFFE throws.
+    private static bool IsNoncharacter(Rune rune) =>
+        rune.Value is >= 0xFDD0 and <= 0xFDEF || (rune.Value & 0xFFFE) == 0xFFFE;
 
     private static bool HasUnpairedSurrogate(string value)
     {
