@@ -144,10 +144,10 @@ public static class DemoDataSeeder
         }
     }
 
-    // Only a company without employees gets them, all in one save, so what HR registered or edited is never touched.
-    // They go into whatever departments, positions and document types the company has by then.
     private const int DemoSecondLevel = 4;
 
+    // Only a company without employees gets them, all in one save, so what HR registered or edited is never touched.
+    // They go into whatever departments, positions and document types the company has by then.
     private static async Task EnsureEmployeesAsync(
         CoreHrDbContext context, DemoCompany demo, Guid companyId, CancellationToken cancellationToken)
     {
