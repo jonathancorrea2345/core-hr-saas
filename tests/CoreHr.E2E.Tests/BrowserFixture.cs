@@ -26,6 +26,8 @@ public sealed class BrowserFixture : IAsyncLifetime
             BaseURL = Environment.GetEnvironmentVariable(E2EFactAttribute.BaseUrlVariable),
             // The Compose certificate is self-signed; only this test browser accepts it.
             IgnoreHTTPSErrors = true,
+            // Fixed, so every machine renders the same texts; Spanish ones are the longest.
+            Locale = "es-CO",
             ViewportSize = viewport ?? new ViewportSize { Width = 1280, Height = 720 }
         });
         var page = await context.NewPageAsync();
@@ -36,12 +38,25 @@ public sealed class BrowserFixture : IAsyncLifetime
         }
         catch
         {
+            await TrySaveScreenshotAsync(page, name);
+            throw;
+        }
+    }
+
+    // A closed or crashed page cannot be captured, and that must not replace the original failure.
+    private static async Task TrySaveScreenshotAsync(IPage page, string name)
+    {
+        try
+        {
             await page.ScreenshotAsync(new PageScreenshotOptions
             {
                 Path = Path.Combine(ScreenshotFolder, $"{name}-{Guid.NewGuid():N}.png"),
                 FullPage = true
             });
-            throw;
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine($"The screenshot of {name} could not be saved: {exception.Message}");
         }
     }
 

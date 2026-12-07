@@ -9,15 +9,15 @@ public sealed class NarrowScreenTests(BrowserFixture browser) : IClassFixture<Br
     [E2EFact]
     public Task Public_and_company_admin_screens_fit_a_phone() => browser.RunAsync(async page =>
     {
-        await AssertFitsAsync(page, "/login");
+        await AssertFitsAsync(page, "/login", "form[action='/login']");
         // The form is shown for any link; nothing is submitted.
-        await AssertFitsAsync(page, "/accept-invitation?email=someone%40andina.example&token=unused");
+        await AssertFitsAsync(page, "/accept-invitation?email=someone%40andina.example&token=unused", "#newPassword");
 
         await page.SignInAsync(DemoAccounts.CompanyAdmin, DemoAccounts.Password);
         await Assertions.Expect(page).Not.ToHaveURLAsync(new Regex("/login"));
 
-        await AssertFitsAsync(page, "/account");
-        await AssertFitsAsync(page, "/users");
+        await AssertFitsAsync(page, "/account", ".account-data");
+        await AssertFitsAsync(page, "/users", ".data-table");
     }, Phone);
 
     [E2EFact]
@@ -26,9 +26,9 @@ public sealed class NarrowScreenTests(BrowserFixture browser) : IClassFixture<Br
         await HrAccounts.InviteAndSignInAsync(browser, page);
 
         // The demo company always has departments and positions to fill these lists.
-        foreach (var listPath in new[] { "/departments", "/positions" })
+        foreach (var (listPath, list) in new[] { ("/departments", ".department-tree"), ("/positions", ".data-table") })
         {
-            await AssertFitsAsync(page, listPath);
+            await AssertFitsAsync(page, listPath, list);
 
             await page.Locator("a[href$='/delete']").First.ClickAsync();
             await Assertions.Expect(page.Locator("form[action$='/delete']")).ToBeVisibleAsync();
@@ -36,14 +36,19 @@ public sealed class NarrowScreenTests(BrowserFixture browser) : IClassFixture<Br
         }
     }, Phone);
 
-    private static async Task AssertFitsAsync(IPage page, string path)
+    // Waiting for the content of each screen keeps a redirect or an error page from counting as fitting.
+    private static async Task AssertFitsAsync(IPage page, string path, string content)
     {
         await page.GotoAsync(path);
+        await Assertions.Expect(page.Locator(content)).ToBeVisibleAsync();
         await AssertNoSidewaysScrollAsync(page);
     }
 
     private static async Task AssertNoSidewaysScrollAsync(IPage page)
     {
+        // Spanish texts are the longest ones, so widths are measured with them.
+        await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("lang", "es");
+
         var excess = await page.EvaluateAsync<int>(
             "() => document.documentElement.scrollWidth - document.documentElement.clientWidth");
 

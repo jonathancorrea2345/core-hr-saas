@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace CoreHr.E2E.Tests;
 
 public sealed class OrganizationTests(BrowserFixture browser) : IClassFixture<BrowserFixture>
@@ -32,8 +34,8 @@ public sealed class OrganizationTests(BrowserFixture browser) : IClassFixture<Br
 
         await Row(renamed).Locator("a[href$='/delete']").ClickAsync();
         await page.Locator("form[action$='/delete'] button[type=submit]").ClickAsync();
-        // Wait for the list again before checking that the row is gone.
-        await Assertions.Expect(page.Locator("#name")).ToBeVisibleAsync();
+        // A list that failed to load has no rows either, so first require that the deletion was accepted.
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex($"{listPath}[?]deleted=true"));
         await Assertions.Expect(Field(renamed)).ToHaveCountAsync(0);
     });
 }

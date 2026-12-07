@@ -136,7 +136,7 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - Cada ejecución usa correos y nombres nuevos, y su propia cuenta HR invitada.
 - En la integración continua corren en el job `e2e`, que al fallar publica las capturas y los registros de Compose.
 - Cada entrega agrega sus recorridos.
-- Límites: no cubren la recuperación de contraseña, la administración de empresas ni la desactivación de usuarios; solo usan la empresa demo en español y Chromium; no juzgan el aspecto, que se sigue revisando a mano; y dejan cuentas ficticias en la base donde corren.
+- Límites: no cubren la recuperación de contraseña, la administración de empresas ni la desactivación de usuarios; solo usan una empresa demo, Chromium y la interfaz en español (el navegador se fija en `es-CO`); no juzgan el aspecto, que se sigue revisando a mano; y dejan cuentas ficticias en la base donde corren.
 
 ## 4. Contenedores
 
