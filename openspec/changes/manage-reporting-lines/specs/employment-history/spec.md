@@ -22,7 +22,7 @@ Cada empleado SHALL tener una entrada inicial vigente desde su fecha de ingreso,
 - **THEN** cada uno tiene una entrada con su fecha de ingreso y su situación actual
 
 ### Requirement: Fecha de vigencia
-La fecha de vigencia SHALL ser, si no se indica, el día actual en la zona horaria de la empresa. MUST NOT ser futura, anterior a la fecha de ingreso ni anterior a la última entrada.
+La fecha de vigencia SHALL ser, si no se indica, el día actual en la zona horaria de la empresa. MUST NOT ser futura, anterior a la fecha de ingreso ni anterior a la última entrada. Si la última entrada quedó después del día actual (la empresa movió su zona horaria hacia el oeste), SHALL admitirse la fecha de esa entrada.
 
 #### Scenario: Fecha pasada válida
 - **WHEN** HR indica una fecha posterior a la última entrada y anterior a hoy

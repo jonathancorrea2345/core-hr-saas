@@ -34,7 +34,13 @@ public sealed class EmploymentHistory
     /// yet takes any date, because the change only corrects how they will start.
     /// </summary>
     public bool Accepts(DateOnly effectiveFrom, DateOnly today) =>
-        NotHiredYet(today) || (effectiveFrom >= Last.EffectiveFrom && effectiveFrom <= today);
+        NotHiredYet(today) || (effectiveFrom >= Last.EffectiveFrom && effectiveFrom <= LatestDay(today));
+
+    /// <summary>
+    /// The latest day a change can take effect: today, or the day of the last entry when that is later, which happens
+    /// after a company moves its time zone west.
+    /// </summary>
+    public DateOnly LatestDay(DateOnly today) => today > Last.EffectiveFrom ? today : Last.EffectiveFrom;
 
     /// <summary>Records the situation of the employee. A situation like the current one records nothing.</summary>
     public HistoryChange Record(EmploymentSituation situation, DateOnly effectiveFrom, DateOnly today)

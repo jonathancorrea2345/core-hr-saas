@@ -78,11 +78,11 @@ public sealed class Company
         return changes;
     }
 
-    /// <returns>False when the company was already suspended.</returns>
     /// <summary>The calendar day it is for the company at <paramref name="now"/>, in its time zone.</summary>
     public DateOnly Today(DateTimeOffset now) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(TimeZone)).DateTime);
 
+    /// <returns>False when the company was already suspended.</returns>
     public bool Suspend() => ChangeStatus(CompanyStatus.Suspended);
 
     /// <returns>False when the company was already active.</returns>

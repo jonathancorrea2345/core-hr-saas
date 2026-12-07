@@ -290,7 +290,7 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
             return Unknown(EmployeeFields.Position);
         }
 
-        var day = effectiveFrom ?? today;
+        var day = effectiveFrom ?? history.LatestDay(today);
         if (history.Changes(situation) && !history.Accepts(day, today))
         {
             return NotAllowed(EmployeeFields.EffectiveFrom);

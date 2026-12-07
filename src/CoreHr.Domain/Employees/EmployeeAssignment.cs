@@ -61,12 +61,22 @@ public sealed class EmployeeAssignment
     internal bool Holds(Guid positionId, Guid departmentId, Guid? managerId) =>
         PositionId == positionId && DepartmentId == departmentId && ManagerId == managerId;
 
+    // A name is taken only with its position or department: correcting something else must not rewrite what they were
+    // called back then.
     internal void Take(EmploymentSituation situation)
     {
-        PositionId = situation.PositionId;
-        PositionName = situation.PositionName;
-        DepartmentId = situation.DepartmentId;
-        DepartmentPath = situation.DepartmentPath;
+        if (PositionId != situation.PositionId)
+        {
+            PositionId = situation.PositionId;
+            PositionName = situation.PositionName;
+        }
+
+        if (DepartmentId != situation.DepartmentId)
+        {
+            DepartmentId = situation.DepartmentId;
+            DepartmentPath = situation.DepartmentPath;
+        }
+
         ManagerId = situation.ManagerId;
     }
 

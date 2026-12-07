@@ -196,4 +196,45 @@ public class EmploymentHistoryTests
 
         Assert.Equal(DateOnly.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), today);
     }
+
+    [Theory]
+    [InlineData(2026, 3, 1)] // a correction on the date of the entry
+    [InlineData(2027, 1, 1)] // someone not hired yet
+    public void Correcting_an_entry_keeps_the_names_of_what_did_not_change(int year, int month, int day)
+    {
+        var hired = new DateOnly(year, month, day);
+        var history = Started(hired);
+        var renamed = Assistant with { PositionName = "Helper", DepartmentPath = "Logistics", ManagerId = Guid.NewGuid() };
+
+        history.Record(renamed, hired, Today);
+
+        var entry = Assert.Single(history.Entries);
+        Assert.Equal(("Assistant", "Operations", renamed.ManagerId), (entry.PositionName, entry.DepartmentPath, entry.ManagerId));
+    }
+
+    [Fact]
+    public void A_correction_takes_the_names_of_what_does_change()
+    {
+        var history = Started();
+
+        history.Record(Assistant with { DepartmentId = Guid.NewGuid(), DepartmentPath = "Finance", PositionName = "Helper" }, Hired, Today);
+
+        var entry = Assert.Single(history.Entries);
+        Assert.Equal(("Assistant", "Finance"), (entry.PositionName, entry.DepartmentPath));
+    }
+
+    // A company that moves its time zone west can be a day behind what it already recorded.
+    [Fact]
+    public void An_entry_dated_after_today_can_still_be_followed_on_its_own_day()
+    {
+        var history = Started();
+        history.Record(Analyst, Today, Today);
+        var yesterday = Today.AddDays(-1);
+
+        Assert.Equal(Today, history.LatestDay(yesterday));
+        Assert.True(history.Accepts(Today, yesterday));
+        Assert.False(history.Accepts(yesterday, yesterday));
+        Assert.False(history.Accepts(Today.AddDays(1), yesterday));
+        Assert.Equal(Today.AddDays(1), history.LatestDay(Today.AddDays(1)));
+    }
 }
