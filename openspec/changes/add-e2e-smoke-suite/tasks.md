@@ -9,7 +9,7 @@
 
 - [x] 2.1 Invitación y aceptación leyendo el correo en Mailpit; verificar que pasa dos veces seguidas
 - [x] 2.2 Departamentos y cargos con la cuenta HR invitada; verificar que pasa dos veces seguidas
-- [ ] 2.3 Desborde a 390 px en las pantallas recorridas; verificar que falla si se vuelve a fijar en `30rem` el ancho del campo de renombrar y pasa al restaurarlo
+- [x] 2.3 Desborde a 390 px en las pantallas recorridas; verificar que falla si se vuelve a fijar en `30rem` el ancho del campo de renombrar y pasa al restaurarlo
 
 ## 3. Integración continua
 

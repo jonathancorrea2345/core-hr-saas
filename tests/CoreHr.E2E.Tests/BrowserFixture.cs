@@ -6,7 +6,7 @@ public sealed class BrowserFixture : IAsyncLifetime
     private IPlaywright? _playwright;
     private IBrowser? _browser;
 
-    public async Task<IBrowserContext> NewContextAsync()
+    public async Task<IBrowserContext> NewContextAsync(ViewportSize? viewport = null)
     {
         _playwright ??= await Playwright.CreateAsync();
         _browser ??= await _playwright.Chromium.LaunchAsync();
@@ -15,7 +15,8 @@ public sealed class BrowserFixture : IAsyncLifetime
         {
             BaseURL = Environment.GetEnvironmentVariable(E2EFactAttribute.BaseUrlVariable),
             // The Compose certificate is self-signed; only this test browser accepts it.
-            IgnoreHTTPSErrors = true
+            IgnoreHTTPSErrors = true,
+            ViewportSize = viewport ?? new ViewportSize { Width = 1280, Height = 720 }
         });
     }
 
