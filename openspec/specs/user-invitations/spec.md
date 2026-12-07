@@ -88,11 +88,15 @@ La API SHALL permitir definir la contraseña de una cuenta pendiente con el cód
 - **THEN** la API la rechaza con el motivo y el enlace sigue sirviendo hasta que venza
 
 ### Requirement: Lista de cuentas de la empresa
-La API SHALL listar al Company Admin las cuentas de su empresa con su correo, rol y estado, que es pendiente mientras la cuenta no tiene contraseña y activa después. La lista MUST mostrar solo las cuentas de la empresa del usuario autenticado.
+La API SHALL listar al Company Admin las cuentas de su empresa con su correo, rol y estado, que es pendiente mientras la cuenta no tiene contraseña, activa después y desactivada cuando el Company Admin la desactivó, sea cual fuere el estado anterior. La lista MUST mostrar solo las cuentas de la empresa del usuario autenticado.
 
 #### Scenario: Cuentas de la empresa
 - **WHEN** el Company Admin pide la lista
 - **THEN** ve las cuentas de su empresa, cada una con su correo, rol y estado
+
+#### Scenario: Cuenta desactivada
+- **WHEN** una cuenta de la empresa está desactivada
+- **THEN** la lista la muestra con el estado desactivada
 
 #### Scenario: Otra empresa
 - **WHEN** existen cuentas de otras empresas
@@ -159,3 +163,14 @@ La web SHALL ofrecer al Company Admin la pantalla de usuarios con la lista, el f
 #### Scenario: Sin sesión
 - **WHEN** alguien sin sesión abre la pantalla de aceptar la invitación
 - **THEN** puede usarla sin que se le pida iniciar sesión
+
+### Requirement: Cuenta desactivada
+Una cuenta desactivada MUST NOT aceptar una invitación ni recibir una invitación reenviada.
+
+#### Scenario: Aceptar con una cuenta desactivada
+- **WHEN** se usa el enlace de una invitación de una cuenta que fue desactivada
+- **THEN** la API lo rechaza como enlace no válido o vencido y la contraseña no se define
+
+#### Scenario: Reenviar a una cuenta desactivada
+- **WHEN** se intenta reenviar la invitación de una cuenta desactivada
+- **THEN** la API lo rechaza como conflicto y no envía nada
