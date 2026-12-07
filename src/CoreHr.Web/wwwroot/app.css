@@ -167,6 +167,7 @@ h1:focus {
     gap: 0.5rem 0.75rem;
 }
 
+.row-actions input,
 .department-row input {
     flex: 1 1 12rem;
     min-width: 0;
@@ -174,6 +175,11 @@ h1:focus {
     padding: 0.45rem 0.6rem;
     border: 1px solid #757575;
     border-radius: 4px;
+}
+
+/* A name is renamed in place, so its field is wide enough to read it. */
+.row-actions input[type="text"] {
+    width: min(30rem, 55vw);
 }
 
 /* A confirmation that cannot be undone looks like a warning, not like a routine action. */

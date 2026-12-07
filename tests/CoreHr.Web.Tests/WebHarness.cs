@@ -105,6 +105,20 @@ internal sealed class FakeApiState
         public Guid? ParentId { get; set; } = parentId;
     }
 
+    /// <summary>The positions of the company that HR sees.</summary>
+    public List<FakePosition> Positions { get; } =
+    [
+        new("Accountant"),
+        new("Seller"),
+    ];
+
+    public sealed class FakePosition(string name)
+    {
+        public Guid Id { get; } = Guid.NewGuid();
+
+        public string Name { get; set; } = name;
+    }
+
     public const string ValidInvitationCode = "valid-invitation";
 
     /// <summary>The passwords defined by accepting an invitation, by email.</summary>
@@ -364,6 +378,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 "/company" => await ConfigurationAsync(request, account, token),
                 _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, email, account, path, token),
                 _ when path == "/departments" || path.StartsWith("/departments/", StringComparison.Ordinal) => await DepartmentsAsync(request, account, path, token),
+                _ when path == "/positions" || path.StartsWith("/positions/", StringComparison.Ordinal) => await PositionsAsync(request, account, path, token),
                 _ => new HttpResponseMessage(HttpStatusCode.NotFound),
             };
         }
@@ -754,6 +769,61 @@ internal sealed partial class WebHarness : IAsyncDisposable
             department.ParentId = update.ParentId;
 
             return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        private async Task<HttpResponseMessage> PositionsAsync(
+            HttpRequestMessage request, FakeApiState.FakeAccount account, string path, CancellationToken token)
+        {
+            if (account.Role != "Hr")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            var positions = state.Positions;
+            if (path == "/positions" && request.Method == HttpMethod.Get)
+            {
+                return Json(positions.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(p => new { p.Id, p.Name }));
+            }
+
+            FakeApiState.FakePosition? position = null;
+            if (path != "/positions")
+            {
+                position = positions.FirstOrDefault(p => path == $"/positions/{p.Id}");
+                if (position is null)
+                {
+                    return Problem(HttpStatusCode.NotFound, CoreHr.Contracts.Positions.PositionProblem.NotFoundTitle);
+                }
+
+                if (request.Method == HttpMethod.Delete)
+                {
+                    positions.Remove(position);
+
+                    return new HttpResponseMessage(HttpStatusCode.NoContent);
+                }
+            }
+
+            var name = (await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Positions.PositionRequest>(token))!.Name?.Trim() ?? "";
+            if (name.Length is 0 or > 100)
+            {
+                return Problem(HttpStatusCode.BadRequest, CoreHr.Contracts.Positions.PositionProblem.InvalidNameTitle);
+            }
+
+            if (positions.Any(p => p != position && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Positions.PositionProblem.DuplicateNameTitle);
+            }
+
+            if (position is not null)
+            {
+                position.Name = name;
+
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
+            var created = new FakeApiState.FakePosition(name);
+            positions.Add(created);
+
+            return new HttpResponseMessage(HttpStatusCode.Created) { Content = JsonContent.Create(new { created.Id, created.Name }) };
         }
 
         private static HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };

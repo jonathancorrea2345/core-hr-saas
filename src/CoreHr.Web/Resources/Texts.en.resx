@@ -127,4 +127,19 @@
   <data name="BackToDepartments" xml:space="preserve"><value>Back to departments</value></data>
   <data name="DepartmentTree" xml:space="preserve"><value>Department tree</value></data>
   <data name="BackToHome" xml:space="preserve"><value>Back to home</value></data>
+  <data name="Positions" xml:space="preserve"><value>Positions</value></data>
+  <data name="CreatePosition" xml:space="preserve"><value>New position</value></data>
+  <data name="CreatePositionButton" xml:space="preserve"><value>Create</value></data>
+  <data name="PositionName" xml:space="preserve"><value>Name</value></data>
+  <data name="DeletePosition" xml:space="preserve"><value>Delete</value></data>
+  <data name="PositionCreated" xml:space="preserve"><value>The position was created.</value></data>
+  <data name="PositionRenamed" xml:space="preserve"><value>The position was renamed.</value></data>
+  <data name="PositionDeleted" xml:space="preserve"><value>The position was deleted.</value></data>
+  <data name="DuplicatePositionName" xml:space="preserve"><value>A position with this name already exists.</value></data>
+  <data name="InvalidPositionName" xml:space="preserve"><value>The name is required and has at most 100 characters.</value></data>
+  <data name="PositionNotFound" xml:space="preserve"><value>The position does not exist.</value></data>
+  <data name="PositionRejected" xml:space="preserve"><value>The change could not be made.</value></data>
+  <data name="ConfirmPositionDeletion" xml:space="preserve"><value>Delete this position?</value></data>
+  <data name="PositionDeletionWarning" xml:space="preserve"><value>This cannot be undone. The position is removed for good.</value></data>
+  <data name="BackToPositions" xml:space="preserve"><value>Back to positions</value></data>
 </root>

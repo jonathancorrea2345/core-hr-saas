@@ -5,6 +5,7 @@ using System.Text.Json;
 using CoreHr.Contracts.Authentication;
 using CoreHr.Contracts.Companies;
 using CoreHr.Contracts.Departments;
+using CoreHr.Contracts.Positions;
 using CoreHr.Contracts.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -95,6 +96,18 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
 
     public async Task<ApiResult> DeleteDepartmentAsync(Guid id, CancellationToken cancellationToken) =>
         await SendAsync<object>(HttpMethod.Delete, $"/departments/{id}", null, cancellationToken);
+
+    public Task<ApiResult<IReadOnlyList<PositionResponse>>> ListPositionsAsync(CancellationToken cancellationToken) =>
+        SendAsync<IReadOnlyList<PositionResponse>>(HttpMethod.Get, "/positions", null, cancellationToken);
+
+    public async Task<ApiResult> CreatePositionAsync(string name, CancellationToken cancellationToken) =>
+        await SendAsync<PositionResponse>(HttpMethod.Post, "/positions", new PositionRequest(name), cancellationToken);
+
+    public async Task<ApiResult> RenamePositionAsync(Guid id, string name, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Put, $"/positions/{id}", new PositionRequest(name), cancellationToken);
+
+    public async Task<ApiResult> DeletePositionAsync(Guid id, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Delete, $"/positions/{id}", null, cancellationToken);
 
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {

@@ -127,4 +127,19 @@
   <data name="BackToDepartments" xml:space="preserve"><value>Volver a departamentos</value></data>
   <data name="DepartmentTree" xml:space="preserve"><value>Árbol de departamentos</value></data>
   <data name="BackToHome" xml:space="preserve"><value>Volver al inicio</value></data>
+  <data name="Positions" xml:space="preserve"><value>Cargos</value></data>
+  <data name="CreatePosition" xml:space="preserve"><value>Nuevo cargo</value></data>
+  <data name="CreatePositionButton" xml:space="preserve"><value>Crear</value></data>
+  <data name="PositionName" xml:space="preserve"><value>Nombre</value></data>
+  <data name="DeletePosition" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="PositionCreated" xml:space="preserve"><value>El cargo se creó.</value></data>
+  <data name="PositionRenamed" xml:space="preserve"><value>El cargo se renombró.</value></data>
+  <data name="PositionDeleted" xml:space="preserve"><value>El cargo se eliminó.</value></data>
+  <data name="DuplicatePositionName" xml:space="preserve"><value>Ya existe otro cargo con este nombre.</value></data>
+  <data name="InvalidPositionName" xml:space="preserve"><value>El nombre es obligatorio y tiene hasta 100 caracteres.</value></data>
+  <data name="PositionNotFound" xml:space="preserve"><value>El cargo no existe.</value></data>
+  <data name="PositionRejected" xml:space="preserve"><value>No se pudo hacer el cambio.</value></data>
+  <data name="ConfirmPositionDeletion" xml:space="preserve"><value>¿Eliminar este cargo?</value></data>
+  <data name="PositionDeletionWarning" xml:space="preserve"><value>No se puede deshacer. El cargo se elimina para siempre.</value></data>
+  <data name="BackToPositions" xml:space="preserve"><value>Volver a cargos</value></data>
 </root>

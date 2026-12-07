@@ -1,0 +1,128 @@
+@page "/positions"
+@attribute [Authorize(Policy = SignInEndpoints.HrPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.Positions
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["Positions"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6 wide-card" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["Positions"]</MudText>
+
+    @if (Created == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["PositionCreated"]</MudAlert>
+    }
+    else if (Renamed == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["PositionRenamed"]</MudAlert>
+    }
+    else if (Deleted == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["PositionDeleted"]</MudAlert>
+    }
+    else if (ErrorText is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L[ErrorText]</MudAlert>
+    }
+
+    @if (_unavailable || Error == "unavailable")
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@L["CreatePosition"]</MudText>
+    @* A plain form: no interactive circuit is needed to keep the list. *@
+    <form method="post" action="/positions/create" class="sign-in-form">
+        <AntiforgeryToken />
+
+        <label for="name">@L["PositionName"]</label>
+        <input id="name" name="name" type="text" maxlength="100" autocomplete="off" required />
+
+        <button type="submit">@L["CreatePositionButton"]</button>
+    </form>
+
+    @if (_positions.Count > 0)
+    {
+        <div class="table-scroll">
+        <table class="data-table" role="table">
+            <thead>
+                <tr role="row">
+                    <th role="columnheader">@L["PositionName"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var position in _positions)
+                {
+                    <tr role="row">
+                        <td role="cell">
+                            <div class="row-actions">
+                                <form method="post" action="/positions/@position.Id/rename">
+                                    <AntiforgeryToken />
+                                    <input name="name" type="text" maxlength="100" value="@position.Name" aria-label="@L["PositionName"]" required />
+                                    <button type="submit">@L["Save"]</button>
+                                </form>
+                                <a href="/positions/@position.Id/delete">@L["DeletePosition"]</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+    }
+</MudPaper>
+
+@code {
+    private IReadOnlyList<PositionResponse> _positions = [];
+    private bool _unavailable;
+
+    [SupplyParameterFromQuery]
+    private string? Error { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Created { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Renamed { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Deleted { get; set; }
+
+    // The text key of the reason the API gave, or nothing when there was no error to explain.
+    private string? ErrorText => Error switch
+    {
+        "duplicate-name" => "DuplicatePositionName",
+        "invalid-name" => "InvalidPositionName",
+        "not-found" => "PositionNotFound",
+        "rejected" => "PositionRejected",
+        _ => null,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.ListPositionsAsync(CancellationToken.None);
+
+        switch (result.Status)
+        {
+            case ApiStatus.Success:
+                _positions = result.Value ?? [];
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+    }
+}

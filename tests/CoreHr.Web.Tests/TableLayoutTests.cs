@@ -47,6 +47,7 @@ public class TableLayoutTests
     [InlineData("admin@andina.example", "/users", true)]
     [InlineData("platform@corehr.example", "/companies", true)]
     [InlineData("hr@andina.example", "/departments", true)]
+    [InlineData("hr@andina.example", "/positions", true)]
     [InlineData("admin@andina.example", "/account", false)]
     [InlineData("admin@andina.example", "/company", false)]
     [InlineData("admin@andina.example", "/change-password", false)]

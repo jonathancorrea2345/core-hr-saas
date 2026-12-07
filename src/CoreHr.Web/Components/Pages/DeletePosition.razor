@@ -1,0 +1,67 @@
+@page "/positions/{Id:guid}/delete"
+@attribute [Authorize(Policy = SignInEndpoints.HrPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.Positions
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["ConfirmPositionDeletion"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["ConfirmPositionDeletion"]</MudText>
+
+    @if (_unavailable)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+    else if (_position is null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L["PositionNotFound"]</MudAlert>
+        <MudText><a href="/positions">@L["BackToPositions"]</a></MudText>
+    }
+    else
+    {
+        <MudText GutterBottom="true"><strong>@_position.Name</strong></MudText>
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["PositionDeletionWarning"]</MudAlert>
+
+        <form method="post" action="/positions/@_position.Id/delete" class="sign-in-form">
+            <AntiforgeryToken />
+            <button type="submit" class="danger">@L["ConfirmDelete"]</button>
+        </form>
+        <MudText Class="mt-4"><a href="/positions">@L["Cancel"]</a></MudText>
+    }
+</MudPaper>
+
+@code {
+    private PositionResponse? _position;
+    private bool _unavailable;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.ListPositionsAsync(CancellationToken.None);
+
+        switch (result.Status)
+        {
+            case ApiStatus.Success:
+                _position = result.Value?.FirstOrDefault(position => position.Id == Id);
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+    }
+}
