@@ -57,19 +57,14 @@ public sealed class Department
         ParentId = parentId;
     }
 
-    /// <summary>Whether a name is required-and-short enough: not blank, and at most <see cref="MaxNameLength"/> characters once trimmed.</summary>
-    public static bool IsValidName(string? name) =>
-        !string.IsNullOrWhiteSpace(name) && name.Trim().Length <= MaxNameLength;
+    /// <summary>Whether a name is acceptable: not blank, without control characters and at most <see cref="MaxNameLength"/> characters.</summary>
+    public static bool IsValidName(string? name) => OrganizationName.Clean(name, MaxNameLength) is not null;
 
     private static string ValidName(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-        if (!IsValidName(name))
-        {
-            throw new ArgumentException($"The name has at most {MaxNameLength} characters.", nameof(name));
-        }
-
-        return name.Trim();
+        return OrganizationName.Clean(name, MaxNameLength) ?? throw new ArgumentException(
+            $"The name has at most {MaxNameLength} characters and no control characters.", nameof(name));
     }
 }

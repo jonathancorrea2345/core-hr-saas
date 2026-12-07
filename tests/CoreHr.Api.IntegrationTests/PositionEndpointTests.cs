@@ -255,6 +255,19 @@ public sealed class PositionEndpointTests(DatabaseFixture database) : IClassFixt
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.DeleteAsync($"/positions/{id}")).StatusCode);
     }
 
+    [Fact]
+    public async Task A_control_character_is_rejected_and_another_form_of_an_accent_is_a_duplicate()
+    {
+        var hr = await HrAsync();
+        await CreateAsync(hr, "T\u00e9cnico");
+
+        var control = await hr.PostAsJsonAsync("/positions", new PositionRequest("a\0b"));
+        var decomposed = await hr.PostAsJsonAsync("/positions", new PositionRequest("Te\u0301cnico"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, control.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, decomposed.StatusCode);
+    }
+
     // ---- Helpers
 
     private async Task<HttpClient> HrAsync() => await SignedInAsync(AccountRole.Hr, await CreateCompanyAsync());

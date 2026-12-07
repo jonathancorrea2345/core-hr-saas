@@ -72,3 +72,14 @@ La web SHALL ofrecer `/positions` solo a HR, con la entrada «Cargos» en el men
 #### Scenario: Otro rol
 - **WHEN** otro rol abre `/positions`
 - **THEN** no la ve y no aparece «Cargos» en su menú
+
+### Requirement: Caracteres del nombre de cargo
+El nombre de un cargo MUST NOT contener caracteres de control ni caracteres Unicode incompletos, y SHALL guardarse en forma compuesta (NFC), de modo que dos formas de escribir una tilde cuenten como el mismo nombre. El límite de 100 caracteres se mide sobre la forma compuesta.
+
+#### Scenario: Carácter de control
+- **WHEN** HR crea o renombra un cargo con un carácter de control dentro del nombre
+- **THEN** la API responde 400 y no cambia nada
+
+#### Scenario: Tilde escrita de otra forma
+- **WHEN** HR repite un nombre que solo difiere en cómo se codifica una tilde
+- **THEN** la API responde 409

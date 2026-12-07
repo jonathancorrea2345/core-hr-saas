@@ -21,6 +21,7 @@ Los cargos son la segunda parte de la entrega 3 (FR-12): los empleados de la ent
 
 ### Modified Capabilities
 - `data-model`: nueva tabla `positions` con aislamiento por empresa y nombre único.
+- `department-management`: el nombre rechaza caracteres de control y se guarda en forma Unicode compuesta, igual que en cargos (hallazgo de la revisión de T27).
 - `demo-data`: la carga incluye departamentos y cargos de cada empresa ficticia.
 
 ## Impact

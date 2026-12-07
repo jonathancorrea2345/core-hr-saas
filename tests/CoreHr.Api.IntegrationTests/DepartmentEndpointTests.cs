@@ -391,6 +391,19 @@ public sealed class DepartmentEndpointTests(DatabaseFixture database) : IClassFi
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.DeleteAsync($"/departments/{id}")).StatusCode);
     }
 
+    [Fact]
+    public async Task A_control_character_is_rejected_and_another_form_of_an_accent_is_a_duplicate()
+    {
+        var hr = await HrAsync();
+        await CreateAsync(hr, "T\u00e9cnico");
+
+        var control = await hr.PostAsJsonAsync("/departments", new DepartmentRequest("a\0b", null));
+        var decomposed = await hr.PostAsJsonAsync("/departments", new DepartmentRequest("Te\u0301cnico", null));
+
+        Assert.Equal(HttpStatusCode.BadRequest, control.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, decomposed.StatusCode);
+    }
+
     // ---- Helpers
 
     private async Task<HttpClient> HrAsync() => await SignedInAsync(AccountRole.Hr, await CreateCompanyAsync());
