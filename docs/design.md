@@ -138,6 +138,16 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - Cada entrega agrega sus recorridos.
 - Límites: no cubren la recuperación de contraseña, la administración de empresas ni la desactivación de usuarios; solo usan una empresa demo, Chromium y la interfaz en español (el navegador se fija en `es-CO`); no juzgan el aspecto, que se sigue revisando a mano; y dejan cuentas ficticias en la base donde corren.
 
+## 3.10 Tipos de documento de identidad
+
+- Cada empresa tiene su lista (`identity_document_types`, con filtro de consulta y Row-Level Security). Empieza con documento nacional de identidad y pasaporte en su idioma por defecto: los crean el registro de empresas y los datos demo, y una migración los agregó a las empresas que ya existían. Cambiar después el idioma de la empresa no los renombra.
+- API: `GET /identity-document-types` (Company Admin y HR), `POST` (`{ name }`, 201), `PUT /identity-document-types/{id}` (204) y `DELETE` (204), estos tres solo del Company Admin. Un tipo de otra empresa y uno que no existe dan el mismo 404.
+- El nombre sigue las reglas de cargos y departamentos y es único por empresa sin distinguir mayúsculas (`ix_identity_document_types_name`).
+- Crear, renombrar y eliminar quedan en `audit_entries`, que gana la columna opcional `subject_id` para saber qué registro cambió. Renombrar y eliminar bloquean la fila, para que el nombre anterior registrado sea el que se reemplaza. Guardar el mismo nombre no registra nada.
+- La web ofrece `/company/document-types` (solo Company Admin), enlazada desde la configuración de la empresa, con confirmación antes de eliminar.
+- Pantallas revisadas en Chrome con la aplicación en Compose, en español: a 1920 px `/company` y `/company/document-types`; a 390 px esas dos, el aviso de nombre inválido y la confirmación de eliminar.
+- Pendiente: impedir que se elimine un tipo en uso llega con los empleados.
+
 ## 4. Contenedores
 
 Todo se ejecuta en Docker y se inicia con un único archivo de Docker Compose.

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using CoreHr.Contracts.Authentication;
 using CoreHr.Contracts.Companies;
+using CoreHr.Contracts.DocumentTypes;
 using CoreHr.Contracts.Departments;
 using CoreHr.Contracts.Positions;
 using CoreHr.Contracts.Users;
@@ -108,6 +109,18 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
 
     public async Task<ApiResult> DeletePositionAsync(Guid id, CancellationToken cancellationToken) =>
         await SendAsync<object>(HttpMethod.Delete, $"/positions/{id}", null, cancellationToken);
+
+    public Task<ApiResult<IReadOnlyList<DocumentTypeResponse>>> ListDocumentTypesAsync(CancellationToken cancellationToken) =>
+        SendAsync<IReadOnlyList<DocumentTypeResponse>>(HttpMethod.Get, "/identity-document-types", null, cancellationToken);
+
+    public async Task<ApiResult> CreateDocumentTypeAsync(string name, CancellationToken cancellationToken) =>
+        await SendAsync<DocumentTypeResponse>(HttpMethod.Post, "/identity-document-types", new DocumentTypeRequest(name), cancellationToken);
+
+    public async Task<ApiResult> RenameDocumentTypeAsync(Guid id, string name, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Put, $"/identity-document-types/{id}", new DocumentTypeRequest(name), cancellationToken);
+
+    public async Task<ApiResult> DeleteDocumentTypeAsync(Guid id, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Delete, $"/identity-document-types/{id}", null, cancellationToken);
 
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {

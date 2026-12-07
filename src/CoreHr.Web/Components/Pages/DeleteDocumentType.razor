@@ -1,0 +1,67 @@
+@page "/company/document-types/{Id:guid}/delete"
+@attribute [Authorize(Policy = SignInEndpoints.CompanyAdminPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.DocumentTypes
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["ConfirmDocumentTypeDeletion"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["ConfirmDocumentTypeDeletion"]</MudText>
+
+    @if (_unavailable)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+    else if (_type is null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L["DocumentTypeNotFound"]</MudAlert>
+        <MudText><a href="/company/document-types">@L["BackToDocumentTypes"]</a></MudText>
+    }
+    else
+    {
+        <MudText GutterBottom="true"><strong>@_type.Name</strong></MudText>
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["DocumentTypeDeletionWarning"]</MudAlert>
+
+        <form method="post" action="/company/document-types/@_type.Id/delete" class="sign-in-form">
+            <AntiforgeryToken />
+            <button type="submit" class="danger">@L["ConfirmDelete"]</button>
+        </form>
+        <MudText Class="mt-4"><a href="/company/document-types">@L["Cancel"]</a></MudText>
+    }
+</MudPaper>
+
+@code {
+    private DocumentTypeResponse? _type;
+    private bool _unavailable;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.ListDocumentTypesAsync(CancellationToken.None);
+
+        switch (result.Status)
+        {
+            case ApiStatus.Success:
+                _type = result.Value?.FirstOrDefault(type => type.Id == Id);
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+    }
+}

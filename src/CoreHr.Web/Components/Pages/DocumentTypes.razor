@@ -1,0 +1,129 @@
+@page "/company/document-types"
+@attribute [Authorize(Policy = SignInEndpoints.CompanyAdminPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.DocumentTypes
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["DocumentTypes"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6 wide-card" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["DocumentTypes"]</MudText>
+    <MudText GutterBottom="true"><a href="/company">@L["BackToCompanySettings"]</a></MudText>
+
+    @if (Created == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["DocumentTypeCreated"]</MudAlert>
+    }
+    else if (Renamed == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["DocumentTypeRenamed"]</MudAlert>
+    }
+    else if (Deleted == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["DocumentTypeDeleted"]</MudAlert>
+    }
+    else if (ErrorText is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L[ErrorText]</MudAlert>
+    }
+
+    @if (_unavailable || Error == "unavailable")
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@L["CreateDocumentType"]</MudText>
+    @* A plain form: no interactive circuit is needed to keep the list. *@
+    <form method="post" action="/company/document-types/create" class="sign-in-form">
+        <AntiforgeryToken />
+
+        <label for="name">@L["DocumentTypeName"]</label>
+        <input id="name" name="name" type="text" autocomplete="off" required />
+
+        <button type="submit">@L["CreateDocumentTypeButton"]</button>
+    </form>
+
+    @if (_types.Count > 0)
+    {
+        <div class="table-scroll">
+        <table class="data-table" role="table">
+            <thead>
+                <tr role="row">
+                    <th role="columnheader">@L["DocumentTypeName"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var type in _types)
+                {
+                    <tr role="row">
+                        <td role="cell" class="stacked" data-label="@L["DocumentTypeName"]">
+                            <div class="row-actions">
+                                <form method="post" action="/company/document-types/@type.Id/rename">
+                                    <AntiforgeryToken />
+                                    <input name="name" type="text" value="@type.Name" aria-label="@L["DocumentTypeName"]" required />
+                                    <button type="submit">@L["Save"]</button>
+                                </form>
+                                <a href="/company/document-types/@type.Id/delete">@L["DeleteDocumentType"]</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+    }
+</MudPaper>
+
+@code {
+    private IReadOnlyList<DocumentTypeResponse> _types = [];
+    private bool _unavailable;
+
+    [SupplyParameterFromQuery]
+    private string? Error { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Created { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Renamed { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Deleted { get; set; }
+
+    // The text key of the reason the API gave, or nothing when there was no error to explain.
+    private string? ErrorText => Error switch
+    {
+        "duplicate-name" => "DuplicateDocumentTypeName",
+        "invalid-name" => "InvalidDocumentTypeName",
+        "not-found" => "DocumentTypeNotFound",
+        "rejected" => "DocumentTypeRejected",
+        _ => null,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.ListDocumentTypesAsync(CancellationToken.None);
+
+        switch (result.Status)
+        {
+            case ApiStatus.Success:
+                _types = result.Value ?? [];
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+    }
+}

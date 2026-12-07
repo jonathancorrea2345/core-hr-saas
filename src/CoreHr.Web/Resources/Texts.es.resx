@@ -142,4 +142,20 @@
   <data name="ConfirmPositionDeletion" xml:space="preserve"><value>¿Eliminar este cargo?</value></data>
   <data name="PositionDeletionWarning" xml:space="preserve"><value>No se puede deshacer. El cargo se elimina para siempre.</value></data>
   <data name="BackToPositions" xml:space="preserve"><value>Volver a cargos</value></data>
+  <data name="DocumentTypes" xml:space="preserve"><value>Tipos de documento</value></data>
+  <data name="CreateDocumentType" xml:space="preserve"><value>Nuevo tipo</value></data>
+  <data name="CreateDocumentTypeButton" xml:space="preserve"><value>Crear</value></data>
+  <data name="DocumentTypeName" xml:space="preserve"><value>Nombre</value></data>
+  <data name="DeleteDocumentType" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="DocumentTypeCreated" xml:space="preserve"><value>El tipo de documento se creó.</value></data>
+  <data name="DocumentTypeRenamed" xml:space="preserve"><value>El tipo de documento se renombró.</value></data>
+  <data name="DocumentTypeDeleted" xml:space="preserve"><value>El tipo de documento se eliminó.</value></data>
+  <data name="DuplicateDocumentTypeName" xml:space="preserve"><value>Ya existe otro tipo de documento con este nombre.</value></data>
+  <data name="InvalidDocumentTypeName" xml:space="preserve"><value>El nombre es obligatorio, tiene hasta 100 caracteres y no admite tabulaciones ni otros caracteres de control.</value></data>
+  <data name="DocumentTypeNotFound" xml:space="preserve"><value>El tipo de documento no existe.</value></data>
+  <data name="DocumentTypeRejected" xml:space="preserve"><value>No se pudo hacer el cambio.</value></data>
+  <data name="ConfirmDocumentTypeDeletion" xml:space="preserve"><value>¿Eliminar este tipo de documento?</value></data>
+  <data name="DocumentTypeDeletionWarning" xml:space="preserve"><value>No se puede deshacer. El tipo de documento se elimina para siempre.</value></data>
+  <data name="BackToDocumentTypes" xml:space="preserve"><value>Volver a tipos de documento</value></data>
+  <data name="BackToCompanySettings" xml:space="preserve"><value>Volver a la configuración</value></data>
 </root>

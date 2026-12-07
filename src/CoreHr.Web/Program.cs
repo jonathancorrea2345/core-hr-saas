@@ -78,6 +78,7 @@ app.MapUserInvitations();
 app.MapUserAdministration();
 app.MapDepartmentForms();
 app.MapPositionForms();
+app.MapDocumentTypeForms();
 app.MapAcceptInvitation();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

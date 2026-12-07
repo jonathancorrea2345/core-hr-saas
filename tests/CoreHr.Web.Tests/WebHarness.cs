@@ -119,6 +119,20 @@ internal sealed class FakeApiState
         public string Name { get; set; } = name;
     }
 
+    /// <summary>The identity document types of the company that its Company Admin sees.</summary>
+    public List<FakeDocumentType> DocumentTypes { get; } =
+    [
+        new("National ID"),
+        new("Passport"),
+    ];
+
+    public sealed class FakeDocumentType(string name)
+    {
+        public Guid Id { get; } = Guid.NewGuid();
+
+        public string Name { get; set; } = name;
+    }
+
     public const string ValidInvitationCode = "valid-invitation";
 
     /// <summary>The passwords defined by accepting an invitation, by email.</summary>
@@ -379,6 +393,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, email, account, path, token),
                 _ when path == "/departments" || path.StartsWith("/departments/", StringComparison.Ordinal) => await DepartmentsAsync(request, account, path, token),
                 _ when path == "/positions" || path.StartsWith("/positions/", StringComparison.Ordinal) => await PositionsAsync(request, account, path, token),
+                _ when path == "/identity-document-types" || path.StartsWith("/identity-document-types/", StringComparison.Ordinal) => await DocumentTypesAsync(request, account, path, token),
                 _ => new HttpResponseMessage(HttpStatusCode.NotFound),
             };
         }
@@ -826,7 +841,64 @@ internal sealed partial class WebHarness : IAsyncDisposable
             return new HttpResponseMessage(HttpStatusCode.Created) { Content = JsonContent.Create(new { created.Id, created.Name }) };
         }
 
-        private static HttpResponseMessage Json(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
+        private async Task<HttpResponseMessage> DocumentTypesAsync(
+            HttpRequestMessage request, FakeApiState.FakeAccount account, string path, CancellationToken token)
+        {
+            const string root = "/identity-document-types";
+            var reading = request.Method == HttpMethod.Get;
+            if (account.Role != "CompanyAdmin" && !(reading && account.Role == "Hr"))
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            var types = state.DocumentTypes;
+            if (reading)
+            {
+                return Json(types.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).Select(t => new { t.Id, t.Name }));
+            }
+
+            FakeApiState.FakeDocumentType? type = null;
+            if (path != root)
+            {
+                type = types.FirstOrDefault(t => path == $"{root}/{t.Id}");
+                if (type is null)
+                {
+                    return Problem(HttpStatusCode.NotFound, CoreHr.Contracts.DocumentTypes.DocumentTypeProblem.NotFoundTitle);
+                }
+
+                if (request.Method == HttpMethod.Delete)
+                {
+                    types.Remove(type);
+
+                    return new HttpResponseMessage(HttpStatusCode.NoContent);
+                }
+            }
+
+            var name = (await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.DocumentTypes.DocumentTypeRequest>(token))!.Name?.Trim() ?? "";
+            if (name.Length is 0 or > 100)
+            {
+                return Problem(HttpStatusCode.BadRequest, CoreHr.Contracts.DocumentTypes.DocumentTypeProblem.InvalidNameTitle);
+            }
+
+            if (types.Any(t => t != type && string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.DocumentTypes.DocumentTypeProblem.DuplicateNameTitle);
+            }
+
+            if (type is not null)
+            {
+                type.Name = name;
+
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
+            var created = new FakeApiState.FakeDocumentType(name);
+            types.Add(created);
+
+            return new HttpResponseMessage(HttpStatusCode.Created) { Content = JsonContent.Create(new { created.Id, created.Name }) };
+        }
+
+        private static HttpResponseMessage Json(object body) =>new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
 
         private static HttpResponseMessage Problem(HttpStatusCode status, string title, string? detail = null) =>
             new(status) { Content = JsonContent.Create(new { title, detail, status = (int)status }) };
