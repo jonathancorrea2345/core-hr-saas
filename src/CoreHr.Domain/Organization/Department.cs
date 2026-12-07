@@ -57,16 +57,19 @@ public sealed class Department
         ParentId = parentId;
     }
 
+    /// <summary>Whether a name is required-and-short enough: not blank, and at most <see cref="MaxNameLength"/> characters once trimmed.</summary>
+    public static bool IsValidName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && name.Trim().Length <= MaxNameLength;
+
     private static string ValidName(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-        var trimmed = name.Trim();
-        if (trimmed.Length > MaxNameLength)
+        if (!IsValidName(name))
         {
             throw new ArgumentException($"The name has at most {MaxNameLength} characters.", nameof(name));
         }
 
-        return trimmed;
+        return name.Trim();
     }
 }
