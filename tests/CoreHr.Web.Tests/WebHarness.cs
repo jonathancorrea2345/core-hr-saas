@@ -693,7 +693,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
 
             if (path == "/departments" && request.Method == HttpMethod.Get)
             {
-                return Json(departments.OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase).Select(d => new { d.Id, d.Name, d.ParentId }));
+                return Json(departments.OrderBy(d => d.Name, StringComparer.InvariantCultureIgnoreCase).Select(d => new { d.Id, d.Name, d.ParentId }));
             }
 
             if (path == "/departments" && request.Method == HttpMethod.Post)

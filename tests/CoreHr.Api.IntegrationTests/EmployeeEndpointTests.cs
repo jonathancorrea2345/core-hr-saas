@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using CoreHr.Api.IntegrationTests.Mail;
 using CoreHr.Api.IntegrationTests.Persistence;
 using CoreHr.Application.Mail;
@@ -395,6 +396,51 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database, ITestOutputH
         Assert.Equal(recorded, (await EntriesAsync(hr.Company)).Count);
         await using var context = database.CreateAppContext(hr.Company.Id);
         Assert.Equal(1, await context.IdentityDocumentTypes.CountAsync());
+    }
+
+    [Fact]
+    public async Task Accented_last_and_first_names_are_listed_in_alphabetical_order()
+    {
+        var hr = await HrAsync();
+        await SeedAsync(hr, ("Ana", "Zapata"), ("Ana", "Álvarez"), ("Zoe", "benítez"), ("Óscar", "benítez"), ("Ana", "Ñúñez"));
+
+        var result = await SearchAsync(hr, "");
+
+        Assert.Equal(
+            ["Álvarez Ana", "benítez Óscar", "benítez Zoe", "Ñúñez Ana", "Zapata Ana"],
+            result.Items.Select(item => $"{item.LastName} {item.FirstName}"));
+    }
+
+    [Fact]
+    public async Task A_value_that_cannot_be_read_names_its_field_like_a_missing_one()
+    {
+        var hr = await HrAsync();
+        var json = """
+            {"firstName":"Ana","lastName":"Restrepo","documentNumber":"AB-123","workEmail":"ana@andina.example",
+             "documentTypeId":5,"hireDate":"2026-02-30","positionId":"","departmentId":{"id":"nested"}}
+            """;
+
+        var response = await hr.Client.PostAsync(Path, new StringContent(json, Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equal(EmployeeProblem.InvalidTitle, problem!.Title);
+        Assert.Equal(
+            [EmployeeFields.Department, EmployeeFields.DocumentType, EmployeeFields.HireDate, EmployeeFields.Position],
+            problem.Errors.Keys.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_invisible_character_does_not_make_a_second_document()
+    {
+        var hr = await HrAsync();
+        await CreateAsync(hr, hr.NewEmployee());
+
+        var response = await hr.Client.PostAsJsonAsync(
+            Path, hr.NewEmployee() with { DocumentNumber = "AB\u200B-123", WorkEmail = "other@andina.example" });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(EmployeeProblem.DuplicateDocumentTitle, await TitleAsync(response));
     }
 
     // ---- Roles

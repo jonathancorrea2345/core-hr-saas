@@ -29,7 +29,7 @@ public sealed class PositionAdministration(MutableTenantContext tenant, CoreHrDb
     private const string NameIndex = "ix_positions_name";
 
     public async Task<IReadOnlyList<Position>> ListAsync(CancellationToken cancellationToken) =>
-        await context.Positions.AsNoTracking().OrderBy(position => position.Name.ToLower()).ToListAsync(cancellationToken);
+        await context.Positions.AsNoTracking().OrderBy(position => EF.Functions.Collate(position.Name.ToLower(), Collations.Alphabetical)).ToListAsync(cancellationToken);
 
     /// <summary>Creates a position. The name must already be valid: the endpoint checks it.</summary>
     public async Task<PositionResult> CreateAsync(string name, CancellationToken cancellationToken)
@@ -90,7 +90,7 @@ public sealed class PositionAdministration(MutableTenantContext tenant, CoreHrDb
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
         {
-            SqlState: PostgresErrorCodes.RestrictViolation,
+            SqlState: PostgresErrorCodes.RestrictViolation or PostgresErrorCodes.ForeignKeyViolation,
             ConstraintName: "FK_employees_positions_tenant_id_position_id",
         })
         {

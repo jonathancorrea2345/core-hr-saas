@@ -50,6 +50,10 @@ La API SHALL permitir a HR consultar y editar los datos de un empleado de su emp
 - **WHEN** HR consulta o edita un empleado de otra empresa
 - **THEN** la API responde 404
 
+#### Scenario: Caracteres invisibles
+- **WHEN** HR registra un número de documento o un correo con caracteres invisibles de formato, como los que arrastra un copiado
+- **THEN** se guardan sin ellos y cuentan como el mismo valor
+
 ### Requirement: Buscar empleados
 La API SHALL listar los empleados de la empresa por páginas de 20, ordenados por apellido y nombre, con filtros combinables por nombre (sin distinguir mayúsculas ni tildes), departamento y cargo, e indicar el total. MUST responder en menos de 2 segundos con 5.000 empleados.
 

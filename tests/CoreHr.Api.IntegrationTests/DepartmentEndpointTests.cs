@@ -406,6 +406,20 @@ public sealed class DepartmentEndpointTests(DatabaseFixture database) : IClassFi
 
     // ---- Helpers
 
+    [Fact]
+    public async Task Accented_names_are_listed_in_alphabetical_order()
+    {
+        var client = await HrAsync();
+        foreach (var name in new[] { "Zapata", "Álvarez", "Ñúñez", "benítez" })
+        {
+            await CreateAsync(client, name);
+        }
+
+        var listed = await client.GetFromJsonAsync<DepartmentResponse[]>("/departments");
+
+        Assert.Equal(["Álvarez", "benítez", "Ñúñez", "Zapata"], listed!.Select(item => item.Name));
+    }
+
     private async Task<HttpClient> HrAsync() => await SignedInAsync(AccountRole.Hr, await CreateCompanyAsync());
 
     private static async Task<DepartmentResponse> CreateAsync(HttpClient client, string name, Guid? parentId = null)

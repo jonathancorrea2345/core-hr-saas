@@ -114,6 +114,27 @@ public class EmployeeTests
     }
 
     [Fact]
+    public void Invisible_characters_are_dropped_from_the_document_number_and_the_emails()
+    {
+        var employee = Employee.Create(
+            Guid.NewGuid(),
+            Valid with
+            {
+                DocumentNumber = "\uFEFFAB\u200B-123",
+                WorkEmail = "ana\u200B@andina.example",
+                PersonalEmail = "ana\u2060@home.example",
+            },
+            Now);
+
+        Assert.Equal(
+            ("AB-123", "ana@andina.example", "ana@home.example"),
+            (employee.DocumentNumber, employee.WorkEmail, employee.PersonalEmail));
+        Assert.Equal(
+            [EmployeeFields.DocumentNumber],
+            Employee.InvalidFields(Valid with { DocumentNumber = "\u200B \u200B" }));
+    }
+
+    [Fact]
     public void A_typed_search_is_read_like_a_name_is_kept()
     {
         Assert.True(Employee.TryReadNameSearch("  MUÑOZ ", out var term));

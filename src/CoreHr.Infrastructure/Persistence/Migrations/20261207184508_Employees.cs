@@ -37,6 +37,7 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                     tenant_id = table.Column<Guid>(type: "uuid", nullable: false),
                     first_name = table.Column<string>(type: "text", nullable: false),
                     last_name = table.Column<string>(type: "text", nullable: false),
+                    search_name = table.Column<string>(type: "text", nullable: false),
                     document_type_id = table.Column<Guid>(type: "uuid", nullable: false),
                     document_number = table.Column<string>(type: "text", nullable: false),
                     work_email = table.Column<string>(type: "text", nullable: false),

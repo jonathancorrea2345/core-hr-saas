@@ -76,7 +76,7 @@ public sealed class Employee
         Check(TextInput.Clean(details.FirstName, MaxNameLength) is not null, EmployeeFields.FirstName);
         Check(TextInput.Clean(details.LastName, MaxNameLength) is not null, EmployeeFields.LastName);
         Check(details.DocumentTypeId != Guid.Empty, EmployeeFields.DocumentType);
-        Check(TextInput.Clean(details.DocumentNumber, MaxDocumentNumberLength) is not null, EmployeeFields.DocumentNumber);
+        Check(TextInput.CleanIdentifier(details.DocumentNumber, MaxDocumentNumberLength) is not null, EmployeeFields.DocumentNumber);
         Check(IsEmail(details.WorkEmail), EmployeeFields.WorkEmail);
         Check(details.HireDate is not null, EmployeeFields.HireDate);
         Check(details.PositionId != Guid.Empty, EmployeeFields.Position);
@@ -201,10 +201,10 @@ public sealed class Employee
         {
             FirstName = TextInput.Clean(details.FirstName, MaxNameLength),
             LastName = TextInput.Clean(details.LastName, MaxNameLength),
-            DocumentNumber = TextInput.Clean(details.DocumentNumber, MaxDocumentNumberLength),
-            WorkEmail = TextInput.Clean(details.WorkEmail, MaxEmailLength),
+            DocumentNumber = TextInput.CleanIdentifier(details.DocumentNumber, MaxDocumentNumberLength),
+            WorkEmail = TextInput.CleanIdentifier(details.WorkEmail, MaxEmailLength),
             Phone = TextInput.Clean(details.Phone, MaxPhoneLength),
-            PersonalEmail = TextInput.Clean(details.PersonalEmail, MaxEmailLength),
+            PersonalEmail = TextInput.CleanIdentifier(details.PersonalEmail, MaxEmailLength),
             Address = TextInput.Clean(details.Address, MaxAddressLength),
         };
     }
@@ -226,7 +226,7 @@ public sealed class Employee
     }
 
     private static bool IsEmail(string? value) =>
-        TextInput.Clean(value, MaxEmailLength) is { } email && EmailAddresses.IsValid(email);
+        TextInput.CleanIdentifier(value, MaxEmailLength) is { } email && EmailAddresses.IsValid(email);
 
     private static bool IsAbsentOr(string? value, Func<string, bool> valid) =>
         string.IsNullOrWhiteSpace(value) || valid(value);

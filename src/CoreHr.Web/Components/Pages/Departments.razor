@@ -123,7 +123,7 @@
     }
 
     private IEnumerable<DepartmentResponse> ChildrenOf(Guid? parentId) =>
-        _byParent[parentId].OrderBy(department => department.Name, StringComparer.OrdinalIgnoreCase);
+        _byParent[parentId];
 
     // The department and everything below it: it cannot be moved under any of them.
     private HashSet<Guid> SelfAndDescendants(Guid id)

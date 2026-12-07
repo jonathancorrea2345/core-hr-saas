@@ -35,7 +35,7 @@ public sealed class DocumentTypeAdministration(MutableTenantContext tenant, Core
 
     public async Task<IReadOnlyList<IdentityDocumentType>> ListAsync(CancellationToken cancellationToken) =>
         await context.IdentityDocumentTypes.AsNoTracking()
-            .OrderBy(type => type.Name.ToLower())
+            .OrderBy(type => EF.Functions.Collate(type.Name.ToLower(), Collations.Alphabetical))
             .ToListAsync(cancellationToken);
 
     /// <summary>Creates a type. The name must already be valid: the endpoint checks it.</summary>
@@ -121,7 +121,7 @@ public sealed class DocumentTypeAdministration(MutableTenantContext tenant, Core
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
         {
-            SqlState: PostgresErrorCodes.RestrictViolation,
+            SqlState: PostgresErrorCodes.RestrictViolation or PostgresErrorCodes.ForeignKeyViolation,
             ConstraintName: "FK_employees_identity_document_types_tenant_id_document_type_id",
         })
         {

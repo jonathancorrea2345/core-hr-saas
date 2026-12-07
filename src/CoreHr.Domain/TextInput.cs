@@ -26,6 +26,22 @@ internal static class TextInput
     }
 
     /// <summary>
+    /// <see cref="Clean"/> for a value that must be unique, such as a document number or an email: the invisible format
+    /// characters that come along when pasting are dropped, so they cannot make two equal values look different.
+    /// </summary>
+    public static string? CleanIdentifier(string? value, int maxLength)
+    {
+        if (Clean(value, int.MaxValue) is not { } cleaned)
+        {
+            return null;
+        }
+
+        var visible = cleaned.EnumerateRunes().Where(rune => Rune.GetUnicodeCategory(rune) != UnicodeCategory.Format);
+
+        return Clean(string.Concat(visible), maxLength);
+    }
+
+    /// <summary>
     /// The form in which cleaned text is compared when searching: lower case and without accents or other marks.
     /// </summary>
     public static string Searchable(string cleaned)

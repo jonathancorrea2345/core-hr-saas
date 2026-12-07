@@ -38,7 +38,7 @@ public sealed class DepartmentAdministration(MutableTenantContext tenant, CoreHr
     private const string SiblingNameIndex = "ix_departments_sibling_name";
 
     public async Task<IReadOnlyList<Department>> ListAsync(CancellationToken cancellationToken) =>
-        await context.Departments.AsNoTracking().OrderBy(department => department.Name.ToLower()).ToListAsync(cancellationToken);
+        await context.Departments.AsNoTracking().OrderBy(department => EF.Functions.Collate(department.Name.ToLower(), Collations.Alphabetical)).ToListAsync(cancellationToken);
 
     /// <summary>Creates a department. The name must already be valid: the endpoint checks it.</summary>
     public async Task<DepartmentResult> CreateAsync(string name, Guid? parentId, CancellationToken cancellationToken)

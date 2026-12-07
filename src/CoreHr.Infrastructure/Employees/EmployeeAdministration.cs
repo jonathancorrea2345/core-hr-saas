@@ -67,8 +67,8 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
 
         var total = await matching.CountAsync(cancellationToken);
         var rows = await matching
-            .OrderBy(employee => employee.LastName.ToLower())
-            .ThenBy(employee => employee.FirstName.ToLower())
+            .OrderBy(employee => EF.Functions.Collate(employee.LastName.ToLower(), Collations.Alphabetical))
+            .ThenBy(employee => EF.Functions.Collate(employee.FirstName.ToLower(), Collations.Alphabetical))
             .ThenBy(employee => employee.Id)
             .Skip((search.Page - 1) * PageSize)
             .Take(PageSize)

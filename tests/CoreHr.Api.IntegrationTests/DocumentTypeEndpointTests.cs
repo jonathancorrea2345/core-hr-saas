@@ -221,6 +221,20 @@ public sealed class DocumentTypeEndpointTests(DatabaseFixture database) : IClass
     private async Task<HttpClient> AdminAsync() =>
         await SignedInAsync(AccountRole.CompanyAdmin, await CreateCompanyAsync());
 
+    [Fact]
+    public async Task Accented_names_are_listed_in_alphabetical_order()
+    {
+        var client = await SignedInAsync(AccountRole.CompanyAdmin, await CreateCompanyAsync());
+        foreach (var name in new[] { "Zapata", "Álvarez", "Ñúñez", "benítez" })
+        {
+            await CreateAsync(client, name);
+        }
+
+        var listed = await client.GetFromJsonAsync<DocumentTypeResponse[]>("/identity-document-types");
+
+        Assert.Equal(["Álvarez", "benítez", "Ñúñez", "Zapata"], listed!.Select(item => item.Name));
+    }
+
     private static async Task<DocumentTypeResponse> CreateAsync(HttpClient client, string name)
     {
         var response = await client.PostAsJsonAsync(Path, new DocumentTypeRequest(name));

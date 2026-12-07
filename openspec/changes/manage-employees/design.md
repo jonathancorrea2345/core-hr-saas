@@ -37,3 +37,4 @@ Una migración crea las tablas, sus políticas y permisos, agrega `subject_id` e
 ## Pantallas revisadas
 
 - Aviso de eliminación rechazada por estar en uso, en español y con Compose, a 1920 y 390 px: `/departments`, `/positions` y `/company/document-types`.
+- Orden alfabético de `/departments`, con un nombre acentuado, a 1920 y 390 px.
