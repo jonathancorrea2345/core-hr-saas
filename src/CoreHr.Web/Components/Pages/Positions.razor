@@ -96,6 +96,7 @@
     private string? ErrorText => Error switch
     {
         "duplicate-name" => "DuplicatePositionName",
+        "in-use" => "PositionInUse",
         "invalid-name" => "InvalidPositionName",
         "not-found" => "PositionNotFound",
         "rejected" => "PositionRejected",

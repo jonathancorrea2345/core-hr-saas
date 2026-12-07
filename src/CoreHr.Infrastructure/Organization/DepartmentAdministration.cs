@@ -11,6 +11,9 @@ public enum DepartmentStatus
 {
     Done,
 
+    /// <summary>Some employee uses the department, so it cannot be deleted.</summary>
+    InUse,
+
     /// <summary>No such department in the company: one of another company is as missing as one that does not exist.</summary>
     NotFound,
 
@@ -150,16 +153,22 @@ public sealed class DepartmentAdministration(MutableTenantContext tenant, CoreHr
         {
             await context.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (SqlStateOf(exception) == PostgresErrorCodes.ForeignKeyViolation)
+        catch (DbUpdateException exception) when (IsStillReferenced(exception))
         {
-            // A subdepartment was created after the check; creating does not take the company lock.
-            return DepartmentStatus.HasChildren;
+            // Either employees use it, or a subdepartment was created after the check, as creating takes no company lock.
+            return ((PostgresException)exception.InnerException!).ConstraintName == "FK_employees_departments_tenant_id_department_id"
+                ? DepartmentStatus.InUse
+                : DepartmentStatus.HasChildren;
         }
 
         await transaction.CommitAsync(cancellationToken);
 
         return DepartmentStatus.Done;
     }
+
+    // A foreign key declared to restrict reports its own code, not the one of a plain foreign key.
+    private static bool IsStillReferenced(DbUpdateException exception) =>
+        SqlStateOf(exception) is PostgresErrorCodes.RestrictViolation or PostgresErrorCodes.ForeignKeyViolation;
 
     private Guid CompanyId() =>
         tenant.TenantId ?? throw new InvalidOperationException("Administering departments needs the company of the caller.");

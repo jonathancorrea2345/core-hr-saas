@@ -97,6 +97,7 @@
     private string? ErrorText => Error switch
     {
         "duplicate-name" => "DuplicateDocumentTypeName",
+        "in-use" => "DocumentTypeInUse",
         "invalid-name" => "InvalidDocumentTypeName",
         "not-found" => "DocumentTypeNotFound",
         "rejected" => "DocumentTypeRejected",

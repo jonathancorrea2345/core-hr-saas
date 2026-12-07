@@ -63,6 +63,8 @@ public static class DepartmentEndpoints
             DepartmentStatus.Done => Results.NoContent(),
             DepartmentStatus.ParentNotFound => Results.Problem(
                 statusCode: StatusCodes.Status400BadRequest, title: DepartmentProblem.ParentNotFoundTitle),
+            DepartmentStatus.InUse => Results.Problem(
+                statusCode: StatusCodes.Status409Conflict, title: DepartmentProblem.InUseTitle),
             DepartmentStatus.DuplicateName => Results.Problem(
                 statusCode: StatusCodes.Status409Conflict, title: DepartmentProblem.DuplicateNameTitle),
             DepartmentStatus.Cycle => Results.Problem(

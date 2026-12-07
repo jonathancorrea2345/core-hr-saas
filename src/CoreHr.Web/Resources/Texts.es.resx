@@ -158,4 +158,7 @@
   <data name="DocumentTypeDeletionWarning" xml:space="preserve"><value>No se puede deshacer. El tipo de documento se elimina para siempre.</value></data>
   <data name="BackToDocumentTypes" xml:space="preserve"><value>Volver a tipos de documento</value></data>
   <data name="BackToCompanySettings" xml:space="preserve"><value>Volver a la configuración</value></data>
+  <data name="DepartmentInUse" xml:space="preserve"><value>Un departamento con empleados no se puede eliminar. Asigna otro departamento a sus empleados primero.</value></data>
+  <data name="DocumentTypeInUse" xml:space="preserve"><value>Un tipo de documento en uso no se puede eliminar. Cambia el documento de esos empleados primero.</value></data>
+  <data name="PositionInUse" xml:space="preserve"><value>Un cargo con empleados no se puede eliminar. Asigna otro cargo a sus empleados primero.</value></data>
 </root>

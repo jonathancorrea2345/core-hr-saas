@@ -6,7 +6,10 @@ using CoreHr.Api.IntegrationTests.Mail;
 using CoreHr.Api.IntegrationTests.Persistence;
 using CoreHr.Application.Mail;
 using CoreHr.Contracts.Authentication;
+using CoreHr.Contracts.Departments;
+using CoreHr.Contracts.DocumentTypes;
 using CoreHr.Contracts.Employees;
+using CoreHr.Contracts.Positions;
 using CoreHr.Domain.Accounts;
 using CoreHr.Domain.Auditing;
 using CoreHr.Domain.Companies;
@@ -354,6 +357,44 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database, ITestOutputH
                 new DateOnly(2026, 1, 1), hr.PositionId, hr.DepartmentId),
             Now)));
         await context.SaveChangesAsync();
+    }
+
+    // ---- What an employee uses
+
+    [Fact]
+    public async Task A_department_or_position_with_employees_cannot_be_deleted()
+    {
+        var hr = await HrAsync();
+        await CreateAsync(hr, hr.NewEmployee());
+
+        var department = await hr.Client.DeleteAsync($"/departments/{hr.DepartmentId}");
+        var position = await hr.Client.DeleteAsync($"/positions/{hr.PositionId}");
+        var unused = await hr.Client.DeleteAsync($"/positions/{hr.OtherPositionId}");
+
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.Conflict), (department.StatusCode, position.StatusCode));
+        Assert.Equal(DepartmentProblem.InUseTitle, await TitleAsync(department));
+        Assert.Equal(PositionProblem.InUseTitle, await TitleAsync(position));
+        Assert.Equal(HttpStatusCode.NoContent, unused.StatusCode);
+        await using var context = database.CreateAppContext(hr.Company.Id);
+        Assert.Equal(1, await context.Departments.CountAsync());
+        Assert.Equal(1, await context.Positions.CountAsync());
+    }
+
+    [Fact]
+    public async Task A_document_type_with_employees_cannot_be_deleted_and_nothing_is_recorded()
+    {
+        var hr = await HrAsync();
+        await CreateAsync(hr, hr.NewEmployee());
+        var admin = await SignedInAsync(AccountRole.CompanyAdmin, hr.Company);
+        var recorded = (await EntriesAsync(hr.Company)).Count;
+
+        var response = await admin.DeleteAsync($"/identity-document-types/{hr.DocumentTypeId}");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(DocumentTypeProblem.InUseTitle, await TitleAsync(response));
+        Assert.Equal(recorded, (await EntriesAsync(hr.Company)).Count);
+        await using var context = database.CreateAppContext(hr.Company.Id);
+        Assert.Equal(1, await context.IdentityDocumentTypes.CountAsync());
     }
 
     // ---- Roles

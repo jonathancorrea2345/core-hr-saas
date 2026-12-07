@@ -9,6 +9,8 @@ public static class DepartmentProblem
 
     public const string HasChildrenTitle = "A department with subdepartments cannot be deleted.";
 
+    public const string InUseTitle = "A department with employees cannot be deleted.";
+
     public const string NotFoundTitle = "The department does not exist.";
 
     public const string ParentNotFoundTitle = "The parent department does not exist.";

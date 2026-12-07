@@ -76,6 +76,8 @@ internal static class DocumentTypeEndpoints
         status switch
         {
             DocumentTypeStatus.Done => Results.NoContent(),
+            DocumentTypeStatus.InUse => Results.Problem(
+                statusCode: StatusCodes.Status409Conflict, title: DocumentTypeProblem.InUseTitle),
             DocumentTypeStatus.DuplicateName => Results.Problem(
                 statusCode: StatusCodes.Status409Conflict, title: DocumentTypeProblem.DuplicateNameTitle),
             // The same answer for a type of another company and for one that does not exist.

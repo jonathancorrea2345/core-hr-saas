@@ -60,6 +60,8 @@ public static class PositionEndpoints
         status switch
         {
             PositionStatus.Done => Results.NoContent(),
+            PositionStatus.InUse => Results.Problem(
+                statusCode: StatusCodes.Status409Conflict, title: PositionProblem.InUseTitle),
             PositionStatus.DuplicateName => Results.Problem(
                 statusCode: StatusCodes.Status409Conflict, title: PositionProblem.DuplicateNameTitle),
             // The same answer for a position of another company and for one that does not exist.

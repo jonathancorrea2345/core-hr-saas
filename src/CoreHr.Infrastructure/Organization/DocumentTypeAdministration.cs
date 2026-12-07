@@ -12,6 +12,9 @@ public enum DocumentTypeStatus
 {
     Done,
 
+    /// <summary>Some employee uses the type, so it cannot be deleted.</summary>
+    InUse,
+
     /// <summary>No such type in the company: one of another company is as missing as one that does not exist.</summary>
     NotFound,
 
@@ -115,6 +118,14 @@ public sealed class DocumentTypeAdministration(MutableTenantContext tenant, Core
         try
         {
             await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.RestrictViolation,
+            ConstraintName: "FK_employees_identity_document_types_tenant_id_document_type_id",
+        })
+        {
+            return DocumentTypeStatus.InUse;
         }
         catch (DbUpdateException exception) when (IsDuplicateName(exception))
         {

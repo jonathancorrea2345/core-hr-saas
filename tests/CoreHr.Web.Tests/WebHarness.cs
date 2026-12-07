@@ -133,6 +133,9 @@ internal sealed class FakeApiState
         public string Name { get; set; } = name;
     }
 
+    /// <summary>The departments, positions and document types that some employee uses.</summary>
+    public HashSet<Guid> InUse { get; } = [];
+
     public const string ValidInvitationCode = "valid-invitation";
 
     /// <summary>The passwords defined by accepting an invitation, by email.</summary>
@@ -733,6 +736,11 @@ internal sealed partial class WebHarness : IAsyncDisposable
 
             if (request.Method == HttpMethod.Delete)
             {
+                if (state.InUse.Contains(id))
+                {
+                    return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Departments.DepartmentProblem.InUseTitle);
+                }
+
                 if (departments.Any(d => d.ParentId == id))
                 {
                     return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Departments.DepartmentProblem.HasChildrenTitle);
@@ -811,6 +819,11 @@ internal sealed partial class WebHarness : IAsyncDisposable
 
                 if (request.Method == HttpMethod.Delete)
                 {
+                    if (state.InUse.Contains(position.Id))
+                    {
+                        return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Positions.PositionProblem.InUseTitle);
+                    }
+
                     positions.Remove(position);
 
                     return new HttpResponseMessage(HttpStatusCode.NoContent);
@@ -868,6 +881,11 @@ internal sealed partial class WebHarness : IAsyncDisposable
 
                 if (request.Method == HttpMethod.Delete)
                 {
+                    if (state.InUse.Contains(type.Id))
+                    {
+                        return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.DocumentTypes.DocumentTypeProblem.InUseTitle);
+                    }
+
                     types.Remove(type);
 
                     return new HttpResponseMessage(HttpStatusCode.NoContent);

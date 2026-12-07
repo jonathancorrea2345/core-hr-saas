@@ -47,6 +47,7 @@ internal static class DocumentTypeFormEndpoints
         problem switch
         {
             DocumentTypeProblem.DuplicateNameTitle => "duplicate-name",
+            DocumentTypeProblem.InUseTitle => "in-use",
             DocumentTypeProblem.InvalidNameTitle => "invalid-name",
             _ => "rejected",
         };

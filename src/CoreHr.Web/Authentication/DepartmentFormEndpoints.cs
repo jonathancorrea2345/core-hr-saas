@@ -80,6 +80,7 @@ internal static class DepartmentFormEndpoints
         problem switch
         {
             DepartmentProblem.DuplicateNameTitle => "duplicate-name",
+            DepartmentProblem.InUseTitle => "in-use",
             DepartmentProblem.CycleTitle => "cycle",
             DepartmentProblem.HasChildrenTitle => "has-children",
             DepartmentProblem.InvalidNameTitle => "invalid-name",

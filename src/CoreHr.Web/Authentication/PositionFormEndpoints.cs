@@ -47,6 +47,7 @@ internal static class PositionFormEndpoints
         problem switch
         {
             PositionProblem.DuplicateNameTitle => "duplicate-name",
+            PositionProblem.InUseTitle => "in-use",
             PositionProblem.InvalidNameTitle => "invalid-name",
             _ => "rejected",
         };

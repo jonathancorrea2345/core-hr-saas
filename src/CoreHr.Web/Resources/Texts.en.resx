@@ -158,4 +158,7 @@
   <data name="DocumentTypeDeletionWarning" xml:space="preserve"><value>This cannot be undone. The document type is removed for good.</value></data>
   <data name="BackToDocumentTypes" xml:space="preserve"><value>Back to document types</value></data>
   <data name="BackToCompanySettings" xml:space="preserve"><value>Back to settings</value></data>
+  <data name="DepartmentInUse" xml:space="preserve"><value>A department with employees cannot be deleted. Move its employees to another department first.</value></data>
+  <data name="DocumentTypeInUse" xml:space="preserve"><value>A document type used by employees cannot be deleted. Change the document of those employees first.</value></data>
+  <data name="PositionInUse" xml:space="preserve"><value>A position held by employees cannot be deleted. Give its employees another position first.</value></data>
 </root>

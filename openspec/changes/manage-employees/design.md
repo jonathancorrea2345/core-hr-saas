@@ -33,3 +33,7 @@ Ver `proposal.md`. Las tablas de empresa usan `tenant_id`, filtro de EF Core y R
 ## Migration Plan
 
 Una migración crea las tablas, sus políticas y permisos, agrega `subject_id` e inserta los tipos de documento de las empresas existentes. No transforma datos.
+
+## Pantallas revisadas
+
+- Aviso de eliminación rechazada por estar en uso, en español y con Compose, a 1920 y 390 px: `/departments`, `/positions` y `/company/document-types`.

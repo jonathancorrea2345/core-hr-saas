@@ -11,6 +11,9 @@ public enum PositionStatus
 {
     Done,
 
+    /// <summary>Some employee uses the position, so it cannot be deleted.</summary>
+    InUse,
+
     /// <summary>No such position in the company: one of another company is as missing as one that does not exist.</summary>
     NotFound,
 
@@ -84,6 +87,14 @@ public sealed class PositionAdministration(MutableTenantContext tenant, CoreHrDb
         {
             // The position was deleted after it was found.
             return PositionStatus.NotFound;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.RestrictViolation,
+            ConstraintName: "FK_employees_positions_tenant_id_position_id",
+        })
+        {
+            return PositionStatus.InUse;
         }
         catch (DbUpdateException exception) when (IsDuplicateName(exception))
         {
