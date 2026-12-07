@@ -106,7 +106,7 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - El nombre es único entre hermanos, sin distinguir mayúsculas, y lo garantiza el índice `ix_departments_sibling_name` sobre `(tenant_id, COALESCE(parent_id, id cero), lower(name))`: el `COALESCE` es necesario porque dos `NULL` nunca chocan en un índice único y los departamentos raíz quedarían sin protección. Solo esa violación se lee como «nombre repetido» (409); dos creaciones simultáneas dejan una. El nombre es obligatorio, se recorta y tiene hasta 100 caracteres.
 - Un departamento con subdepartamentos no se elimina (409); la clave foránea `Restrict` lo respalda si un hijo se crea entre la comprobación y el borrado. Estos cambios no se auditan: NFR-03 no los pide.
 - La web ofrece `/departments` (solo HR, entrada «Departamentos» del menú): el árbol anidado, un formulario por departamento para renombrarlo y moverlo (el selector de padre deja fuera al propio departamento y a sus descendientes, solo como ayuda: decide la API), y «Eliminar», que lleva a una confirmación (`/departments/{id}/delete`); solo su botón elimina. Cada rechazo de la API se explica con su motivo.
-- Riesgos aceptados: la regla de «no eliminar un departamento con empleados activos» llega en la entrega 4, con la tabla de empleados; la lista no está paginada; crear un departamento no toma el bloqueo de la empresa, así que una carrera con mover o eliminar termina en un 400 o 409 limpio por la clave foránea y el índice; `lower(name)` sigue la collación de PostgreSQL para caracteres no ASCII; y los avisos de la pantalla viajan en parámetros de la dirección (un enlace manipulado puede mostrar un aviso falso), el mismo patrón de `/users`.
+- Un departamento con empleados tampoco se elimina (ver 3.11). Riesgos aceptados: la lista no está paginada; crear un departamento no toma el bloqueo de la empresa, así que una carrera con mover o eliminar termina en un 400 o 409 limpio por la clave foránea y el índice; `lower(name)` sigue la collación de PostgreSQL para caracteres no ASCII; y los avisos de la pantalla viajan en parámetros de la dirección (un enlace manipulado puede mostrar un aviso falso), el mismo patrón de `/users`.
 
 ## 3.7 Aspecto de la web
 
@@ -125,18 +125,18 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - La web ofrece `/positions` (solo HR, entrada «Cargos» del menú): un formulario para crear, otro por fila para renombrar y «Eliminar», que lleva a una confirmación (`/positions/{id}/delete`).
 - Los datos demo cargan cuatro departamentos (dos raíces con un subdepartamento cada una) y cuatro cargos por empresa. Los departamentos se cargan solo si la empresa no tiene ninguno, para que moverlos o renombrarlos no genere copias; los cargos se buscan por nombre.
 - Pantallas revisadas en Chrome con la aplicación en Compose, en español, a 1920 y 390 px: `/positions` (lista y avisos), la confirmación de eliminar y `/departments` con el aviso de nombre inválido.
-- Riesgos aceptados: la regla de «no eliminar un cargo en uso» llega en la entrega 4; la lista no está paginada; los avisos viajan en parámetros de la dirección; renombrar o eliminar un cargo demo hace que el siguiente arranque vuelva a crear el original; los nombres de departamentos guardados antes de la normalización no se convierten.
+- Un cargo en uso no se elimina (ver 3.11). Riesgos aceptados: la lista no está paginada; los avisos viajan en parámetros de la dirección; renombrar o eliminar un cargo demo hace que el siguiente arranque vuelva a crear el original; los nombres de departamentos guardados antes de la normalización no se convierten.
 
 ## 3.9 Pruebas de extremo a extremo
 
 `tests/CoreHr.E2E.Tests` usa Playwright (Chromium) contra la aplicación levantada con Compose. Cómo ejecutarlas está en el `README.md`.
 
-- Cubren: inicio y cierre de sesión; invitación y aceptación leyendo el correo en Mailpit; crear, renombrar y eliminar departamentos y cargos; y que a 390 px no haya desplazamiento horizontal en el ingreso, la aceptación de invitación, la cuenta, los usuarios, los departamentos, los cargos y sus confirmaciones de eliminación.
+- Cubren: inicio y cierre de sesión; invitación y aceptación leyendo el correo en Mailpit; crear, renombrar y eliminar departamentos y cargos; registrar, buscar y editar un empleado, con el rechazo de un correo repetido; y que a 390 px no haya desplazamiento horizontal en el ingreso, la aceptación de invitación, la cuenta, los usuarios, los departamentos, los cargos y sus confirmaciones de eliminación, y las tres pantallas de empleados.
 - Sin `E2E_BASE_URL` quedan omitidas, así que `dotnet test` funciona con la aplicación apagada.
 - Cada ejecución usa correos y nombres nuevos, y su propia cuenta HR invitada.
 - En la integración continua corren en el job `e2e`, que al fallar publica las capturas y los registros de Compose.
 - Cada entrega agrega sus recorridos.
-- Límites: no cubren la recuperación de contraseña, la administración de empresas ni la desactivación de usuarios; solo usan una empresa demo, Chromium y la interfaz en español (el navegador se fija en `es-CO`); no juzgan el aspecto, que se sigue revisando a mano; y dejan cuentas ficticias en la base donde corren.
+- Límites: no cubren la recuperación de contraseña, la administración de empresas ni la desactivación de usuarios; solo usan una empresa demo, Chromium y la interfaz en español (el navegador se fija en `es-CO`); no juzgan el aspecto, que se sigue revisando a mano; y dejan cuentas y empleados ficticios en la base donde corren.
 
 ## 3.10 Tipos de documento de identidad
 
@@ -146,7 +146,18 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - Crear, renombrar y eliminar quedan en `audit_entries`, que gana la columna opcional `subject_id` para saber qué registro cambió. Renombrar y eliminar bloquean la fila, para que el nombre anterior registrado sea el que se reemplaza. Guardar el mismo nombre no registra nada.
 - La web ofrece `/company/document-types` (solo Company Admin), enlazada desde la configuración de la empresa, con confirmación antes de eliminar.
 - Pantallas revisadas en Chrome con la aplicación en Compose, en español: a 1920 y 390 px, `/company`, `/company/document-types`, el aviso de nombre inválido y la confirmación de eliminar.
-- Pendiente: impedir que se elimine un tipo en uso llega con los empleados.
+- Un tipo en uso por algún empleado no se elimina (ver 3.11).
+
+## 3.11 Empleados
+
+- HR administra los empleados de su empresa por la API: `POST /employees` (201), `GET /employees/{id}`, `PUT /employees/{id}` (204) y `GET /employees` con los filtros opcionales `name`, `departmentId`, `positionId` y `page`. Solo el rol HR tiene acceso. Un empleado de otra empresa y uno que no existe dan el mismo 404.
+- Datos obligatorios: nombre, apellido, tipo y número de documento, correo laboral, fecha de ingreso (fecha de calendario, puede ser futura), cargo y departamento. Opcionales: teléfono, correo personal y dirección. Las reglas viven en `Domain`; el 400 enumera los campos inválidos, y un cargo, departamento o tipo de otra empresa responde igual que uno inexistente.
+- La base garantiza la unicidad por empresa del documento (tipo y número) y del correo laboral, sin distinguir mayúsculas (409). Las claves foráneas incluyen `tenant_id` y usan `ON DELETE RESTRICT`: no se elimina un departamento, un cargo ni un tipo de documento en uso (409), tampoco si el alta ocurre a la vez.
+- La auditoría guarda el empleado y el campo cambiado. De nombre, documento, correos, teléfono y dirección no guarda valores, porque el registro no se puede modificar y esos datos deben poder anonimizarse.
+- La búsqueda pagina de a 20 y ordena por apellido y nombre en orden alfabético español (colación `es-x-icu`, la misma de las listas de departamentos, cargos y tipos). El nombre se busca sin distinguir mayúsculas ni tildes en la columna `search_name`, que mantiene el dominio.
+- La web ofrece `/employees`, `/employees/new` y `/employees/{id}/edit` (solo HR). Los formularios envían por POST y, ante un rechazo, se vuelven a mostrar con lo escrito, sin poner datos personales en la dirección.
+- Los datos demo cargan 18 empleados ficticios por empresa, repartidos en sus departamentos, cargos y tipos, solo si la empresa no tiene ninguno.
+- Riesgos aceptados: el filtro por nombre viaja en la dirección; el filtro por departamento no incluye sus subdepartamentos; la búsqueda por nombre recorre los empleados de la empresa (45 ms medidos con 5.000); no se pueden eliminar empleados; cambiar de cargo o departamento no deja historial con vigencia hasta 4B; y los empleados demo todavía no tienen jefes.
 
 ## 4. Contenedores
 

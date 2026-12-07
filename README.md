@@ -2,7 +2,7 @@
 
 Sistema de recursos humanos multiempresa (multi-tenant): cada empresa administra sus empleados, su estructura organizacional y su organigrama. Disponible en español e inglés.
 
-> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; los departamentos y los cargos ya se administran; todavía no hay empleados ni organigrama. No almacene datos reales.
+> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; también los tipos de documento, los departamentos, los cargos y los empleados; todavía no hay jefes, historial, bajas ni organigrama. No almacene datos reales.
 
 ## Avance
 
@@ -41,7 +41,18 @@ Entrega 3, departamentos y cargos (completada):
 | Cargos: nombre único por empresa, por la API (`/positions`) y en la web | Completada |
 | Datos de demostración de departamentos y cargos | Completada |
 
-Entregas posteriores: empleados, organigrama e importación desde CSV.
+Entrega 4, empleados (en curso):
+
+| Tarea | Estado |
+|---|---|
+| 4A. Tipos de documento de identidad por empresa (`/company/document-types`) | Completada |
+| 4A. Alta, consulta, edición y búsqueda de empleados, por la API (`/employees`) y en la web | Completada |
+| 4A. Datos de demostración de empleados | Completada |
+| 4B. Jefes e historial | Pendiente |
+| 4C. Baja y reingreso | Pendiente |
+| 4D. Acceso a los empleados según el rol | Pendiente |
+
+Entregas posteriores: organigrama e importación desde CSV.
 
 ## Tecnología
 
@@ -78,7 +89,7 @@ E2E_BASE_URL=https://localhost:7255 dotnet test tests/CoreHr.E2E.Tests
 
 En Linux o macOS use `pwsh` (PowerShell 7) en lugar de `powershell`. Si Windows responde que la ejecución de scripts está deshabilitada, permita los scripts locales para su usuario con `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (en un equipo administrado, consulte antes la política de su organización).
 
-La última línea usa la sintaxis de Bash; en PowerShell, ejecute antes `$env:E2E_BASE_URL = "https://localhost:7255"`. Los correos se leen de Mailpit en `http://127.0.0.1:8025` (se cambia con `E2E_MAIL_URL`). Cada ejecución deja en la base local varias cuentas ficticias nuevas.
+La última línea usa la sintaxis de Bash; en PowerShell, ejecute antes `$env:E2E_BASE_URL = "https://localhost:7255"`. Los correos se leen de Mailpit en `http://127.0.0.1:8025` (se cambia con `E2E_MAIL_URL`). Cada ejecución deja en la base local varias cuentas ficticias y un empleado nuevos.
 
 ## Ejecutar el sistema
 
@@ -104,7 +115,7 @@ docker compose up -d --build
 
 ### Datos de demostración
 
-Al iniciar, la API carga dos empresas ficticias con sus cuentas, departamentos y cargos, sin duplicar nada si se repite. Las contraseñas son públicas y están en `src/CoreHr.Api/appsettings.Development.json`: solo sirven con datos ficticios.
+Al iniciar, la API carga dos empresas ficticias con sus cuentas, departamentos, cargos y 18 empleados cada una, sin duplicar nada si se repite. Los empleados solo se cargan en una empresa que no tiene ninguno. Las contraseñas son públicas y están en `src/CoreHr.Api/appsettings.Development.json`: solo sirven con datos ficticios.
 
 | Cuenta | Correo | Contraseña |
 |---|---|---|
@@ -122,6 +133,8 @@ Al iniciar, la API carga dos empresas ficticias con sus cuentas, departamentos y
 - La administración de usuarios se recorre así: en `/users` cada cuenta tiene un selector de rol con «Cambiar» y «Desactivar». Cambiar el rol termina las sesiones de esa cuenta, y el siguiente inicio de sesión ya trae el rol nuevo. «Desactivar» pide confirmación y es definitivo: la cuenta no vuelve a entrar y su correo queda ocupado. La empresa siempre conserva al menos un Company Admin activo. Desde la API: `PUT /users/{id}/role` con `{ "role": "Manager" }` y `POST /users/{id}/deactivation`.
 - Los departamentos se recorren así: HR inicia sesión (una cuenta HR se crea invitándola como Company Admin desde `/users` con el rol «Hr»), abre `/departments` (menú «Departamentos»), crea departamentos raíz y subdepartamentos, renombra o mueve cada uno con su formulario y elimina con una confirmación; no se puede mover un departamento bajo sí mismo ni bajo un descendiente, repetir un nombre entre hermanos ni eliminar uno con subdepartamentos. Desde la API: `POST|GET /departments` y `PUT|DELETE /departments/{id}`, solo con el rol HR.
 - Los cargos se recorren así: HR abre `/positions` (menú «Cargos»), crea un cargo, lo renombra con el formulario de su fila y lo elimina con una confirmación; no se puede repetir un nombre dentro de la empresa. La carga de demostración ya trae departamentos y cargos para las dos empresas. Desde la API: `POST|GET /positions` y `PUT|DELETE /positions/{id}`, solo con el rol HR.
+- Los tipos de documento se recorren así: el Company Admin abre `/company`, entra a los tipos de documento (`/company/document-types`) y los crea, renombra o elimina; no se puede eliminar uno en uso.
+- Los empleados se recorren así: HR abre `/employees` (menú «Empleados»), busca por nombre (sin distinguir mayúsculas ni tildes), departamento o cargo, registra uno en `/employees/new` y edita otro desde su nombre en la lista. Ante un rechazo, como un documento o un correo laboral repetidos, la pantalla conserva lo escrito. Desde la API: `GET|POST /employees` y `GET|PUT /employees/{id}`, solo con el rol HR.
 - Tras 5 intentos fallidos seguidos, la cuenta se bloquea 5 minutos. La web responde lo mismo si la cuenta no existe, la contraseña es incorrecta, la cuenta está bloqueada o la empresa está suspendida.
 - La sesión dura lo que el token de la API (1 hora). El token queda dentro de la cookie cifrada de la web, que no es legible desde scripts. Las claves de cifrado (DataProtection) están en los volúmenes `api-keys` y `web-keys`, así que reiniciar los servicios no cierra las sesiones; `docker compose down -v` las borra.
 
@@ -155,7 +168,7 @@ src/
   CoreHr.Api             API HTTP
   CoreHr.Contracts       Tipos compartidos entre la API y la web
   CoreHr.Web             Aplicación web con Blazor
-tests/                   Pruebas de dominio, arquitectura e integración
+tests/                   Pruebas de dominio, arquitectura, integración, web y extremo a extremo
 deploy/                  Dockerfile, scripts de base de datos y de certificado
 ```
 
