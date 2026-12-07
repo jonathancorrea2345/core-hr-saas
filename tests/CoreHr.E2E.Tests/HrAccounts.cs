@@ -12,9 +12,8 @@ public static class HrAccounts
     {
         var email = $"hr-{Guid.NewGuid():N}@andina.example";
 
-        await using (var adminContext = await browser.NewContextAsync())
+        await browser.RunAsync(async admin =>
         {
-            var admin = await adminContext.NewPageAsync();
             await admin.SignInAsync(DemoAccounts.CompanyAdmin, DemoAccounts.Password);
             await Assertions.Expect(admin).Not.ToHaveURLAsync(new Regex("/login"));
 
@@ -23,7 +22,7 @@ public static class HrAccounts
             await admin.Locator("#role").SelectOptionAsync("Hr");
             await admin.Locator("form[action='/users/invite'] button[type=submit]").ClickAsync();
             await Assertions.Expect(admin).ToHaveURLAsync(new Regex("/users[?]invited=true"));
-        }
+        });
 
         await page.GotoAsync(await Mailbox.LinkSentToAsync(email, "/accept-invitation"));
         await page.Locator("#newPassword").FillAsync(Password);

@@ -5,11 +5,8 @@ namespace CoreHr.E2E.Tests;
 public sealed class SessionTests(BrowserFixture browser) : IClassFixture<BrowserFixture>
 {
     [E2EFact]
-    public async Task Signing_in_and_out_controls_access_to_protected_pages()
+    public Task Signing_in_and_out_controls_access_to_protected_pages() => browser.RunAsync(async page =>
     {
-        await using var context = await browser.NewContextAsync();
-        var page = await context.NewPageAsync();
-
         // An address that does not exist, so repeated runs never lock the demo account.
         await page.SignInAsync($"nobody-{Guid.NewGuid():N}@andina.example", "Wrong-Password-1!");
 
@@ -27,5 +24,5 @@ public sealed class SessionTests(BrowserFixture browser) : IClassFixture<Browser
 
         await page.GotoAsync("/account");
         await Assertions.Expect(page).ToHaveURLAsync(new Regex("/login[?]"));
-    }
+    });
 }

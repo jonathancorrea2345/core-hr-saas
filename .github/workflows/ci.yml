@@ -26,3 +26,52 @@ jobs:
       - run: dotnet build --no-restore --configuration Release
 
       - run: dotnet test --no-build --configuration Release
+
+  e2e:
+    # Browser tests against the application started with Compose.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Only for this run: the database is created and discarded with the job.
+      - name: Generate database passwords
+        run: |
+          for name in POSTGRES_PASSWORD COREHR_MIGRATOR_PASSWORD COREHR_APP_PASSWORD; do
+            echo "$name=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          done
+
+      - run: docker compose up -d --build
+
+      - run: dotnet build tests/CoreHr.E2E.Tests --configuration Release
+
+      - run: pwsh tests/CoreHr.E2E.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Wait for the application
+        run: |
+          for url in https://localhost:7008/health https://localhost:7255/login; do
+            curl --insecure --fail --silent --show-error --output /dev/null \
+              --retry 60 --retry-delay 2 --retry-all-errors "$url"
+          done
+
+      - run: dotnet test tests/CoreHr.E2E.Tests --no-build --configuration Release
+        env:
+          E2E_BASE_URL: https://localhost:7255
+
+      - name: Collect application logs
+        if: failure()
+        run: docker compose logs --no-color > compose.log
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-failure
+          path: |
+            compose.log
+            tests/CoreHr.E2E.Tests/bin/Release/net10.0/screenshots/

@@ -11,10 +11,8 @@ public sealed class OrganizationTests(BrowserFixture browser) : IClassFixture<Br
     public Task Hr_creates_renames_and_deletes_a_position() =>
         CreateRenameAndDeleteAsync("/positions", ".row-actions");
 
-    private async Task CreateRenameAndDeleteAsync(string listPath, string rowSelector)
+    private Task CreateRenameAndDeleteAsync(string listPath, string rowSelector) => browser.RunAsync(async page =>
     {
-        await using var context = await browser.NewContextAsync();
-        var page = await context.NewPageAsync();
         await HrAccounts.InviteAndSignInAsync(browser, page);
 
         var name = $"E2E {Guid.NewGuid():N}";
@@ -37,5 +35,5 @@ public sealed class OrganizationTests(BrowserFixture browser) : IClassFixture<Br
         // Wait for the list again before checking that the row is gone.
         await Assertions.Expect(page.Locator("#name")).ToBeVisibleAsync();
         await Assertions.Expect(Field(renamed)).ToHaveCountAsync(0);
-    }
+    });
 }

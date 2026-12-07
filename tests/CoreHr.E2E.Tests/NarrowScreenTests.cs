@@ -7,11 +7,8 @@ public sealed class NarrowScreenTests(BrowserFixture browser) : IClassFixture<Br
     private static readonly ViewportSize Phone = new() { Width = 390, Height = 844 };
 
     [E2EFact]
-    public async Task Public_and_company_admin_screens_fit_a_phone()
+    public Task Public_and_company_admin_screens_fit_a_phone() => browser.RunAsync(async page =>
     {
-        await using var context = await browser.NewContextAsync(Phone);
-        var page = await context.NewPageAsync();
-
         await AssertFitsAsync(page, "/login");
         // The form is shown for any link; nothing is submitted.
         await AssertFitsAsync(page, "/accept-invitation?email=someone%40andina.example&token=unused");
@@ -21,13 +18,11 @@ public sealed class NarrowScreenTests(BrowserFixture browser) : IClassFixture<Br
 
         await AssertFitsAsync(page, "/account");
         await AssertFitsAsync(page, "/users");
-    }
+    }, Phone);
 
     [E2EFact]
-    public async Task Hr_screens_fit_a_phone()
+    public Task Hr_screens_fit_a_phone() => browser.RunAsync(async page =>
     {
-        await using var context = await browser.NewContextAsync(Phone);
-        var page = await context.NewPageAsync();
         await HrAccounts.InviteAndSignInAsync(browser, page);
 
         // The demo company always has departments and positions to fill these lists.
@@ -39,7 +34,7 @@ public sealed class NarrowScreenTests(BrowserFixture browser) : IClassFixture<Br
             await Assertions.Expect(page.Locator("form[action$='/delete']")).ToBeVisibleAsync();
             await AssertNoSidewaysScrollAsync(page);
         }
-    }
+    }, Phone);
 
     private static async Task AssertFitsAsync(IPage page, string path)
     {
