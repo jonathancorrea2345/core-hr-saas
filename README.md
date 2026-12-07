@@ -2,7 +2,7 @@
 
 Sistema de recursos humanos multiempresa (multi-tenant): cada empresa administra sus empleados, su estructura organizacional y su organigrama. Disponible en español e inglés.
 
-> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; también los tipos de documento, los departamentos, los cargos y los empleados; todavía no hay jefes, historial, bajas ni organigrama. No almacene datos reales.
+> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; también los tipos de documento, los departamentos, los cargos y los empleados, con su jefe y su historial; todavía no hay bajas ni organigrama. No almacene datos reales.
 
 ## Avance
 
@@ -48,7 +48,9 @@ Entrega 4, empleados (en curso):
 | 4A. Tipos de documento de identidad por empresa (`/company/document-types`) | Completada |
 | 4A. Alta, consulta, edición y búsqueda de empleados, por la API (`/employees`) y en la web | Completada |
 | 4A. Datos de demostración de empleados | Completada |
-| 4B. Jefes e historial | Pendiente |
+| 4B. Jefes directos sin ciclos y rechazo de ediciones sobre datos desactualizados | Completada |
+| 4B. Historial de cargo, departamento y jefe con fecha de vigencia (`GET /employees/{id}/history`) | Completada |
+| 4B. Jerarquía de tres niveles en los datos de demostración | Completada |
 | 4C. Baja y reingreso | Pendiente |
 | 4D. Acceso a los empleados según el rol | Pendiente |
 
@@ -89,7 +91,7 @@ E2E_BASE_URL=https://localhost:7255 dotnet test tests/CoreHr.E2E.Tests
 
 En Linux o macOS use `pwsh` (PowerShell 7) en lugar de `powershell`. Si Windows responde que la ejecución de scripts está deshabilitada, permita los scripts locales para su usuario con `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (en un equipo administrado, consulte antes la política de su organización).
 
-La última línea usa la sintaxis de Bash; en PowerShell, ejecute antes `$env:E2E_BASE_URL = "https://localhost:7255"`. Los correos se leen de Mailpit en `http://127.0.0.1:8025` (se cambia con `E2E_MAIL_URL`). Cada ejecución deja en la base local varias cuentas ficticias y un empleado nuevos.
+La última línea usa la sintaxis de Bash; en PowerShell, ejecute antes `$env:E2E_BASE_URL = "https://localhost:7255"`. Los correos se leen de Mailpit en `http://127.0.0.1:8025` (se cambia con `E2E_MAIL_URL`). Cada ejecución deja en la base local varias cuentas ficticias y tres empleados nuevos.
 
 ## Ejecutar el sistema
 
@@ -115,7 +117,7 @@ docker compose up -d --build
 
 ### Datos de demostración
 
-Al iniciar, la API carga dos empresas ficticias con sus cuentas, departamentos, cargos y 18 empleados cada una, sin duplicar nada si se repite. Los empleados solo se cargan en una empresa que no tiene ninguno. Las contraseñas son públicas y están en `src/CoreHr.Api/appsettings.Development.json`: solo sirven con datos ficticios.
+Al iniciar, la API carga dos empresas ficticias con sus cuentas, departamentos, cargos y 18 empleados cada una, en tres niveles de jefatura y con su entrada inicial de historial, sin duplicar nada si se repite. Los empleados solo se cargan en una empresa que no tiene ninguno: una base local anterior a la jerarquía se recrea con `docker compose down -v`. Las contraseñas son públicas y están en `src/CoreHr.Api/appsettings.Development.json`: solo sirven con datos ficticios.
 
 | Cuenta | Correo | Contraseña |
 |---|---|---|
@@ -135,6 +137,7 @@ Al iniciar, la API carga dos empresas ficticias con sus cuentas, departamentos, 
 - Los cargos se recorren así: HR abre `/positions` (menú «Cargos»), crea un cargo, lo renombra con el formulario de su fila y lo elimina con una confirmación; no se puede repetir un nombre dentro de la empresa. La carga de demostración ya trae departamentos y cargos para las dos empresas. Desde la API: `POST|GET /positions` y `PUT|DELETE /positions/{id}`, solo con el rol HR.
 - Los tipos de documento se recorren así: el Company Admin abre `/company`, entra a los tipos de documento (`/company/document-types`) y los crea, renombra o elimina; no se puede eliminar uno en uso.
 - Los empleados se recorren así: HR abre `/employees` (menú «Empleados»), busca por nombre (sin distinguir mayúsculas ni tildes), departamento o cargo, registra uno en `/employees/new` y edita otro desde su nombre en la lista. Ante un rechazo, como un documento o un correo laboral repetidos, la pantalla conserva lo escrito. Desde la API: `GET|POST /employees` y `GET|PUT /employees/{id}`, solo con el rol HR.
+- Los jefes y el historial se recorren así: al registrar o editar un empleado, HR escribe el correo laboral de su jefe (vacío lo quita); no puede ser la misma persona ni alguien que le reporta. Al editar, la fecha de vigencia viene con la de hoy y se usa cuando cambia el cargo, el departamento o el jefe; no puede ser futura ni anterior al último cambio. El historial aparece debajo del formulario. Si otra persona cambió el empleado mientras tanto, no se guarda nada y la pantalla ofrece abrir los datos actuales. Desde la API: la edición exige la `version` que entrega la consulta y admite `managerEmail` y `effectiveFrom`; el historial se lee con `GET /employees/{id}/history`.
 - Tras 5 intentos fallidos seguidos, la cuenta se bloquea 5 minutos. La web responde lo mismo si la cuenta no existe, la contraseña es incorrecta, la cuenta está bloqueada o la empresa está suspendida.
 - La sesión dura lo que el token de la API (1 hora). El token queda dentro de la cookie cifrada de la web, que no es legible desde scripts. Las claves de cifrado (DataProtection) están en los volúmenes `api-keys` y `web-keys`, así que reiniciar los servicios no cierra las sesiones; `docker compose down -v` las borra.
 

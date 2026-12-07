@@ -20,4 +20,4 @@ Cada grupo es una rama, con `/code-review` y `/security-review` antes de integra
 
 - [x] 3.1 Jerarquía de tres niveles en los datos demo; verificar con pruebas de integración y que repetir el arranque no cambia nada
 - [x] 3.2 Recorrido de extremo a extremo y comprobación a 390 px; verificar que pasa dos veces contra Compose
-- [ ] 3.3 Actualizar `README.md` y `docs/design.md`; verificar con `npx openspec validate --all --strict`
+- [x] 3.3 Actualizar `README.md` y `docs/design.md`; verificar con `npx openspec validate --all --strict`
