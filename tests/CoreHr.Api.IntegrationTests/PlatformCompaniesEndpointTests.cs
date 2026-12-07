@@ -63,6 +63,21 @@ public sealed class PlatformCompaniesEndpointTests(DatabaseFixture database) : I
     }
 
     [Fact]
+    public async Task A_registered_company_starts_with_its_two_document_types()
+    {
+        var request = NewRequest() with { DefaultLanguage = "es" };
+
+        var response = await _platform.PostAsJsonAsync("/companies", request);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(
+            "Documento nacional de identidad,Pasaporte",
+            await AdminScalarAsync<string>(
+                "SELECT string_agg(t.name, ',' ORDER BY t.name) FROM identity_document_types t "
+                + $"JOIN companies c ON c.id = t.tenant_id WHERE c.identifier = '{request.Identifier}'"));
+    }
+
+    [Fact]
     public async Task The_identifier_is_stored_in_lower_case_and_rejected_when_it_repeats_in_any_case()
     {
         var request = NewRequest();

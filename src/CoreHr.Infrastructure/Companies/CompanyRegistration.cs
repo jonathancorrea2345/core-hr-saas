@@ -1,5 +1,6 @@
 using CoreHr.Domain.Accounts;
 using CoreHr.Domain.Companies;
+using CoreHr.Domain.Organization;
 using CoreHr.Infrastructure.Accounts;
 using CoreHr.Infrastructure.Persistence;
 using CoreHr.Infrastructure.Tenancy;
@@ -83,6 +84,9 @@ public sealed class CompanyRegistration(
                     RegistrationStatus.Invalid,
                     Problem: string.Join(" ", created.Errors.Select(error => error.Description)));
             }
+
+            context.AddRange(IdentityDocumentType.Defaults(company.Id, company.DefaultLanguage, company.CreatedAt));
+            await context.SaveChangesAsync(cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
 

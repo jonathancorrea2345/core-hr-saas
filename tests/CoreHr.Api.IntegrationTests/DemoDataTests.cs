@@ -171,6 +171,22 @@ public class DemoDataTests(DatabaseFixture database) : IClassFixture<DatabaseFix
         Assert.Equal(8L, await CountAsync("SELECT count(*) FROM departments"));
     }
 
+    [Fact]
+    public async Task Each_demo_company_starts_with_its_two_document_types_once()
+    {
+        await using (var first = CreateApi("Development"))
+        {
+            _ = first.CreateClient();
+        }
+
+        await using var second = CreateApi("Development");
+        _ = second.CreateClient();
+
+        Assert.Equal(4L, await CountAsync("SELECT count(*) FROM identity_document_types"));
+        Assert.Equal(1L, await CountAsync("SELECT count(*) FROM identity_document_types WHERE name = 'Pasaporte'"));
+        Assert.Equal(1L, await CountAsync("SELECT count(*) FROM identity_document_types WHERE name = 'Passport'"));
+    }
+
     private WebApplicationFactory<Program> CreateApi(string environment, string? platformPassword = null, string? companyPassword = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {

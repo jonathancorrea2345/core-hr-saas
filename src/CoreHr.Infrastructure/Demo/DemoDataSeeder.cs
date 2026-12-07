@@ -81,6 +81,8 @@ public static class DemoDataSeeder
         try
         {
             context.Add(Company.Create(demo.Identifier, demo.Name, demo.TimeZone, demo.Language, DateTimeOffset.UtcNow, companyId));
+            // Saved together with the company: a company never exists without its document types.
+            context.AddRange(IdentityDocumentType.Defaults(companyId, demo.Language, DateTimeOffset.UtcNow));
             await context.SaveChangesAsync(cancellationToken);
 
             return true;
