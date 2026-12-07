@@ -256,7 +256,9 @@ public sealed class ChangeUserRoleEndpointTests(DatabaseFixture database) : ICla
         var results = await Task.WhenAll(ChangeAsync(first.Client, secondId, "Hr"), ChangeAsync(second.Client, firstId, "Hr"));
 
         Assert.Single(results, response => response.StatusCode == HttpStatusCode.NoContent);
-        Assert.Single(results, response => response.StatusCode == HttpStatusCode.Conflict);
+        // The loser is refused either by the rule (409, it waited for the lock) or, when the winner had already
+        // committed before its request began, because its own session ended (401). Both leave one Company Admin.
+        Assert.Single(results, response => response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.Unauthorized);
         Assert.Equal(1, await CountAsync($"SELECT count(*) FROM accounts WHERE tenant_id = '{company.Id}' AND role = 'CompanyAdmin'"));
     }
 
