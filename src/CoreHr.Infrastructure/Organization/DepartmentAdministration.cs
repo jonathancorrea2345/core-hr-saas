@@ -32,8 +32,10 @@ public sealed record DepartmentResult(DepartmentStatus Status, Department? Depar
 /// <summary>What HR does to the departments of its company.</summary>
 public sealed class DepartmentAdministration(MutableTenantContext tenant, CoreHrDbContext context)
 {
+    private const string SiblingNameIndex = "ix_departments_sibling_name";
+
     public async Task<IReadOnlyList<Department>> ListAsync(CancellationToken cancellationToken) =>
-        await context.Departments.AsNoTracking().OrderBy(department => department.Name).ToListAsync(cancellationToken);
+        await context.Departments.AsNoTracking().OrderBy(department => department.Name.ToLower()).ToListAsync(cancellationToken);
 
     /// <summary>Creates a department. The name must already be valid: the endpoint checks it.</summary>
     public async Task<DepartmentResult> CreateAsync(string name, Guid? parentId, CancellationToken cancellationToken)
@@ -58,7 +60,7 @@ public sealed class DepartmentAdministration(MutableTenantContext tenant, CoreHr
         {
             await context.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (SqlStateOf(exception) == PostgresErrorCodes.UniqueViolation)
+        catch (DbUpdateException exception) when (IsDuplicateName(exception))
         {
             // The unique index decides, so two requests at the same moment cannot both win.
             return new DepartmentResult(DepartmentStatus.DuplicateName);
@@ -113,7 +115,7 @@ public sealed class DepartmentAdministration(MutableTenantContext tenant, CoreHr
         {
             await context.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (SqlStateOf(exception) == PostgresErrorCodes.UniqueViolation)
+        catch (DbUpdateException exception) when (IsDuplicateName(exception))
         {
             return DepartmentStatus.DuplicateName;
         }
@@ -163,6 +165,10 @@ public sealed class DepartmentAdministration(MutableTenantContext tenant, CoreHr
         tenant.TenantId ?? throw new InvalidOperationException("Administering departments needs the company of the caller.");
 
     private static string? SqlStateOf(DbUpdateException exception) => (exception.InnerException as PostgresException)?.SqlState;
+
+    // Only the sibling-name index means "duplicate name"; any other unique violation is not that.
+    private static bool IsDuplicateName(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: SiblingNameIndex };
 }
 
 public static class DepartmentAdministrationExtensions
