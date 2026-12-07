@@ -1,0 +1,53 @@
+# Spec Delta
+
+## Purpose
+
+Verifica desde un navegador real que la aplicación completa permite realizar sus recorridos principales.
+
+## ADDED Requirements
+
+### Requirement: Ejecución contra la aplicación levantada
+La suite SHALL ejecutarse contra una instancia en marcha cuya dirección se le indique. Sin esa dirección, sus pruebas MUST quedar omitidas sin hacer fallar la ejecución general. La suite MUST poder repetirse sobre la misma base de datos.
+
+#### Scenario: Sin aplicación configurada
+- **WHEN** se ejecutan todas las pruebas sin indicar la dirección
+- **THEN** las de extremo a extremo aparecen como omitidas
+
+#### Scenario: Segunda ejecución
+- **WHEN** la suite se ejecuta dos veces seguidas sobre la misma base
+- **THEN** pasa las dos veces
+
+### Requirement: Recorrido de sesión
+La suite SHALL verificar el inicio y el cierre de sesión.
+
+#### Scenario: Credenciales válidas e inválidas
+- **WHEN** se intenta entrar con credenciales inválidas, luego con válidas y después se cierra la sesión
+- **THEN** el primer intento muestra un error, el segundo entra y al final una página protegida pide iniciar sesión
+
+### Requirement: Recorrido de invitación
+La suite SHALL verificar la invitación de un usuario y su aceptación con el enlace recibido por correo.
+
+#### Scenario: Invitar a una persona de HR
+- **WHEN** un Company Admin invita un correo y se acepta el enlace recibido definiendo una contraseña
+- **THEN** esa persona inicia sesión con rol HR
+
+### Requirement: Recorrido de organización
+La suite SHALL verificar que HR crea, renombra y elimina departamentos y cargos.
+
+#### Scenario: Ciclo completo
+- **WHEN** HR crea, renombra y elimina un departamento y un cargo
+- **THEN** cada cambio se ve en la lista correspondiente
+
+### Requirement: Pantallas estrechas sin desborde
+La suite SHALL verificar a 390 px de ancho que las pantallas que recorre no se desplazan horizontalmente.
+
+#### Scenario: Pantalla que desborda
+- **WHEN** una pantalla recorrida es más ancha que el área visible
+- **THEN** la prueba falla indicando cuál
+
+### Requirement: Ejecución en la integración continua
+La integración continua SHALL ejecutar la suite en cada cambio enviado, en un trabajo separado. Si falla, MUST conservar las capturas y los registros de la aplicación.
+
+#### Scenario: Fallo de un recorrido
+- **WHEN** un recorrido falla en la integración continua
+- **THEN** el trabajo falla y las capturas y registros quedan disponibles

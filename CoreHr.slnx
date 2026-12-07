@@ -11,6 +11,7 @@
     <Project Path="tests/CoreHr.Api.IntegrationTests/CoreHr.Api.IntegrationTests.csproj" />
     <Project Path="tests/CoreHr.Application.Tests/CoreHr.Application.Tests.csproj" />
     <Project Path="tests/CoreHr.Domain.Tests/CoreHr.Domain.Tests.csproj" />
+    <Project Path="tests/CoreHr.E2E.Tests/CoreHr.E2E.Tests.csproj" />
     <Project Path="tests/CoreHr.Web.Tests/CoreHr.Web.Tests.csproj" />
   </Folder>
 </Solution>
