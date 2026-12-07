@@ -40,3 +40,4 @@ Una migración crea las tablas, sus políticas y permisos, agrega `subject_id` e
 - Orden alfabético de `/departments`, con un nombre acentuado, a 1920 y 390 px.
 - Lista `/employees` en español, con filtros, dos páginas y un nombre y un correo largos, a 1920 y 390 px.
 - Alta `/employees/new` (vacía y con un rechazo real por correo repetido) y edición `/employees/{id}/edit`, en español, a 1920 y 390 px, con las confirmaciones en la lista.
+- Tras permitir que los formularios se encojan: alta de empleado a 390 px, lista a 1920 px e inicio de sesión a 1920 y 390 px.
