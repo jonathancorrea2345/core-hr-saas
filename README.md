@@ -2,7 +2,7 @@
 
 Sistema de recursos humanos multiempresa (multi-tenant): cada empresa administra sus empleados, su estructura organizacional y su organigrama. Disponible en español e inglés.
 
-> **Estado: en desarrollo.** Ya se puede iniciar sesión y administrar empresas por la API; todavía no hay pantallas para ello ni otras funcionalidades. No almacene datos reales.
+> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; todavía no hay departamentos, empleados ni organigrama. No almacene datos reales.
 
 ## Avance
 
@@ -17,11 +17,20 @@ Entrega 1, base del proyecto (completada):
 | Entorno con Docker Compose | Completada |
 | Integración continua | Completada |
 
-Entrega 2A, inicio de sesión (completada): aislamiento de `companies`, cuentas con ASP.NET Core Identity, inicio de sesión con bloqueo temporal, datos de demostración y páginas de inicio y cierre de sesión en la web.
+Entrega 2, empresas, usuarios y autenticación (completada):
 
-Entrega 2B-1, administración de empresas (API y pantallas, completada): el Platform Admin registra, lista, suspende y reactiva empresas (`POST|GET /companies`, `POST /companies/{id}/suspend|reactivate`); el Company Admin lee y edita la configuración de la suya (`GET|PUT /company`) y cada cambio queda en un registro de auditoría inalterable. La API revalida la cuenta y su empresa en cada petición, exige cambiar la contraseña inicial (`POST /auth/change-password`) y cuenta las contraseñas actuales incorrectas para el bloqueo temporal. La web ofrece las pantallas de estas funciones: `/companies` y `/companies/new` para el Platform Admin, `/company` para el Company Admin y `/change-password` para cualquier cuenta; una cuenta con contraseña inicial es llevada a cambiarla antes de usar otra página.
-
-Entrega 2B-2, usuarios (API y pantallas, completada): el Company Admin invita cuentas con un correo y un rol (`POST /users/invitations`) y la persona define su contraseña con un enlace de un solo uso que vence a los 7 días; cualquiera recupera su contraseña desde «¿Olvidaste tu contraseña?» (`/forgot-password`). El Company Admin lista las cuentas de su empresa (`GET /users`), reenvía invitaciones, cambia el rol de una cuenta (`PUT /users/{id}/role`) y la desactiva para siempre (`POST /users/{id}/deactivation`); ambos cambios terminan las sesiones de la cuenta y la empresa conserva siempre al menos un Company Admin activo. La web ofrece `/users`, `/accept-invitation`, `/forgot-password`, `/reset-password` y la confirmación `/users/{id}/deactivate`.
+| Tarea | Estado |
+|---|---|
+| 2A. Aislamiento de `companies` (filtros de consulta y Row-Level Security) | Completada |
+| 2A. Cuentas con ASP.NET Core Identity e inicio de sesión con bloqueo temporal | Completada |
+| 2A. Datos de demostración y páginas de inicio y cierre de sesión en la web | Completada |
+| 2B-1. Administración de empresas por la API: el Platform Admin registra, lista, suspende y reactiva (`POST\|GET /companies`) | Completada |
+| 2B-1. Configuración de la empresa (`GET\|PUT /company`) y registro de auditoría inalterable | Completada |
+| 2B-1. Revalidación de la cuenta y su empresa en cada petición, y cambio de la contraseña inicial (`POST /auth/change-password`) | Completada |
+| 2B-1. Pantallas de empresas (`/companies`, `/companies/new`, `/company`) y de cambio de contraseña (`/change-password`) | Completada |
+| 2B-2. Recuperación de contraseña (`/forgot-password`, `/reset-password`) | Completada |
+| 2B-2. Invitación de usuarios con enlace de un solo uso (`POST /users/invitations`, `/accept-invitation`) | Completada |
+| 2B-2. Lista de cuentas, cambio de rol y desactivación definitiva, con al menos un Company Admin activo (`/users`) | Completada |
 
 Entregas posteriores: departamentos y cargos, empleados, organigrama e importación desde CSV.
 
