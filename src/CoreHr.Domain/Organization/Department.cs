@@ -49,7 +49,7 @@ public sealed class Department
     /// </summary>
     public void MoveTo(Guid? parentId, Func<Guid, Guid?> parentOf)
     {
-        if (DepartmentHierarchy.WouldCreateCycle(Id, parentId, parentOf))
+        if (Hierarchy.WouldCreateCycle(Id, parentId, parentOf))
         {
             throw new InvalidOperationException("A department cannot be moved under itself or under one of its descendants.");
         }

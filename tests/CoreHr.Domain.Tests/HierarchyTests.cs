@@ -1,10 +1,10 @@
-using CoreHr.Domain.Organization;
+using CoreHr.Domain;
 
 namespace CoreHr.Domain.Tests;
 
-public class DepartmentHierarchyTests
+public class HierarchyTests
 {
-    // root -> a -> b -> c, and root -> d
+    // Departments and reporting lines alike: root -> a -> b -> c, and root -> d
     private static readonly Guid Root = Guid.NewGuid();
     private static readonly Guid A = Guid.NewGuid();
     private static readonly Guid B = Guid.NewGuid();
@@ -15,25 +15,25 @@ public class DepartmentHierarchyTests
         id == A ? Root : id == B ? A : id == C ? B : id == D ? Root : null;
 
     [Fact]
-    public void A_department_under_itself_is_a_cycle()
+    public void A_node_under_itself_is_a_cycle()
     {
-        Assert.True(DepartmentHierarchy.WouldCreateCycle(B, B, ParentOf));
+        Assert.True(Hierarchy.WouldCreateCycle(B, B, ParentOf));
     }
 
     [Theory]
     [MemberData(nameof(Descendants))]
-    public void A_department_under_one_of_its_descendants_is_a_cycle(Guid department, Guid newParent)
+    public void A_node_under_one_of_its_descendants_is_a_cycle(Guid node, Guid newParent)
     {
-        Assert.True(DepartmentHierarchy.WouldCreateCycle(department, newParent, ParentOf));
+        Assert.True(Hierarchy.WouldCreateCycle(node, newParent, ParentOf));
     }
 
     public static TheoryData<Guid, Guid> Descendants => new() { { A, B }, { A, C }, { Root, C } };
 
     [Theory]
     [MemberData(nameof(Allowed))]
-    public void Moving_to_a_sibling_an_ancestor_or_the_top_is_not_a_cycle(Guid department, Guid? newParent)
+    public void Moving_to_a_sibling_an_ancestor_or_the_top_is_not_a_cycle(Guid node, Guid? newParent)
     {
-        Assert.False(DepartmentHierarchy.WouldCreateCycle(department, newParent, ParentOf));
+        Assert.False(Hierarchy.WouldCreateCycle(node, newParent, ParentOf));
     }
 
     public static TheoryData<Guid, Guid?> Allowed => new()
@@ -53,6 +53,6 @@ public class DepartmentHierarchyTests
         var y = Guid.NewGuid();
         Guid? Loop(Guid id) => id == x ? y : id == y ? x : null;
 
-        Assert.True(DepartmentHierarchy.WouldCreateCycle(Guid.NewGuid(), x, Loop));
+        Assert.True(Hierarchy.WouldCreateCycle(Guid.NewGuid(), x, Loop));
     }
 }

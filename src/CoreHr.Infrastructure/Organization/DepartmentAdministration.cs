@@ -1,3 +1,4 @@
+using CoreHr.Domain;
 using CoreHr.Domain.Organization;
 using CoreHr.Infrastructure.Persistence;
 using CoreHr.Infrastructure.Tenancy;
@@ -104,7 +105,7 @@ public sealed class DepartmentAdministration(MutableTenantContext tenant, CoreHr
 
         if (parentId != department.ParentId)
         {
-            if (DepartmentHierarchy.WouldCreateCycle(department.Id, parentId, ParentOf))
+            if (Hierarchy.WouldCreateCycle(department.Id, parentId, ParentOf))
             {
                 return DepartmentStatus.Cycle;
             }
