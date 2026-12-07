@@ -33,7 +33,7 @@ Dos cargos de la misma empresa MUST NOT tener el mismo nombre, sin distinguir ma
 - **THEN** la API responde 201
 
 ### Requirement: Renombrar y eliminar cargos
-La API SHALL permitir a HR renombrar y eliminar un cargo de su empresa. Un cargo de otra empresa y uno que no existe MUST dar el mismo 404. La regla «no se elimina un cargo en uso» llega con los empleados.
+La API SHALL permitir a HR renombrar y eliminar un cargo de su empresa. Un cargo en uso MUST NOT poder eliminarse. Un cargo de otra empresa y uno que no existe MUST dar el mismo 404.
 
 #### Scenario: Renombrar
 - **WHEN** HR renombra un cargo con un nombre válido y libre
@@ -42,6 +42,10 @@ La API SHALL permitir a HR renombrar y eliminar un cargo de su empresa. Un cargo
 #### Scenario: Eliminar
 - **WHEN** HR elimina un cargo de su empresa
 - **THEN** la API responde 204 y el cargo deja de aparecer
+
+#### Scenario: Cargo en uso
+- **WHEN** HR elimina un cargo que tiene algún empleado
+- **THEN** la API responde 409, la pantalla explica el motivo y el cargo se conserva
 
 #### Scenario: Cargo ajeno o inexistente
 - **WHEN** HR renombra o elimina un cargo de otra empresa o uno que no existe
