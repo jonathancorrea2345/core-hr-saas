@@ -125,4 +125,5 @@
   <data name="DepartmentDeletionWarning" xml:space="preserve"><value>No se puede deshacer. El departamento se elimina para siempre.</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Sí, eliminar</value></data>
   <data name="BackToDepartments" xml:space="preserve"><value>Volver a departamentos</value></data>
+  <data name="DepartmentTree" xml:space="preserve"><value>Árbol de departamentos</value></data>
 </root>

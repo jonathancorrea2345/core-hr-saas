@@ -112,7 +112,8 @@ h1:focus {
     margin: 0;
 }
 
-.row-actions select {
+.row-actions select,
+.department-row select {
     font: inherit;
     padding: 0.35rem 0.5rem;
     border: 1px solid #757575;
@@ -120,7 +121,8 @@ h1:focus {
     background: #fff;
 }
 
-.row-actions button {
+.row-actions button,
+.department-row button {
     font: inherit;
     padding: 0.35rem 0.9rem;
     border: 1px solid #594ae2;
@@ -130,6 +132,45 @@ h1:focus {
     cursor: pointer;
 }
 
-.row-actions a {
+.row-actions a,
+.department-row a {
     color: #594ae2;
+}
+
+/* The department tree: one row per department, children indented under their parent. */
+.department-tree-title {
+    margin-top: 2rem;
+}
+
+.department-tree,
+.department-tree ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.department-tree ul {
+    margin-left: 1rem;
+    padding-left: 1.25rem;
+    border-left: 2px solid #e0e0e0;
+}
+
+.department-tree li {
+    margin: 0.5rem 0;
+}
+
+.department-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.department-row input {
+    flex: 1 1 12rem;
+    min-width: 0;
+    font: inherit;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid #757575;
+    border-radius: 4px;
 }
