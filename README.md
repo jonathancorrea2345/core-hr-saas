@@ -21,7 +21,9 @@ Entrega 2A, inicio de sesión (completada): aislamiento de `companies`, cuentas 
 
 Entrega 2B-1, administración de empresas (API y pantallas, completada): el Platform Admin registra, lista, suspende y reactiva empresas (`POST|GET /companies`, `POST /companies/{id}/suspend|reactivate`); el Company Admin lee y edita la configuración de la suya (`GET|PUT /company`) y cada cambio queda en un registro de auditoría inalterable. La API revalida la cuenta y su empresa en cada petición, exige cambiar la contraseña inicial (`POST /auth/change-password`) y cuenta las contraseñas actuales incorrectas para el bloqueo temporal. La web ofrece las pantallas de estas funciones: `/companies` y `/companies/new` para el Platform Admin, `/company` para el Company Admin y `/change-password` para cualquier cuenta; una cuenta con contraseña inicial es llevada a cambiarla antes de usar otra página.
 
-Entregas posteriores: usuarios, invitaciones y roles (2B-2), departamentos y cargos, empleados, organigrama e importación desde CSV.
+Entrega 2B-2, usuarios (API y pantallas, completada): el Company Admin invita cuentas con un correo y un rol (`POST /users/invitations`) y la persona define su contraseña con un enlace de un solo uso que vence a los 7 días; cualquiera recupera su contraseña desde «¿Olvidaste tu contraseña?» (`/forgot-password`). El Company Admin lista las cuentas de su empresa (`GET /users`), reenvía invitaciones, cambia el rol de una cuenta (`PUT /users/{id}/role`) y la desactiva para siempre (`POST /users/{id}/deactivation`); ambos cambios terminan las sesiones de la cuenta y la empresa conserva siempre al menos un Company Admin activo. La web ofrece `/users`, `/accept-invitation`, `/forgot-password`, `/reset-password` y la confirmación `/users/{id}/deactivate`.
+
+Entregas posteriores: departamentos y cargos, empleados, organigrama e importación desde CSV.
 
 ## Tecnología
 
