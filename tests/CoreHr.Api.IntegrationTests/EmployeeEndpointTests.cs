@@ -402,12 +402,12 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database, ITestOutputH
     public async Task Accented_last_and_first_names_are_listed_in_alphabetical_order()
     {
         var hr = await HrAsync();
-        await SeedAsync(hr, ("Ana", "Zapata"), ("Ana", "Álvarez"), ("Zoe", "benítez"), ("Óscar", "benítez"), ("Ana", "Ñúñez"));
+        await SeedAsync(hr, ("Ana", "Zapata"), ("Ana", "Álvarez"), ("Zoe", "benítez"), ("Óscar", "benítez"), ("Ana", "Ñáñez"), ("Ana", "Naranjo"));
 
         var result = await SearchAsync(hr, "");
 
         Assert.Equal(
-            ["Álvarez Ana", "benítez Óscar", "benítez Zoe", "Ñúñez Ana", "Zapata Ana"],
+            ["Álvarez Ana", "benítez Óscar", "benítez Zoe", "Naranjo Ana", "Ñáñez Ana", "Zapata Ana"],
             result.Items.Select(item => $"{item.LastName} {item.FirstName}"));
     }
 
