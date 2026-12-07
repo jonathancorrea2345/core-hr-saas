@@ -91,4 +91,16 @@
   <data name="InvitationLinkInvalid" xml:space="preserve"><value>El enlace de la invitación no es válido o venció. Pide una invitación nueva a tu administrador.</value></data>
   <data name="InvitationAccepted" xml:space="preserve"><value>Tu cuenta está activa. Inicia sesión con tu nueva contraseña.</value></data>
   <data name="ChoosePassword" xml:space="preserve"><value>Elige tu contraseña</value></data>
+  <data name="ChangeRole" xml:space="preserve"><value>Cambiar</value></data>
+  <data name="Deactivate" xml:space="preserve"><value>Desactivar</value></data>
+  <data name="UserDeactivated" xml:space="preserve"><value>Desactivada</value></data>
+  <data name="RoleChanged" xml:space="preserve"><value>El rol se cambió.</value></data>
+  <data name="AccountDeactivated" xml:space="preserve"><value>La cuenta se desactivó.</value></data>
+  <data name="LastCompanyAdmin" xml:space="preserve"><value>Una empresa debe conservar al menos un Company Admin activo.</value></data>
+  <data name="RoleChangeRejected" xml:space="preserve"><value>No se pudo cambiar el rol. Comprueba que sea un rol de empresa.</value></data>
+  <data name="AccountAlreadyDeactivated" xml:space="preserve"><value>La cuenta ya está desactivada.</value></data>
+  <data name="ConfirmDeactivation" xml:space="preserve"><value>¿Desactivar esta cuenta?</value></data>
+  <data name="DeactivationWarning" xml:space="preserve"><value>No se puede deshacer. La persona pierde el acceso para siempre y el correo queda ocupado.</value></data>
+  <data name="ConfirmDeactivate" xml:space="preserve"><value>Sí, desactivar</value></data>
+  <data name="BackToUsers" xml:space="preserve"><value>Volver a usuarios</value></data>
 </root>

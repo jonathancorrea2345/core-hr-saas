@@ -20,6 +20,26 @@
     {
         <MudAlert Severity="Severity.Success" Class="mb-4">@L["InvitationResent"]</MudAlert>
     }
+    else if (RoleChanged == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["RoleChanged"]</MudAlert>
+    }
+    else if (Deactivated == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["AccountDeactivated"]</MudAlert>
+    }
+    else if (Error == "role-rejected")
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L["RoleChangeRejected"]</MudAlert>
+    }
+    else if (Error == "last-admin")
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L["LastCompanyAdmin"]</MudAlert>
+    }
+    else if (Error == "deactivated")
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L["AccountAlreadyDeactivated"]</MudAlert>
+    }
     else if (Error == "rejected")
     {
         <MudAlert Severity="Severity.Error" Class="mb-4">@L["InvitationRejected"]</MudAlert>
@@ -76,17 +96,33 @@
                 @foreach (var user in _users)
                 {
                     var pending = user.Status == "Pending";
+                    var deactivated = user.Status == "Deactivated";
                     <tr>
                         <td>@user.Email</td>
                         <td>@user.Role</td>
-                        <td>@(pending ? L["UserPending"] : L["UserActive"])</td>
+                        <td>@(deactivated ? L["UserDeactivated"] : pending ? L["UserPending"] : L["UserActive"])</td>
                         <td>
-                            @if (pending)
+                            @* A deactivated account is final: nothing is offered for it. *@
+                            @if (!deactivated)
                             {
-                                <form method="post" action="/users/@user.Id/resend">
+                                <form method="post" action="/users/@user.Id/role">
                                     <AntiforgeryToken />
-                                    <button type="submit">@L["Resend"]</button>
+                                    <select name="role" aria-label="@L["Role"]">
+                                        @foreach (var (value, label) in Roles)
+                                        {
+                                            <option value="@value" selected="@(value == user.Role)">@L[label]</option>
+                                        }
+                                    </select>
+                                    <button type="submit">@L["ChangeRole"]</button>
                                 </form>
+                                @if (pending)
+                                {
+                                    <form method="post" action="/users/@user.Id/resend">
+                                        <AntiforgeryToken />
+                                        <button type="submit">@L["Resend"]</button>
+                                    </form>
+                                }
+                                <a href="/users/@user.Id/deactivate">@L["Deactivate"]</a>
                             }
                         </td>
                     </tr>
@@ -116,6 +152,12 @@
 
     [SupplyParameterFromQuery]
     private string? Resent { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? RoleChanged { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Deactivated { get; set; }
 
     [SupplyParameterFromQuery]
     private string? Email { get; set; }

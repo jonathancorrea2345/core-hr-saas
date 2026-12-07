@@ -71,7 +71,7 @@ internal static class UserEndpoints
             ResendStatus.AlreadyActive => Results.Problem(
                 statusCode: StatusCodes.Status409Conflict, title: "The account already has a password."),
             ResendStatus.Deactivated => Results.Problem(
-                statusCode: StatusCodes.Status409Conflict, title: "The account is deactivated."),
+                statusCode: StatusCodes.Status409Conflict, title: UserProblem.DeactivatedTitle),
             ResendStatus.MailFailed => Results.Problem(
                 statusCode: StatusCodes.Status502BadGateway, title: "The invitation email could not be sent."),
             // The same answer for an account of another company and for one that does not exist.
@@ -124,10 +124,10 @@ internal static class UserEndpoints
         {
             AdministrationStatus.Done => Results.NoContent(),
             AdministrationStatus.AlreadyDeactivated => Results.Problem(
-                statusCode: StatusCodes.Status409Conflict, title: "The account is deactivated."),
+                statusCode: StatusCodes.Status409Conflict, title: UserProblem.DeactivatedTitle),
             AdministrationStatus.LastCompanyAdmin => Results.Problem(
                 statusCode: StatusCodes.Status409Conflict,
-                title: "A company must keep at least one active Company Admin."),
+                title: UserProblem.LastCompanyAdminTitle),
             // The same answer for an account of another company and for one that does not exist.
             _ => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "The account does not exist."),
         };

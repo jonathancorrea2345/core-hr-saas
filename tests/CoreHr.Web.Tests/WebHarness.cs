@@ -68,6 +68,12 @@ internal sealed class FakeApiState
     /// <summary>The resends the API received, by account id.</summary>
     public List<Guid> Resends { get; } = [];
 
+    /// <summary>The role changes the API received: the account and the new role.</summary>
+    public List<(Guid Id, string Role)> RoleChanges { get; } = [];
+
+    /// <summary>The deactivations the API received, by account id.</summary>
+    public List<Guid> Deactivations { get; } = [];
+
     /// <summary>When set, the API answers 502 to an invitation or a resend: the mail did not leave.</summary>
     public bool MailFails { get; set; }
 
@@ -77,7 +83,7 @@ internal sealed class FakeApiState
 
         public string Email { get; } = email;
 
-        public string Role { get; } = role;
+        public string Role { get; set; } = role;
 
         public string Status { get; set; } = status;
     }
@@ -339,14 +345,14 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 }),
                 "/auth/change-password" => await ChangePasswordAsync(request, email, account, token),
                 "/company" => await ConfigurationAsync(request, account, token),
-                _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, account, path, token),
+                _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, email, account, path, token),
                 _ => new HttpResponseMessage(HttpStatusCode.NotFound),
             };
         }
 
         // A role without permission gets a plain 403, as the API gives.
         private async Task<HttpResponseMessage> UsersAsync(
-            HttpRequestMessage request, FakeApiState.FakeAccount account, string path, CancellationToken token)
+            HttpRequestMessage request, string email, FakeApiState.FakeAccount account, string path, CancellationToken token)
         {
             if (account.Role != "CompanyAdmin")
             {
@@ -409,6 +415,53 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 }
 
                 state.Resends.Add(id);
+
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
+            if (parts.Length == 3 && parts[2] is "role" or "deactivation" && Guid.TryParse(parts[1], out var targetId))
+            {
+                var target = state.Users.FirstOrDefault(u => u.Id == targetId);
+                if (target is null)
+                {
+                    return Problem(HttpStatusCode.NotFound, "The account does not exist.");
+                }
+
+                if (target.Status == "Deactivated")
+                {
+                    return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Users.UserProblem.DeactivatedTitle);
+                }
+
+                var newRole = parts[2] == "role"
+                    ? (await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Users.ChangeUserRoleRequest>(token))!.Role
+                    : null;
+                if (parts[2] == "role" && newRole is not ("CompanyAdmin" or "Hr" or "Manager" or "Employee"))
+                {
+                    return Problem(HttpStatusCode.BadRequest, "The role is not valid.", "Use CompanyAdmin, Hr, Manager or Employee.");
+                }
+
+                var leavesAdmin = target.Role == "CompanyAdmin" && target.Status == "Active" && newRole != "CompanyAdmin";
+                if (leavesAdmin && !state.Users.Any(u => u.Id != target.Id && u.Role == "CompanyAdmin" && u.Status == "Active"))
+                {
+                    return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Users.UserProblem.LastCompanyAdminTitle);
+                }
+
+                if (parts[2] == "role")
+                {
+                    target.Role = newRole!;
+                    state.RoleChanges.Add((target.Id, newRole!));
+                }
+                else
+                {
+                    target.Status = "Deactivated";
+                    state.Deactivations.Add(target.Id);
+                }
+
+                // The new stamp ends the sessions of an account that acts on itself.
+                if (string.Equals(target.Email, email, StringComparison.OrdinalIgnoreCase) && target.Status != "Pending")
+                {
+                    state.RejectedSessions.Add(email);
+                }
 
                 return new HttpResponseMessage(HttpStatusCode.NoContent);
             }

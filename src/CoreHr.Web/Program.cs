@@ -75,6 +75,7 @@ app.MapPasswordChange();
 app.MapPasswordRecovery();
 app.MapCompanyStatusChanges();
 app.MapUserInvitations();
+app.MapUserAdministration();
 app.MapAcceptInvitation();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

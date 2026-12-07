@@ -77,6 +77,12 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
     public async Task<ApiResult> ResendInvitationAsync(Guid userId, CancellationToken cancellationToken) =>
         await SendAsync<object>(HttpMethod.Post, $"/users/{userId}/invitation", null, cancellationToken);
 
+    public async Task<ApiResult> ChangeUserRoleAsync(Guid userId, string role, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Put, $"/users/{userId}/role", new ChangeUserRoleRequest(role), cancellationToken);
+
+    public async Task<ApiResult> DeactivateUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Post, $"/users/{userId}/deactivation", null, cancellationToken);
+
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {
         var context = accessor.HttpContext;
