@@ -126,4 +126,5 @@
   <data name="ConfirmDelete" xml:space="preserve"><value>Sí, eliminar</value></data>
   <data name="BackToDepartments" xml:space="preserve"><value>Volver a departamentos</value></data>
   <data name="DepartmentTree" xml:space="preserve"><value>Árbol de departamentos</value></data>
+  <data name="BackToHome" xml:space="preserve"><value>Volver al inicio</value></data>
 </root>

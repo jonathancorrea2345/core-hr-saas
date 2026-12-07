@@ -112,6 +112,7 @@ h1:focus {
     margin: 0;
 }
 
+.sign-in-form select,
 .row-actions select,
 .department-row select {
     font: inherit;
@@ -173,4 +174,20 @@ h1:focus {
     padding: 0.45rem 0.6rem;
     border: 1px solid #757575;
     border-radius: 4px;
+}
+
+/* A confirmation that cannot be undone looks like a warning, not like a routine action. */
+.sign-in-form button.danger {
+    background: #d32f2f;
+}
+
+/* Links inside the content are recognisable as links; the app bar and MudBlazor buttons keep their own look. */
+.mud-main-content a:not(.mud-button-root) {
+    color: #594ae2;
+    text-decoration: underline;
+}
+
+/* In a form the select has the same size as the text fields around it. */
+.sign-in-form select {
+    padding: 0.6rem 0.75rem;
 }

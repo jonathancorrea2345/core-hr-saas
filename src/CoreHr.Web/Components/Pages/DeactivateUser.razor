@@ -28,7 +28,7 @@
 
         <form method="post" action="/users/@_user.Id/deactivate" class="sign-in-form">
             <AntiforgeryToken />
-            <button type="submit">@L["ConfirmDeactivate"]</button>
+            <button type="submit" class="danger">@L["ConfirmDeactivate"]</button>
         </form>
         <MudText Class="mt-4"><a href="/users">@L["Cancel"]</a></MudText>
     }

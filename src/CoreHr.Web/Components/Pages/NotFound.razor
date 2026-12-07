@@ -1,5 +1,8 @@
 @page "/not-found"
 @layout MainLayout
 
-<MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["NotFoundTitle"]</MudText>
-<MudText>@L["NotFoundMessage"]</MudText>
+<MudPaper Class="pa-6" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["NotFoundTitle"]</MudText>
+    <MudText GutterBottom="true">@L["NotFoundMessage"]</MudText>
+    <MudText><a href="/">@L["BackToHome"]</a></MudText>
+</MudPaper>

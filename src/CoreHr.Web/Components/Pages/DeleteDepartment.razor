@@ -28,7 +28,7 @@
 
         <form method="post" action="/departments/@_department.Id/delete" class="sign-in-form">
             <AntiforgeryToken />
-            <button type="submit">@L["ConfirmDelete"]</button>
+            <button type="submit" class="danger">@L["ConfirmDelete"]</button>
         </form>
         <MudText Class="mt-4"><a href="/departments">@L["Cancel"]</a></MudText>
     }

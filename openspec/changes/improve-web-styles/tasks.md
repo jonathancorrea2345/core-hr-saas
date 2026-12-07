@@ -8,7 +8,7 @@
 ## 2. Departamentos, formularios y enlaces
 
 - [x] 2.1 Presentar `/departments` como árbol: título, sangría por nivel y una fila ordenada por departamento, sin cambiar rutas ni nombres de campo. Se verifica con la suite de `DepartmentsPageTests` sin cambios en verde y una captura del árbol con tres niveles.
-- [ ] 2.2 Unificar selectores y enlaces en `app.css`, agregar la clase `danger` al botón de confirmar de `DeactivateUser` y `DeleteDepartment`, y rehacer `NotFound` con tarjeta y enlace «Volver al inicio» (texto nuevo `BackToHome`). Se verifica con pruebas de la clase `danger` y del enlace a `/` en la página «no encontrada», y capturas de `/companies/new`, `/company` y las dos confirmaciones.
+- [x] 2.2 Unificar selectores y enlaces en `app.css`, agregar la clase `danger` al botón de confirmar de `DeactivateUser` y `DeleteDepartment`, y rehacer `NotFound` con tarjeta y enlace «Volver al inicio» (texto nuevo `BackToHome`). Se verifica con pruebas de la clase `danger` y del enlace a `/` en la página «no encontrada», y capturas de `/companies/new`, `/company` y las dos confirmaciones.
 
 ## 3. Pantalla estrecha y cierre
 
