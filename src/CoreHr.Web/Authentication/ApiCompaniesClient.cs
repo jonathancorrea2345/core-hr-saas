@@ -6,6 +6,7 @@ using CoreHr.Contracts.Authentication;
 using CoreHr.Contracts.Companies;
 using CoreHr.Contracts.DocumentTypes;
 using CoreHr.Contracts.Departments;
+using CoreHr.Contracts.Employees;
 using CoreHr.Contracts.Positions;
 using CoreHr.Contracts.Users;
 using Microsoft.AspNetCore.Authentication;
@@ -97,6 +98,10 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
 
     public async Task<ApiResult> DeleteDepartmentAsync(Guid id, CancellationToken cancellationToken) =>
         await SendAsync<object>(HttpMethod.Delete, $"/departments/{id}", null, cancellationToken);
+
+    /// <param name="query">The filters and the page, already escaped, starting with a question mark.</param>
+    public Task<ApiResult<EmployeeListResponse>> SearchEmployeesAsync(string query, CancellationToken cancellationToken) =>
+        SendAsync<EmployeeListResponse>(HttpMethod.Get, "/employees" + query, null, cancellationToken);
 
     public Task<ApiResult<IReadOnlyList<PositionResponse>>> ListPositionsAsync(CancellationToken cancellationToken) =>
         SendAsync<IReadOnlyList<PositionResponse>>(HttpMethod.Get, "/positions", null, cancellationToken);

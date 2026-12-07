@@ -161,4 +161,20 @@
   <data name="DepartmentInUse" xml:space="preserve"><value>Un departamento con empleados no se puede eliminar. Asigna otro departamento a sus empleados primero.</value></data>
   <data name="DocumentTypeInUse" xml:space="preserve"><value>Un tipo de documento en uso no se puede eliminar. Cambia el documento de esos empleados primero.</value></data>
   <data name="PositionInUse" xml:space="preserve"><value>Un cargo con empleados no se puede eliminar. Asigna otro cargo a sus empleados primero.</value></data>
+  <data name="AllDepartments" xml:space="preserve"><value>Todos los departamentos</value></data>
+  <data name="AllPositions" xml:space="preserve"><value>Todos los cargos</value></data>
+  <data name="ClearFilters" xml:space="preserve"><value>Quitar filtros</value></data>
+  <data name="Department" xml:space="preserve"><value>Departamento</value></data>
+  <data name="EmployeeName" xml:space="preserve"><value>Nombre</value></data>
+  <data name="EmployeeTotal" xml:space="preserve"><value>Total: {0}</value></data>
+  <data name="Employees" xml:space="preserve"><value>Empleados</value></data>
+  <data name="NextPage" xml:space="preserve"><value>Siguiente</value></data>
+  <data name="NoEmployees" xml:space="preserve"><value>Todavía no hay empleados.</value></data>
+  <data name="NoMatchingEmployees" xml:space="preserve"><value>Ningún empleado coincide con los filtros.</value></data>
+  <data name="PageOf" xml:space="preserve"><value>Página {0} de {1}</value></data>
+  <data name="Pages" xml:space="preserve"><value>Páginas</value></data>
+  <data name="Position" xml:space="preserve"><value>Cargo</value></data>
+  <data name="PreviousPage" xml:space="preserve"><value>Anterior</value></data>
+  <data name="SearchButton" xml:space="preserve"><value>Buscar</value></data>
+  <data name="WorkEmail" xml:space="preserve"><value>Correo laboral</value></data>
 </root>

@@ -18,7 +18,7 @@ Cada grupo es una rama, con `/code-review` y `/security-review` antes de integra
 
 ## 3. Pantallas y demostración
 
-- [ ] 3.1 Lista con filtros y páginas; verificar con pruebas de la web y en el navegador a 1920 y 390 px
+- [x] 3.1 Lista con filtros y páginas; verificar con pruebas de la web y en el navegador a 1920 y 390 px
 - [ ] 3.2 Alta y edición conservando lo escrito ante un rechazo; verificar igual que 3.1
 - [ ] 3.3 Empleados demo; verificar que repetir el arranque no los duplica
 - [ ] 3.4 Recorrido de extremo a extremo y comprobación a 390 px; verificar que pasa dos veces contra Compose

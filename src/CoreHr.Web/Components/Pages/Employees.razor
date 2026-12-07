@@ -1,0 +1,213 @@
+@page "/employees"
+@attribute [Authorize(Policy = SignInEndpoints.HrPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.Departments
+@using CoreHr.Contracts.Employees
+@using CoreHr.Contracts.Positions
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["Employees"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6 wide-card" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["Employees"]</MudText>
+
+    @if (_unavailable)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    @* The filters travel in the address, so a search can be repeated and paged. *@
+    <form method="get" action="/employees" class="sign-in-form">
+        <label for="name">@L["EmployeeName"]</label>
+        <input id="name" name="name" type="text" autocomplete="off" value="@_name" />
+
+        <label for="departmentId">@L["Department"]</label>
+        <select id="departmentId" name="departmentId">
+            <option value="">@L["AllDepartments"]</option>
+            @foreach (var department in _departments)
+            {
+                <option value="@department.Id" selected="@(department.Id == _departmentId)">@department.Name</option>
+            }
+        </select>
+
+        <label for="positionId">@L["Position"]</label>
+        <select id="positionId" name="positionId">
+            <option value="">@L["AllPositions"]</option>
+            @foreach (var position in _positions)
+            {
+                <option value="@position.Id" selected="@(position.Id == _positionId)">@position.Name</option>
+            }
+        </select>
+
+        <button type="submit">@L["SearchButton"]</button>
+    </form>
+
+    @if (Filtered)
+    {
+        <p class="clear-filters"><a href="/employees">@L["ClearFilters"]</a></p>
+    }
+
+    @if (_found is not null)
+    {
+        @if (_found.Total == 0)
+        {
+            <p>@L[Filtered ? "NoMatchingEmployees" : "NoEmployees"]</p>
+        }
+        else
+        {
+            <p class="employee-total">@L["EmployeeTotal", _found.Total]</p>
+
+            @if (_found.Items.Count > 0)
+            {
+                <div class="table-scroll">
+                <table class="data-table employee-list" role="table">
+                    <thead>
+                        <tr role="row">
+                            <th role="columnheader">@L["EmployeeName"]</th>
+                            <th role="columnheader">@L["WorkEmail"]</th>
+                            <th role="columnheader">@L["Position"]</th>
+                            <th role="columnheader">@L["Department"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var employee in _found.Items)
+                        {
+                            <tr role="row">
+                                <td role="cell" data-label="@L["EmployeeName"]">@($"{employee.LastName}, {employee.FirstName}")</td>
+                                <td role="cell" data-label="@L["WorkEmail"]">@employee.WorkEmail</td>
+                                <td role="cell" data-label="@L["Position"]">@employee.PositionName</td>
+                                <td role="cell" data-label="@L["Department"]">@employee.DepartmentName</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                </div>
+            }
+
+            @if (LastPage > 1 || _page > 1)
+            {
+                <nav class="pager" aria-label="@L["Pages"]">
+                    @if (_page > 1)
+                    {
+                        <a href="@PageUrl(Math.Min(_page - 1, LastPage))">@L["PreviousPage"]</a>
+                    }
+                    <span>@L["PageOf", _page, LastPage]</span>
+                    @if (_page < LastPage)
+                    {
+                        <a href="@PageUrl(_page + 1)">@L["NextPage"]</a>
+                    }
+                </nav>
+            }
+        }
+    }
+</MudPaper>
+
+@code {
+    private IReadOnlyList<DepartmentResponse> _departments = [];
+    private IReadOnlyList<PositionResponse> _positions = [];
+    private EmployeeListResponse? _found;
+    private string? _name;
+    private Guid? _departmentId;
+    private Guid? _positionId;
+    private int _page;
+    private bool _unavailable;
+
+    // Read as text: an address edited by hand must not break the page.
+    [SupplyParameterFromQuery]
+    private string? Name { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? DepartmentId { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? PositionId { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Page { get; set; }
+
+    private bool Filtered => _name is not null || _departmentId is not null || _positionId is not null;
+
+    private int LastPage => Math.Max(1, (_found!.Total + _found.PageSize - 1) / _found.PageSize);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _name = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim();
+        _departmentId = Guid.TryParse(DepartmentId, out var departmentId) ? departmentId : null;
+        _positionId = Guid.TryParse(PositionId, out var positionId) ? positionId : null;
+        _page = int.TryParse(Page, out var page) && page > 1 ? page : 1;
+
+        var found = await Api.SearchEmployeesAsync(Query(_page), CancellationToken.None);
+        if (!Accepted(found))
+        {
+            return;
+        }
+
+        var departments = await Api.ListDepartmentsAsync(CancellationToken.None);
+        if (!Accepted(departments))
+        {
+            return;
+        }
+
+        var positions = await Api.ListPositionsAsync(CancellationToken.None);
+        if (!Accepted(positions))
+        {
+            return;
+        }
+
+        _found = found.Value;
+        _departments = departments.Value ?? [];
+        _positions = positions.Value ?? [];
+    }
+
+    // False, after sending the user where it belongs, when the API did not give the data.
+    private bool Accepted(ApiResult result)
+    {
+        switch (result.Status)
+        {
+            case ApiStatus.Success:
+                return true;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+
+        return false;
+    }
+
+    private string Query(int page)
+    {
+        var parts = new List<string>();
+        if (_name is not null)
+        {
+            parts.Add($"name={Uri.EscapeDataString(_name)}");
+        }
+
+        if (_departmentId is not null)
+        {
+            parts.Add($"departmentId={_departmentId}");
+        }
+
+        if (_positionId is not null)
+        {
+            parts.Add($"positionId={_positionId}");
+        }
+
+        parts.Add($"page={page}");
+
+        return "?" + string.Join('&', parts);
+    }
+
+    private string PageUrl(int page) => "/employees" + Query(page);
+}

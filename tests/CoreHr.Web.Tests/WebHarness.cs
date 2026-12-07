@@ -119,6 +119,33 @@ internal sealed class FakeApiState
         public string Name { get; set; } = name;
     }
 
+    private List<FakeEmployee>? _employees;
+
+    /// <summary>The query of the last search of employees.</summary>
+    public string? LastEmployeeQuery { get; set; }
+
+    /// <summary>The employees of the company that HR sees, built over its first positions and departments.</summary>
+    public List<FakeEmployee> Employees => _employees ??=
+    [
+        new("Ana", "Gómez", "ana@andina.example", Positions[0].Id, Departments[0].Id),
+        new("Luis", "Pérez", "luis@andina.example", Positions[1].Id, Departments[1].Id),
+    ];
+
+    public sealed class FakeEmployee(string firstName, string lastName, string workEmail, Guid positionId, Guid departmentId)
+    {
+        public Guid Id { get; } = Guid.NewGuid();
+
+        public string FirstName { get; } = firstName;
+
+        public string LastName { get; } = lastName;
+
+        public string WorkEmail { get; } = workEmail;
+
+        public Guid PositionId { get; } = positionId;
+
+        public Guid DepartmentId { get; } = departmentId;
+    }
+
     /// <summary>The identity document types of the company that its Company Admin sees.</summary>
     public List<FakeDocumentType> DocumentTypes { get; } =
     [
@@ -394,6 +421,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 "/auth/change-password" => await ChangePasswordAsync(request, email, account, token),
                 "/company" => await ConfigurationAsync(request, account, token),
                 _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, email, account, path, token),
+                "/employees" => Employees(request, account),
                 _ when path == "/departments" || path.StartsWith("/departments/", StringComparison.Ordinal) => await DepartmentsAsync(request, account, path, token),
                 _ when path == "/positions" || path.StartsWith("/positions/", StringComparison.Ordinal) => await PositionsAsync(request, account, path, token),
                 _ when path == "/identity-document-types" || path.StartsWith("/identity-document-types/", StringComparison.Ordinal) => await DocumentTypesAsync(request, account, path, token),
@@ -677,6 +705,36 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 : $"{ApiToken}:{email}#{account.SessionVersion}";
 
             return account.CurrentToken;
+        }
+
+        private HttpResponseMessage Employees(HttpRequestMessage request, FakeApiState.FakeAccount account)
+        {
+            if (account.Role != "Hr")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            state.LastEmployeeQuery = request.RequestUri!.Query;
+            var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri.Query);
+            var name = query.TryGetValue("name", out var typed) ? typed.ToString() : string.Empty;
+            var matching = state.Employees
+                .Where(e => $"{e.FirstName} {e.LastName}".Contains(name, StringComparison.OrdinalIgnoreCase))
+                .Where(e => !query.TryGetValue("departmentId", out var id) || e.DepartmentId == Guid.Parse(id.ToString()))
+                .Where(e => !query.TryGetValue("positionId", out var id) || e.PositionId == Guid.Parse(id.ToString()))
+                .ToList();
+            var page = int.Parse(query["page"].ToString(), System.Globalization.CultureInfo.InvariantCulture);
+
+            return Json(new CoreHr.Contracts.Employees.EmployeeListResponse(
+                [.. matching.Skip((page - 1) * 20).Take(20).Select(e => new CoreHr.Contracts.Employees.EmployeeSummary(
+                    e.Id,
+                    e.FirstName,
+                    e.LastName,
+                    e.WorkEmail,
+                    state.Positions.Single(p => p.Id == e.PositionId).Name,
+                    state.Departments.Single(d => d.Id == e.DepartmentId).Name))],
+                matching.Count,
+                page,
+                20));
         }
 
         private async Task<HttpResponseMessage> DepartmentsAsync(

@@ -20,7 +20,7 @@ Ver `proposal.md`. Las tablas de empresa usan `tenant_id`, filtro de EF Core y R
 - **Integridad entre empresas**: claves foráneas compuestas con `tenant_id` hacia departamento, cargo y tipo de documento, con `ON DELETE RESTRICT`. Así un borrado simultáneo con un alta no deja empleados sin cargo.
 - **Auditoría sin valores personales**: columna nueva `subject_id` (anulable) en `audit_entries`. Para nombre, apellido, documento, correos, teléfono y dirección se guarda solo el campo; para departamento, cargo y fecha de ingreso, también los valores (identificadores). Guardar todo impediría anonimizar.
 - **Fecha de ingreso** como fecha de calendario sin zona horaria (NFR-06); puede ser futura.
-- **Paginación en el servidor**, 20 por página, ordenada por apellido y nombre. El filtro de nombre busca en nombre y apellido sin distinguir mayúsculas ni tildes, contra la columna `search_name` (el nombre completo en minúsculas y sin marcas) que mantiene el dominio; se descartó la extensión `unaccent` porque el rol de las migraciones no puede crearla. El filtro de departamento toma solo ese departamento, sin sus subdepartamentos.
+- **Paginación en el servidor**, 20 por página, ordenada por apellido y nombre en orden alfabético español (colación `es-x-icu`, la Ñ después de la N), igual que las listas de departamentos, cargos y tipos. El filtro de nombre busca en nombre y apellido sin distinguir mayúsculas ni tildes, contra la columna `search_name` (el nombre completo en minúsculas y sin marcas) que mantiene el dominio; se descartó la extensión `unaccent` porque el rol de las migraciones no puede crearla. El filtro de departamento toma solo ese departamento, sin sus subdepartamentos.
 - **Datos personales fuera de la dirección**: los formularios envían por POST y un rechazo no devuelve lo escrito en la dirección. El filtro de nombre sí viaja en la dirección, como cualquier búsqueda.
 - **Dirección** como un solo texto, porque su formato cambia según el país.
 
@@ -38,3 +38,4 @@ Una migración crea las tablas, sus políticas y permisos, agrega `subject_id` e
 
 - Aviso de eliminación rechazada por estar en uso, en español y con Compose, a 1920 y 390 px: `/departments`, `/positions` y `/company/document-types`.
 - Orden alfabético de `/departments`, con un nombre acentuado, a 1920 y 390 px.
+- Lista `/employees` en español, con filtros, dos páginas y un nombre y un correo largos, a 1920 y 390 px.

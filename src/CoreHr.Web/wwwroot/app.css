@@ -198,6 +198,27 @@ h1:focus {
     padding: 0.6rem 0.75rem;
 }
 
+/* Emails and names without spaces wrap instead of widening the table. */
+.employee-list td {
+    overflow-wrap: anywhere;
+}
+
+.clear-filters {
+    margin-top: 0.75rem;
+}
+
+.employee-total {
+    margin-top: 1.5rem;
+}
+
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    margin-top: 1rem;
+}
+
 /* Cards are as wide as a form needs; the ones that hold a table or a tree opt in to the full width. */
 .mud-main-content .mud-paper:not(.wide-card) {
     max-width: 40rem;
@@ -264,5 +285,13 @@ h1:focus {
 
     .data-table td:first-child {
         overflow-wrap: anywhere;
+    }
+}
+
+/* A value that does not fit beside its column name, such as an email, takes the next line instead of breaking early. */
+@media (max-width: 600px) {
+    .employee-list td {
+        flex-wrap: wrap;
+        row-gap: 0;
     }
 }
