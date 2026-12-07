@@ -67,3 +67,10 @@ Cuando la carga está habilitada, el sistema SHALL cargar entre 15 y 25 empleado
 #### Scenario: Segundo arranque
 - **WHEN** HR ha editado un empleado demo y la API arranca otra vez
 - **THEN** no se crea ni se modifica ningún empleado
+
+### Requirement: Jerarquía demo
+Al cargar los empleados demo de una empresa, el sistema SHALL organizarlos en tres niveles jerárquicos, con su entrada inicial de historial.
+
+#### Scenario: Primer arranque
+- **WHEN** la API carga los empleados de una empresa ficticia sin empleados
+- **THEN** hay una persona sin jefe, otras que le reportan y un tercer nivel que reporta a estas
