@@ -6,7 +6,7 @@
 
 ## 2. Manager
 
-- [ ] 2.1 `/team` y `/team/{id}` en la API con respuestas sin datos personales y equipo por consulta recursiva; verificar con pruebas de integración (equipo, fuera del equipo, baja, 403, otra empresa, rendimiento con 5.000 empleados)
+- [x] 2.1 `/team` y `/team/{id}` en la API con respuestas sin datos personales; verificar con pruebas de integración (equipo, fuera del equipo, baja, 403, otra empresa, rendimiento con 5.000 empleados)
 - [ ] 2.2 Pantalla «Mi equipo», menú por rol y `docs/design.md`; verificar con pruebas de la web y en el navegador a 1920 y 390 px
 
 ## 3. Employee

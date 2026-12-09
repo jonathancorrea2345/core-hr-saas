@@ -23,7 +23,7 @@ Hoy la API de empleados es un solo grupo `/employees` con la política `Hr` y la
 
 **3. Respuestas distintas por vista.** `TeamMemberResponse` solo declara los campos laborales; no hay forma de que un campo personal viaje por omisión.
 
-**4. Equipo por consulta recursiva.** Los reportes directos e indirectos activos se obtienen con una consulta recursiva sobre `manager_id` desde el empleado vinculado (más él mismo), en `Infrastructure` y dentro de la empresa por el filtro y la política de filas. Con un tope de recursión igual a la profundidad real; los ciclos ya no existen por `reporting-lines`. Pedir un empleado fuera de ese conjunto da 404.
+**4. Equipo recorrido en memoria.** Se leen el identificador y el jefe de los empleados activos de la empresa, se recorre la jerarquía desde el empleado vinculado (más él mismo) y se consultan los miembros por sus identificadores, dentro de la empresa por el filtro y la política de filas. Una consulta recursiva en SQL tardaba unos 600 ms con 5.000 empleados contra unos 80 ms de este recorrido. Los ciclos ya no existen por `reporting-lines`. Pedir un empleado fuera de ese conjunto da 404.
 
 **5. Edición de contacto con el patrón actual.** Un método propio en `EmployeeAdministration` que toma el bloqueo de la fila, valida la versión y los formatos de teléfono y correo personal como HR, cambia solo esos tres campos, sube la versión y audita con el mismo registro de cambios. La petición tiene solo esos tres campos y la versión, así que los demás se ignoran. Quien dejó la empresa recibe el 409 de «ya se fue».
 

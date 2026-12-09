@@ -67,11 +67,13 @@ builder.Services.AddDepartmentAdministration();
 builder.Services.AddPositionAdministration();
 builder.Services.AddDocumentTypeAdministration();
 builder.Services.AddEmployeeAdministration();
+builder.Services.AddTeamQueries();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(CompanyEndpoints.PlatformAdminPolicy, policy => policy.RequireRole(nameof(AccountRole.PlatformAdmin)));
     options.AddPolicy(CompanyConfigurationEndpoints.CompanyAdminPolicy, policy => policy.RequireRole(nameof(AccountRole.CompanyAdmin)));
     options.AddPolicy(DepartmentEndpoints.HrPolicy, policy => policy.RequireRole(nameof(AccountRole.Hr)));
+    options.AddPolicy(TeamEndpoints.ManagerPolicy, policy => policy.RequireRole(nameof(AccountRole.Manager)));
     options.AddPolicy(DocumentTypeEndpoints.ReaderPolicy, policy => policy.RequireRole(nameof(AccountRole.CompanyAdmin), nameof(AccountRole.Hr)));
 });
 
@@ -103,5 +105,6 @@ app.MapDepartments();
 app.MapPositions();
 app.MapDocumentTypes();
 app.MapEmployees();
+app.MapTeam();
 
 app.Run();
