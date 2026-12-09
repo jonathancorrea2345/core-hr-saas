@@ -2,7 +2,7 @@
 
 Sistema de recursos humanos multiempresa (multi-tenant): cada empresa administra sus empleados, su estructura organizacional y su organigrama. Disponible en español e inglés.
 
-> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; también los tipos de documento, los departamentos, los cargos y los empleados, con su jefe y su historial; también se puede dar de baja a un empleado y reingresarlo; cada Manager ve a su equipo y cada Employee edita su contacto; cualquier cuenta de la empresa ve el organigrama y busca a una persona; todavía no hay importación desde CSV. No almacene datos reales.
+> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; también los tipos de documento, los departamentos, los cargos y los empleados, con su jefe y su historial; también se puede dar de baja a un empleado y reingresarlo; cada Manager ve a su equipo y cada Employee edita su contacto; cualquier cuenta de la empresa ve el organigrama dibujado y busca a una persona, y cada Employee puede subir su foto; todavía no hay importación desde CSV. No almacene datos reales.
 
 ## Avance
 
@@ -60,9 +60,16 @@ Entrega 5, organigrama (completada):
 | Tarea | Estado |
 |---|---|
 | `GET /org-chart`: empleados activos con su jefe, nombre y cargo, para cualquier cuenta de la empresa | Completada |
-| Pantalla «Organigrama» (`/org-chart`): árbol con ramas que se abren y se cierran y búsqueda por nombre | Completada |
+| Pantalla «Organigrama» (`/org-chart`): lista en árbol con ramas que se abren y se cierran y búsqueda por nombre | Completada |
 
-Entregas posteriores: mejora del organigrama (dibujo de cajas y líneas, con la foto del empleado guardada en la base), importación desde CSV y privacidad de los datos personales (exportación y anonimización, NFR-04).
+Entrega 5B, foto del empleado y organigrama dibujado (completada):
+
+| Tarea | Estado |
+|---|---|
+| Foto propia: `PUT`/`DELETE /me/photo` (JPEG o PNG de hasta 500 KB, validada por contenido, guardada en la base) y `GET /employees/{id}/photo` para toda la empresa | Completada |
+| «Mi perfil» con foto o iniciales, y organigrama dibujado con tarjetas unidas por líneas, fotos o iniciales, ramas que se abren y se cierran y búsqueda que poda | Completada |
+
+Entregas posteriores: importación desde CSV y privacidad de los datos personales (exportación y anonimización, NFR-04).
 
 ## Tecnología
 
