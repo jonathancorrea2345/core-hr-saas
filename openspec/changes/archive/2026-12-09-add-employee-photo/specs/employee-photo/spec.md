@@ -1,5 +1,9 @@
 # Spec Delta
 
+## Purpose
+
+Permite que cada empleado ponga, cambie y quite su propia foto, la guarda en la base de datos con las mismas garantías de aislamiento que el resto de los datos de la empresa y la muestra a todas las cuentas de la empresa, validando por contenido que sea una imagen JPEG o PNG de hasta 500 KB. La foto es dato personal.
+
 ## ADDED Requirements
 
 ### Requirement: Foto del propio empleado
