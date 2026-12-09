@@ -12,5 +12,5 @@
 
 ## 3. Recorrido y cierre
 
-- [ ] 3.1 Recorrido de extremo a extremo de la foto y del organigrama dibujado, y comprobación a 390 px; verificar que pasa dos veces contra Compose
+- [x] 3.1 Recorrido de extremo a extremo de la foto y del organigrama dibujado, y comprobación a 390 px; verificar que pasa dos veces contra Compose
 - [ ] 3.2 Actualizar `README.md` y `docs/design.md` (entrega 5B; anotar la foto como dato personal para NFR-04); verificar con `npx openspec validate --all --strict`

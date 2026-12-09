@@ -4,6 +4,8 @@ namespace CoreHr.E2E.Tests;
 
 public sealed class OrgChartTests(BrowserFixture browser) : IClassFixture<BrowserFixture>
 {
+    private const string OnePixelPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==";
+
     private static readonly ViewportSize Phone = new() { Width = 390, Height = 844 };
 
     // Employees are never deleted, so each run registers its own, with values no other run uses.
@@ -32,6 +34,24 @@ public sealed class OrgChartTests(BrowserFixture browser) : IClassFixture<Browse
         {
             await InvitedAccounts.AcceptAndSignInAsync(employee, reportEmail);
 
+            // Without a photo the card of the employee shows their initials; one they upload takes their place.
+            await employee.GotoAsync("/me");
+            await Assertions.Expect(employee.Locator(".profile-photo span.avatar")).ToBeVisibleAsync();
+            var photo = Path.Combine(Path.GetTempPath(), $"photo-{key}.png");
+            await File.WriteAllBytesAsync(photo, Convert.FromBase64String(OnePixelPng));
+            try
+            {
+                await employee.Locator("#photo").SetInputFilesAsync(photo);
+                await employee.Locator("form[action='/me/photo'] button[type=submit]").ClickAsync();
+                await Assertions.Expect(employee).ToHaveURLAsync(new Regex("photo=saved"));
+                await Assertions.Expect(employee.Locator(".profile-photo img.avatar")).ToBeVisibleAsync();
+                await RoleAccessTests.AssertNoSidewaysScrollAsync(employee);
+            }
+            finally
+            {
+                File.Delete(photo);
+            }
+
             await employee.Locator("a[href='/org-chart']").ClickAsync();
             await Assertions.Expect(employee).ToHaveURLAsync(new Regex("/org-chart$"));
             await RoleAccessTests.AssertNoSidewaysScrollAsync(employee);
@@ -41,12 +61,14 @@ public sealed class OrgChartTests(BrowserFixture browser) : IClassFixture<Browse
             var boss = employee.Locator($".org-tree summary:has-text('{bossName}')");
             await Assertions.Expect(top).ToHaveCountAsync(1);
             await Assertions.Expect(boss).ToBeVisibleAsync();
-            await Assertions.Expect(employee.Locator($".org-tree summary:has-text('{reportName}'), .org-tree .org-node:has-text('{reportName}')")).Not.ToBeVisibleAsync();
+            await Assertions.Expect(employee.Locator($".org-tree summary:has-text('{reportName}'), .org-tree .org-card:has-text('{reportName}')")).Not.ToBeVisibleAsync();
 
             await boss.ClickAsync();
-            var report = employee.Locator($".org-tree .org-node:has-text('{reportName}')");
+            var report = employee.Locator($".org-tree .org-card:has-text('{reportName}')");
             await Assertions.Expect(report).ToBeVisibleAsync();
             await Assertions.Expect(report).ToContainTextAsync("Analista");
+            await Assertions.Expect(report.Locator("img.avatar")).ToBeVisibleAsync();
+            await Assertions.Expect(boss.Locator("span.avatar")).ToBeVisibleAsync();
             await RoleAccessTests.AssertNoSidewaysScrollAsync(employee);
 
             // A search for the report opens the way down to them and marks them, and leaves the rest of the company out.
