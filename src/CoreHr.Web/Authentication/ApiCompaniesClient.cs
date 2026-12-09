@@ -47,6 +47,10 @@ internal record ApiResult(ApiStatus Status, string? Problem = null)
 
 internal sealed record ApiResult<T>(ApiStatus Status, T? Value = default, string? Problem = null) : ApiResult(Status, Problem);
 
+/// <summary>A photo as the API gave it; with <paramref name="NotModified"/> there is no picture because the caller already has it.</summary>
+internal sealed record PhotoResult(
+    ApiStatus Status, string? ContentType = null, byte[]? Data = null, string? ETag = null, bool NotModified = false);
+
 /// <summary>
 /// Calls the API with the token of the current session, which only lives inside the encrypted cookie.
 /// Every call ends in a status, never in an exception the page would have to know about.
@@ -116,6 +120,61 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
     public async Task<ApiResult> UpdateOwnContactAsync(ContactRequest request, CancellationToken cancellationToken) =>
         await SendAsync<object>(HttpMethod.Put, "/me", request, cancellationToken);
 
+    public async Task<ApiResult> PutOwnPhotoAsync(byte[] photo, CancellationToken cancellationToken)
+    {
+        // The API tells the type from the content, so what is declared here is only a placeholder.
+        var content = new ByteArrayContent(photo);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+
+        return await SendAsync<object>(HttpMethod.Put, "/me/photo", content, cancellationToken);
+    }
+
+    public async Task<ApiResult> RemoveOwnPhotoAsync(CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Delete, "/me/photo", null, cancellationToken);
+
+    /// <summary>The photo of a colleague, or only that it did not change since <paramref name="knownETag"/>.</summary>
+    public async Task<PhotoResult> GetPhotoAsync(Guid id, string? knownETag, CancellationToken cancellationToken)
+    {
+        if (await TokenAsync() is not { Length: > 0 } token)
+        {
+            return new PhotoResult(ApiStatus.SessionRejected);
+        }
+
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"/employees/{id}/photo");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (knownETag is not null)
+            {
+                request.Headers.TryAddWithoutValidation("If-None-Match", knownETag);
+            }
+
+            using var response = await http.SendAsync(request, cancellationToken);
+
+            return response.StatusCode switch
+            {
+                HttpStatusCode.NotModified => new PhotoResult(ApiStatus.Success, NotModified: true, ETag: knownETag),
+                HttpStatusCode.NotFound => new PhotoResult(ApiStatus.NotFound),
+                HttpStatusCode.Unauthorized => new PhotoResult(ApiStatus.SessionRejected),
+                HttpStatusCode.Forbidden => new PhotoResult(ApiStatus.Forbidden),
+                _ when response.IsSuccessStatusCode => new PhotoResult(
+                    ApiStatus.Success,
+                    ContentType: response.Content.Headers.ContentType?.MediaType,
+                    Data: await response.Content.ReadAsByteArrayAsync(cancellationToken),
+                    ETag: response.Headers.ETag?.ToString()),
+                _ => new PhotoResult(ApiStatus.Unavailable),
+            };
+        }
+        catch (HttpRequestException)
+        {
+            return new PhotoResult(ApiStatus.Unavailable);
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new PhotoResult(ApiStatus.Unavailable);
+        }
+    }
+
     public Task<ApiResult<TeamListResponse>> GetTeamAsync(int page, CancellationToken cancellationToken) =>
         SendAsync<TeamListResponse>(HttpMethod.Get, $"/team?page={page}", null, cancellationToken);
 
@@ -161,12 +220,18 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
     public async Task<ApiResult> DeleteDocumentTypeAsync(Guid id, CancellationToken cancellationToken) =>
         await SendAsync<object>(HttpMethod.Delete, $"/identity-document-types/{id}", null, cancellationToken);
 
-    private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+    private async Task<string?> TokenAsync()
     {
         var context = accessor.HttpContext;
-        var token = context is null
+
+        return context is null
             ? null
             : await context.GetTokenAsync(CookieAuthenticationDefaults.AuthenticationScheme, SignInEndpoints.AccessTokenName);
+    }
+
+    private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+    {
+        var token = await TokenAsync();
         if (string.IsNullOrEmpty(token))
         {
             return new ApiResult<T>(ApiStatus.SessionRejected);
@@ -176,7 +241,11 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
         {
             using var request = new HttpRequestMessage(method, path);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            if (body is not null)
+            if (body is HttpContent content)
+            {
+                request.Content = content;
+            }
+            else if (body is not null)
             {
                 request.Content = JsonContent.Create(body, body.GetType());
             }
@@ -192,7 +261,7 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
                         ? ApiStatus.PasswordChangePending
                         : ApiStatus.Forbidden),
                 HttpStatusCode.NotFound => new ApiResult<T>(ApiStatus.NotFound, Problem: await ReadProblemAsync(response, cancellationToken)),
-                HttpStatusCode.BadRequest or HttpStatusCode.Conflict => await ReadRejectionAsync<T>(response, cancellationToken),
+                HttpStatusCode.BadRequest or HttpStatusCode.Conflict or HttpStatusCode.RequestEntityTooLarge => await ReadRejectionAsync<T>(response, cancellationToken),
                 // A 502 with problem details is the API saying the mail did not leave; one without them is a proxy failing.
                 HttpStatusCode.BadGateway when await ReadProblemTitleAsync(response, cancellationToken) is not null =>
                     new ApiResult<T>(ApiStatus.MailFailed),

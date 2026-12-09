@@ -1,5 +1,6 @@
 namespace CoreHr.Contracts.Employees;
 
+/// <summary>An employee. <paramref name="HasPhoto"/> is only told by the own record (<c>/me</c>); elsewhere it is <see langword="false"/>.</summary>
 public sealed record EmployeeResponse(
     Guid Id,
     string FirstName,
@@ -17,4 +18,5 @@ public sealed record EmployeeResponse(
     string? ManagerEmail = null,
     string? ManagerName = null,
     DateOnly Today = default,
-    DateOnly? TerminatedOn = null);
+    DateOnly? TerminatedOn = null,
+    bool HasPhoto = false);

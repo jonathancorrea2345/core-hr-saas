@@ -108,7 +108,7 @@ internal static class OwnProfileEndpoints
             employee.Id, employee.FirstName, employee.LastName, employee.DocumentTypeId, employee.DocumentNumber, employee.WorkEmail,
             employee.HireDate, employee.PositionId, employee.DepartmentId, employee.Phone, employee.PersonalEmail, employee.Address,
             employee.Version, manager?.WorkEmail, manager is null ? null : $"{manager.FirstName} {manager.LastName}", result.Today,
-            employee.TerminatedOn);
+            employee.TerminatedOn, result.HasPhoto);
     }
 
     private static IResult NotFound() => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: EmployeeProblem.NotFoundTitle);

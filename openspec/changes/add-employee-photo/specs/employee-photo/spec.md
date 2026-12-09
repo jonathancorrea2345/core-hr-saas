@@ -21,6 +21,10 @@ La API SHALL permitir que el empleado vinculado a la cuenta ponga, cambie y quit
 - **WHEN** sube una foto una cuenta Employee sin empleado vinculado, el Platform Admin o alguien sin sesión
 - **THEN** recibe 404, 403 y 401 respectivamente, y no se guarda nada
 
+#### Scenario: El propio registro dice si hay foto
+- **WHEN** el Employee pide su perfil (`GET /me`) sin foto, con foto y después de quitarla
+- **THEN** el campo `hasPhoto` es falso, verdadero y falso, y ninguna otra ruta de empleados lo informa
+
 #### Scenario: Empresa y empleado de la cuenta
 - **WHEN** un Employee sube una foto
 - **THEN** se guarda para su propio empleado y empresa, sin importar lo que traiga la petición

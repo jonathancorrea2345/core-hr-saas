@@ -149,6 +149,24 @@ internal sealed class FakeApiState
     /// <summary>The people of the org chart that the API lists.</summary>
     public List<CoreHr.Contracts.Employees.OrgChartNodeResponse> OrgChart { get; } = [];
 
+    /// <summary>The status the API answers to putting the own photo; the default accepts it.</summary>
+    public HttpStatusCode OwnPhotoAnswer { get; set; } = HttpStatusCode.NoContent;
+
+    /// <summary>The title of the problem that goes with <see cref="OwnPhotoAnswer"/> when it is a refusal.</summary>
+    public string? OwnPhotoProblem { get; set; }
+
+    /// <summary>What the API was last sent as the own photo.</summary>
+    public byte[]? LastPhoto { get; set; }
+
+    /// <summary>How many times the API was asked to remove the own photo.</summary>
+    public int PhotoRemovals { get; set; }
+
+    /// <summary>The photos the API holds, by employee, with the validator it gives them.</summary>
+    public Dictionary<Guid, (string ContentType, byte[] Data, string ETag)> Photos { get; } = [];
+
+    /// <summary>The validator the web last sent when asking for a photo.</summary>
+    public string? LastIfNoneMatch { get; set; }
+
     /// <summary>The title of the conflict the API answers to a contact change; none accepts it.</summary>
     public string? OwnConflict { get; set; }
 
@@ -482,6 +500,8 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, email, account, path, token),
                 "/team" => TeamPage(request, account),
                 "/me" => await OwnProfileAsync(request, account, token),
+                "/me/photo" => await OwnPhotoAsync(request, account, token),
+                _ when path.StartsWith("/employees/", StringComparison.Ordinal) && path.EndsWith("/photo", StringComparison.Ordinal) => PhotoOf(request, account, path),
                 "/org-chart" => account.Role == "PlatformAdmin" ? new HttpResponseMessage(HttpStatusCode.Forbidden) : Json(state.OrgChart),
                 _ when path == "/employees" || path.StartsWith("/employees/", StringComparison.Ordinal) => await EmployeesAsync(request, account, path, token),
                 _ when path == "/departments" || path.StartsWith("/departments/", StringComparison.Ordinal) => await DepartmentsAsync(request, account, path, token),
@@ -966,6 +986,62 @@ internal sealed partial class WebHarness : IAsyncDisposable
             employee.History.Insert(0, new(body.TerminatedOn!.Value, string.Empty, string.Empty, null, "termination", body.Reason));
 
             return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        private async Task<HttpResponseMessage> OwnPhotoAsync(HttpRequestMessage request, FakeApiState.FakeAccount account, CancellationToken token)
+        {
+            if (account.Role != "Employee")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            if (state.Own is null)
+            {
+                return Problem(HttpStatusCode.NotFound, CoreHr.Contracts.Employees.EmployeeProblem.NotFoundTitle);
+            }
+
+            if (request.Method == HttpMethod.Delete)
+            {
+                state.PhotoRemovals++;
+                state.Own = state.Own with { HasPhoto = false };
+
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
+            state.LastPhoto = await request.Content!.ReadAsByteArrayAsync(token);
+            if (state.OwnPhotoAnswer != HttpStatusCode.NoContent)
+            {
+                return Problem(state.OwnPhotoAnswer, state.OwnPhotoProblem ?? "Refused.");
+            }
+
+            state.Own = state.Own with { HasPhoto = true };
+
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        private HttpResponseMessage PhotoOf(HttpRequestMessage request, FakeApiState.FakeAccount account, string path)
+        {
+            if (account.Role == "PlatformAdmin")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            var id = Guid.Parse(path.Split('/')[2]);
+            if (!state.Photos.TryGetValue(id, out var photo))
+            {
+                return Problem(HttpStatusCode.NotFound, CoreHr.Contracts.Employees.EmployeeProblem.NotFoundTitle);
+            }
+
+            state.LastIfNoneMatch = request.Headers.IfNoneMatch.ToString();
+            var response = new HttpResponseMessage(state.LastIfNoneMatch == photo.ETag ? HttpStatusCode.NotModified : HttpStatusCode.OK);
+            response.Headers.ETag = new System.Net.Http.Headers.EntityTagHeaderValue(photo.ETag);
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                response.Content = new ByteArrayContent(photo.Data);
+                response.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(photo.ContentType);
+            }
+
+            return response;
         }
 
         private async Task<HttpResponseMessage> OwnProfileAsync(HttpRequestMessage request, FakeApiState.FakeAccount account, CancellationToken token)

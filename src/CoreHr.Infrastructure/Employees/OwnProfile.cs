@@ -42,7 +42,9 @@ public sealed class OwnProfile(MutableTenantContext tenant, CoreHrDbContext cont
             : null;
         var company = await context.Companies.AsNoTracking().SingleAsync(cancellationToken);
 
-        return new EmployeeResult(EmployeeStatus.Done, employee, Manager: manager, Today: company.Today(DateTimeOffset.UtcNow));
+        var hasPhoto = await context.EmployeePhotos.AsNoTracking().AnyAsync(photo => photo.EmployeeId == employeeId, cancellationToken);
+
+        return new EmployeeResult(EmployeeStatus.Done, employee, Manager: manager, Today: company.Today(DateTimeOffset.UtcNow), HasPhoto: hasPhoto);
     }
 
     /// <summary>

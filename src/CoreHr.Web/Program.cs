@@ -1,6 +1,7 @@
 using CoreHr.Web.Authentication;
 using CoreHr.Web.Components;
 using CoreHr.Web.Localization;
+using CoreHr.Web.Photos;
 using CoreHr.Web.Status;
 using Microsoft.AspNetCore.DataProtection;
 using MudBlazor.Services;
@@ -71,6 +72,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapCultureSwitch();
 app.MapSignIn();
+app.MapPhotos();
 app.MapPasswordChange();
 app.MapPasswordRecovery();
 app.MapCompanyStatusChanges();

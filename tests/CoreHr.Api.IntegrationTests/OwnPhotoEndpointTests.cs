@@ -68,6 +68,28 @@ public sealed class OwnPhotoEndpointTests(DatabaseFixture database) : IClassFixt
     }
 
     [Fact]
+    public void The_web_and_the_api_agree_on_the_size_limit()
+    {
+        Assert.Equal(EmployeePhoto.MaxBytes, CoreHr.Contracts.Employees.PhotoLimits.MaxBytes);
+    }
+
+    [Fact]
+    public async Task The_own_record_says_whether_there_is_a_photo()
+    {
+        var company = await CompanyAsync();
+        var ana = await HireAsync(company, "Ana");
+        var client = await SignedInAsync(AccountRole.Employee, company, ana.Id);
+
+        var without = await client.GetFromJsonAsync<EmployeeResponse>("/me");
+        await client.PutAsync("/me/photo", Body(Image(PngHeader, 1000), "image/png"));
+        var with = await client.GetFromJsonAsync<EmployeeResponse>("/me");
+        await client.DeleteAsync("/me/photo");
+        var removed = await client.GetFromJsonAsync<EmployeeResponse>("/me");
+
+        Assert.Equal((false, true, false), (without!.HasPhoto, with!.HasPhoto, removed!.HasPhoto));
+    }
+
+    [Fact]
     public async Task A_jpeg_is_kept_with_its_own_type_whatever_the_sender_declares()
     {
         var company = await CompanyAsync();

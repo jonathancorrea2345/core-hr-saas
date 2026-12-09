@@ -46,7 +46,7 @@ public enum EmployeeStatus
 /// <param name="Fields">The fields at fault, with <see cref="EmployeeStatus.UnknownReference"/> or <see cref="EmployeeStatus.DateNotAllowed"/>.</param>
 public sealed record EmployeeResult(
     EmployeeStatus Status, Employee? Employee = null, IReadOnlyList<string>? Fields = null, Employee? Manager = null,
-    DateOnly Today = default);
+    DateOnly Today = default, bool HasPhoto = false);
 
 /// <param name="Name">Part of the full name; already read with <see cref="Employee.TryReadNameSearch"/>.</param>
 /// <param name="Terminated">Whether to list who left, instead of who is active.</param>

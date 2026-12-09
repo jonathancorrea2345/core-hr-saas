@@ -246,6 +246,16 @@
   <data name="MyProfile" xml:space="preserve"><value>Mi perfil</value></data>
   <data name="ContactData" xml:space="preserve"><value>Datos de contacto</value></data>
   <data name="ContactSaved" xml:space="preserve"><value>Tus datos de contacto se guardaron.</value></data>
+  <data name="Photo" xml:space="preserve"><value>Foto</value></data>
+  <data name="PhotoOf" xml:space="preserve"><value>Foto de {0}</value></data>
+  <data name="PhotoHint" xml:space="preserve"><value>JPEG o PNG, de hasta 500 KB.</value></data>
+  <data name="UploadPhoto" xml:space="preserve"><value>Subir foto</value></data>
+  <data name="RemovePhoto" xml:space="preserve"><value>Quitar foto</value></data>
+  <data name="PhotoSaved" xml:space="preserve"><value>Se guardó tu foto.</value></data>
+  <data name="PhotoRemoved" xml:space="preserve"><value>Se quitó tu foto.</value></data>
+  <data name="PhotoNotAnImage" xml:space="preserve"><value>El archivo debe ser una imagen JPEG o PNG.</value></data>
+  <data name="PhotoTooLarge" xml:space="preserve"><value>La foto pesa más de 500 KB.</value></data>
+  <data name="PhotoMissing" xml:space="preserve"><value>Elige primero una foto.</value></data>
   <data name="NoOwnRecord" xml:space="preserve"><value>Tu cuenta todavía no está vinculada a un registro de empleado.</value></data>
   <data name="OwnLeftOn" xml:space="preserve"><value>Dejaste la empresa el {0}, así que ya no se pueden cambiar tus datos.</value></data>
   <data name="EmptyTeam" xml:space="preserve"><value>Todavía no hay nadie en tu equipo.</value></data>

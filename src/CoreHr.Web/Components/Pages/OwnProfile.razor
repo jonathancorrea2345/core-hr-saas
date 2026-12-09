@@ -26,6 +26,10 @@
     {
         <MudAlert Severity="Severity.Success" Class="mb-4">@L["ContactSaved"]</MudAlert>
     }
+    else if (PhotoNotice is { } notice)
+    {
+        <MudAlert Severity="@notice.Severity" Class="mb-4">@L[notice.Text]</MudAlert>
+    }
 
     @if (_unavailable)
     {
@@ -39,6 +43,35 @@
 
     @if (_own is { } own)
     {
+        <div class="profile-photo">
+            @if (own.HasPhoto)
+            {
+                <img class="avatar" src="/photos/@own.Id" alt="@L["PhotoOf", $"{own.FirstName} {own.LastName}"]" width="96" height="96" />
+            }
+            else
+            {
+                <span class="avatar" aria-hidden="true">@Initials(own)</span>
+            }
+
+            <div>
+                <form method="post" action="/me/photo" enctype="multipart/form-data" class="sign-in-form">
+                    <AntiforgeryToken />
+                    <label for="photo">@L["Photo"]</label>
+                    <input id="photo" type="file" name="photo" accept="image/jpeg,image/png" />
+                    <small>@L["PhotoHint"]</small>
+                    <button type="submit">@L["UploadPhoto"]</button>
+                </form>
+
+                @if (own.HasPhoto)
+                {
+                    <form method="post" action="/me/photo/remove" class="sign-in-form">
+                        <AntiforgeryToken />
+                        <button type="submit" class="danger">@L["RemovePhoto"]</button>
+                    </form>
+                }
+            </div>
+        </div>
+
         <dl class="profile-data">
             <dt>@L["EmployeeName"]</dt>
             <dd>@own.FirstName @own.LastName</dd>
@@ -101,6 +134,25 @@
 
     [SupplyParameterFromQuery]
     private string? Saved { get; set; }
+
+    [SupplyParameterFromQuery(Name = "photo")]
+    private string? Photo { get; set; }
+
+    // What came of the last photo upload or removal, as the redirect tells it.
+    private (string Text, Severity Severity)? PhotoNotice => Photo switch
+    {
+        "saved" => ("PhotoSaved", Severity.Success),
+        "removed" => ("PhotoRemoved", Severity.Success),
+        "not-an-image" => ("PhotoNotAnImage", Severity.Error),
+        "too-large" => ("PhotoTooLarge", Severity.Error),
+        "missing" => ("PhotoMissing", Severity.Error),
+        "unavailable" => ("ServiceUnavailable", Severity.Warning),
+        _ => null,
+    };
+
+    // The two first letters of the name, shown in place of a photo.
+    private static string Initials(EmployeeResponse own) =>
+        new string([.. own.FirstName.Take(1), .. own.LastName.Take(1)]).ToUpperInvariant();
 
     protected override async Task OnInitializedAsync()
     {
