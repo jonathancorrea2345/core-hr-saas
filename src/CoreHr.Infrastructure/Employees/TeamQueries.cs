@@ -73,10 +73,15 @@ public sealed class TeamQueries(MutableTenantContext tenant, CoreHrDbContext con
             members.Add(employeeId);
         }
 
-        // Reporting lines have no cycles (see Hierarchy), so every id is visited once.
+        // Reporting lines have no cycles (see Hierarchy), but the database does not forbid them: an id seen is not walked
+        // again, so a loop that got into the data cannot keep this going.
+        var seen = new HashSet<Guid>(members);
         for (var index = 0; index < members.Count; index++)
         {
-            members.AddRange(reports[members[index]]);
+            foreach (var report in reports[members[index]].Where(seen.Add))
+            {
+                members.Add(report);
+            }
         }
 
         return context.Employees.AsNoTracking().Where(employee => members.Contains(employee.Id));

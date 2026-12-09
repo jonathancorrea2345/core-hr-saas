@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Xunit.Abstractions;
 
 namespace CoreHr.Api.IntegrationTests;
@@ -148,6 +149,29 @@ public sealed class TeamEndpointTests(DatabaseFixture database, ITestOutputHelpe
 
         Assert.Equal(0, team!.Total);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/team/{boss.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_reporting_loop_that_got_into_the_data_does_not_hang_the_team()
+    {
+        var company = await CompanyAsync();
+        var boss = await HireAsync(company, "Boss", "Dora");
+        var ana = await HireAsync(company, "Direct", "Ana", boss.WorkEmail);
+        var client = await SignedInAsync(AccountRole.Manager, company, boss.Id);
+
+        // The API refuses loops, so only a fault in the data could make one: the boss reporting to their own report.
+        await using (var admin = new NpgsqlConnection(database.AdminConnectionString))
+        {
+            await admin.OpenAsync();
+            await using var loop = new NpgsqlCommand("UPDATE employees SET manager_id = @ana WHERE id = @boss", admin);
+            loop.Parameters.AddWithValue("ana", ana.Id);
+            loop.Parameters.AddWithValue("boss", boss.Id);
+            await loop.ExecuteNonQueryAsync();
+        }
+
+        var team = await client.GetFromJsonAsync<TeamListResponse>("/team");
+
+        Assert.Equal(2, team!.Total);
     }
 
     [Fact]
