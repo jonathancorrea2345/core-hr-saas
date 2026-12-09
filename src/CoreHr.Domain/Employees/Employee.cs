@@ -37,9 +37,11 @@ public sealed class Employee
     /// <summary>A calendar date: it means the same day in every time zone.</summary>
     public DateOnly HireDate { get; private set; }
 
-    public Guid PositionId { get; private set; }
+    /// <summary>Null once the employee left: the position they held stays in the history.</summary>
+    public Guid? PositionId { get; private set; }
 
-    public Guid DepartmentId { get; private set; }
+    /// <summary>Null once the employee left: the department they held stays in the history.</summary>
+    public Guid? DepartmentId { get; private set; }
 
     public string? Phone { get; private set; }
 
@@ -204,6 +206,8 @@ public sealed class Employee
         }
 
         TerminatedOn = on;
+        PositionId = null;
+        DepartmentId = null;
         ManagerId = null;
         Version++;
     }

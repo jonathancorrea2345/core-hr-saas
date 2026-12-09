@@ -31,6 +31,8 @@ public sealed class CoreHrDbContext(DbContextOptions<CoreHrDbContext> options, I
 
     public DbSet<EmployeeAssignment> EmployeeAssignments => Set<EmployeeAssignment>();
 
+    public DbSet<EmployeeTermination> EmployeeTerminations => Set<EmployeeTermination>();
+
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -65,6 +67,7 @@ public sealed class CoreHrDbContext(DbContextOptions<CoreHrDbContext> options, I
         modelBuilder.Entity<IdentityDocumentType>().HasQueryFilter(type => type.TenantId == CurrentTenantId);
         modelBuilder.Entity<Employee>().HasQueryFilter(employee => employee.TenantId == CurrentTenantId);
         modelBuilder.Entity<EmployeeAssignment>().HasQueryFilter(entry => entry.TenantId == CurrentTenantId);
+        modelBuilder.Entity<EmployeeTermination>().HasQueryFilter(termination => termination.TenantId == CurrentTenantId);
         modelBuilder.Entity<AuditEntry>().HasQueryFilter(entry => entry.TenantId == CurrentTenantId);
     }
 }

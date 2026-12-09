@@ -66,9 +66,22 @@ public class EmploymentHistoryBackfillTests(DatabaseFixture database) : IClassFi
             Now);
 
         await using var context = database.CreateAppContext(company.Id);
-        context.AddRange(company, operations, warehouse, night, director, analyst, type, manager, employee);
+        context.AddRange(company, operations, warehouse, night, director, analyst, type);
         await context.SaveChangesAsync();
+
+        // The database is at an older schema, without the columns the current model has for employees: write them by hand.
+        await InsertAsync(context, manager);
+        await InsertAsync(context, employee);
 
         return (company.Id, manager, employee);
     }
+
+    private static async Task InsertAsync(DbContext context, Employee e) =>
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO employees (id, tenant_id, first_name, last_name, search_name, document_type_id, document_number,
+                work_email, hire_date, position_id, department_id, manager_id, created_at, version)
+            VALUES ({e.Id}, {e.TenantId}, {e.FirstName}, {e.LastName}, {e.SearchName}, {e.DocumentTypeId}, {e.DocumentNumber},
+                {e.WorkEmail}, {e.HireDate}, {e.PositionId}, {e.DepartmentId}, {e.ManagerId}, {e.CreatedAt}, {e.Version})
+            """);
 }

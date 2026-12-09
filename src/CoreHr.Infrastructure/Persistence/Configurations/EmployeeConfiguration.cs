@@ -10,7 +10,13 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
 {
     public void Configure(EntityTypeBuilder<Employee> builder)
     {
-        builder.ToTable("employees", table => table.HasCheckConstraint("ck_employees_manager_not_self", "manager_id <> id"));
+        builder.ToTable("employees", table =>
+        {
+            table.HasCheckConstraint("ck_employees_manager_not_self", "manager_id <> id");
+            table.HasCheckConstraint(
+                "ck_employees_active_has_assignment",
+                "terminated_on IS NOT NULL OR (position_id IS NOT NULL AND department_id IS NOT NULL)");
+        });
         builder.HasKey(employee => employee.Id);
 
         builder.Property(employee => employee.Id).HasColumnName("id").ValueGeneratedNever();
@@ -28,6 +34,7 @@ internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(employee => employee.PersonalEmail).HasColumnName("personal_email");
         builder.Property(employee => employee.Address).HasColumnName("address");
         builder.Property(employee => employee.ManagerId).HasColumnName("manager_id");
+        builder.Property(employee => employee.TerminatedOn).HasColumnName("terminated_on");
         builder.Property(employee => employee.CreatedAt).HasColumnName("created_at");
         builder.Property(employee => employee.Version).HasColumnName("version");
 

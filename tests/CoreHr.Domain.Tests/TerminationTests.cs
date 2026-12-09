@@ -181,6 +181,6 @@ public class TerminationTests
 
         Assert.Throws<InvalidOperationException>(() =>
             employee.Edit(new EmployeeDetails("Ana", "Perez", employee.DocumentTypeId, "1", "ana@acme.test", Hired,
-                employee.PositionId, employee.DepartmentId, null, null, null, null)));
+                employee.PositionId!.Value, employee.DepartmentId!.Value, null, null, null, null)));
     }
 }

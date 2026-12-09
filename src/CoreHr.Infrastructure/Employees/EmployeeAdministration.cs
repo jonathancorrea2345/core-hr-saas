@@ -95,7 +95,7 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
                 employee.LastName,
                 employee.WorkEmail,
                 context.Positions.Where(position => position.Id == employee.PositionId).Select(position => position.Name).Single(),
-                context.Departments.Where(department => department.Id == employee.DepartmentId).Select(department => department.Name).Single(), employee.DepartmentId))
+                context.Departments.Where(department => department.Id == employee.DepartmentId).Select(department => department.Name).Single(), employee.DepartmentId!.Value))
             .ToListAsync(cancellationToken);
 
         return new EmployeePage(rows, total);
@@ -327,10 +327,10 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
             .ToDictionaryAsync(department => department.Id, cancellationToken);
 
         return new EmploymentSituation(
-            employee.PositionId,
+            employee.PositionId!.Value,
             positionName,
-            employee.DepartmentId,
-            Department.PathOf(employee.DepartmentId, departments),
+            employee.DepartmentId!.Value,
+            Department.PathOf(employee.DepartmentId!.Value, departments),
             employee.ManagerId);
     }
 

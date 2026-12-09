@@ -204,10 +204,10 @@ public static class DemoDataSeeder
             employee.Id,
             employee.HireDate,
             new EmploymentSituation(
-                employee.PositionId,
-                positionNames[employee.PositionId],
-                employee.DepartmentId,
-                Department.PathOf(employee.DepartmentId, departmentsById),
+                employee.PositionId!.Value,
+                positionNames[employee.PositionId!.Value],
+                employee.DepartmentId!.Value,
+                Department.PathOf(employee.DepartmentId!.Value, departmentsById),
                 employee.ManagerId))));
 
         await context.SaveChangesAsync(cancellationToken);
