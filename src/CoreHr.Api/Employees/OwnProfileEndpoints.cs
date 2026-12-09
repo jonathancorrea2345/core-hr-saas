@@ -16,6 +16,8 @@ internal static class OwnProfileEndpoints
 
         me.MapGet("/", ReadAsync);
         me.MapPut("/", ChangeContactAsync);
+        me.MapPut("/photo", ChangePhotoAsync);
+        me.MapDelete("/photo", RemovePhotoAsync);
     }
 
     private static async Task<IResult> ReadAsync(ClaimsPrincipal user, OwnProfile profile, CancellationToken cancellationToken)
@@ -51,6 +53,51 @@ internal static class OwnProfileEndpoints
             _ => NotFound(),
         };
     }
+
+    // The photo is the body itself. What it is comes from its content, never from the name or the type the sender declares.
+    private static async Task<IResult> ChangePhotoAsync(
+        HttpRequest request, ClaimsPrincipal user, OwnProfile profile, CancellationToken cancellationToken)
+    {
+        if (request.ContentLength > EmployeePhoto.MaxBytes)
+        {
+            return TooLarge();
+        }
+
+        var data = await ReadAtMostAsync(request.Body, EmployeePhoto.MaxBytes + 1, cancellationToken);
+
+        return await profile.ChangePhotoAsync(AccountId(user), data, cancellationToken) switch
+        {
+            PhotoStatus.Done => Results.NoContent(),
+            PhotoStatus.TooLarge => TooLarge(),
+            PhotoStatus.NotAnImage => Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: EmployeeProblem.PhotoNotAnImageTitle),
+            _ => NotFound(),
+        };
+    }
+
+    private static async Task<IResult> RemovePhotoAsync(ClaimsPrincipal user, OwnProfile profile, CancellationToken cancellationToken) =>
+        await profile.RemovePhotoAsync(AccountId(user), cancellationToken) == PhotoStatus.Done ? Results.NoContent() : NotFound();
+
+    // Stops one byte past the limit, so a huge body is never held whole.
+    private static async Task<byte[]> ReadAtMostAsync(Stream body, int limit, CancellationToken cancellationToken)
+    {
+        using var buffer = new MemoryStream();
+        var chunk = new byte[16 * 1024];
+        while (buffer.Length < limit)
+        {
+            var read = await body.ReadAsync(chunk.AsMemory(0, (int)Math.Min(chunk.Length, limit - buffer.Length)), cancellationToken);
+            if (read == 0)
+            {
+                break;
+            }
+
+            buffer.Write(chunk, 0, read);
+        }
+
+        return buffer.ToArray();
+    }
+
+    private static IResult TooLarge() =>
+        Results.Problem(statusCode: StatusCodes.Status413PayloadTooLarge, title: EmployeeProblem.PhotoTooLargeTitle);
 
     private static EmployeeResponse ToResponse(EmployeeResult result)
     {

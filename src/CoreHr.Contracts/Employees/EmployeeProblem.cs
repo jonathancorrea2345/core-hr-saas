@@ -12,6 +12,10 @@ public static class EmployeeProblem
 
     public const string StaleTitle = "The employee was changed by someone else.";
 
+    public const string PhotoNotAnImageTitle = "The photo must be a JPEG or PNG image.";
+
+    public const string PhotoTooLargeTitle = "The photo is larger than 500 KB.";
+
     public const string ReportingCycleTitle = "The manager cannot be the employee or someone who reports to them.";
 
     public const string NotFoundTitle = "The employee does not exist.";

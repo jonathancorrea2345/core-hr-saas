@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Foto del propio empleado
-La API SHALL permitir que el empleado vinculado a la cuenta ponga, cambie y quite su foto (`PUT /me/photo` y `DELETE /me/photo`). La empresa y el empleado MUST salir de la cuenta autenticada, nunca de la petición, y nadie más (HR, otros roles, el Platform Admin, una cuenta sin vínculo, quien no inició sesión) MUST poder cambiar la foto de otra persona.
+La API SHALL permitir que el empleado vinculado a la cuenta ponga, cambie y quite su foto (`PUT /me/photo` y `DELETE /me/photo`). La empresa y el empleado MUST salir de la cuenta autenticada, nunca de la petición, y nadie más (HR, otros roles, el Platform Admin, quien no inició sesión) MUST poder cambiar la foto de otra persona.
 
 #### Scenario: Poner la foto
 - **WHEN** un Employee vinculado sube un PNG de 100 KB
@@ -18,8 +18,8 @@ La API SHALL permitir que el empleado vinculado a la cuenta ponga, cambie y quit
 - **THEN** la API responde 204 y deja de tener foto; quitar una foto que no existe también responde 204
 
 #### Scenario: Sin vínculo o sin permiso
-- **WHEN** sube una foto una cuenta sin empleado vinculado, el Platform Admin o alguien sin sesión
-- **THEN** recibe 403, 403 y 401 respectivamente, y no se guarda nada
+- **WHEN** sube una foto una cuenta Employee sin empleado vinculado, el Platform Admin o alguien sin sesión
+- **THEN** recibe 404, 403 y 401 respectivamente, y no se guarda nada
 
 #### Scenario: Empresa y empleado de la cuenta
 - **WHEN** un Employee sube una foto

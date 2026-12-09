@@ -264,6 +264,42 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CoreHr.Domain.Employees.EmployeePhoto", b =>
+                {
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("employee_id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content_type");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("EmployeeId");
+
+                    b.HasIndex("TenantId", "EmployeeId");
+
+                    b.ToTable("employee_photos", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_employee_photos_size", "octet_length(data) BETWEEN 1 AND 512000");
+
+                            t.HasCheckConstraint("ck_employee_photos_type", "content_type IN ('image/png', 'image/jpeg')");
+                        });
+                });
+
             modelBuilder.Entity("CoreHr.Domain.Employees.EmployeeTermination", b =>
                 {
                     b.Property<Guid>("Id")
@@ -540,6 +576,16 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId", "ManagerId")
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("CoreHr.Domain.Employees.EmployeePhoto", b =>
+                {
+                    b.HasOne("CoreHr.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EmployeeId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CoreHr.Domain.Employees.EmployeeTermination", b =>

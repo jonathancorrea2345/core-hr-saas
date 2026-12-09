@@ -7,6 +7,15 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreHr.Infrastructure.Employees;
 
+/// <summary>What came of putting or removing the photo.</summary>
+public enum PhotoStatus
+{
+    Done,
+    NotFound,
+    NotAnImage,
+    TooLarge,
+}
+
 /// <summary>
 /// The record of the employee an account is tied to, which they read whole and of which they change only the contact
 /// data. The company and the person come from the signed-in account, never from the request.
@@ -84,6 +93,68 @@ public sealed class OwnProfile(MutableTenantContext tenant, CoreHrDbContext cont
         await transaction.CommitAsync(cancellationToken);
 
         return new EmployeeResult(EmployeeStatus.Done);
+    }
+
+    /// <summary>
+    /// Keeps the photo as the one of the employee, in place of the one they had. The file is checked here by its content;
+    /// a file that fails leaves the old photo and the audit as they were. Only the fact is audited, never the picture.
+    /// </summary>
+    public async Task<PhotoStatus> ChangePhotoAsync(Guid accountId, byte[] data, CancellationToken cancellationToken)
+    {
+        var companyId = CompanyId();
+        if (await EmployeeIdAsync(accountId, cancellationToken) is not { } employeeId)
+        {
+            return PhotoStatus.NotFound;
+        }
+
+        switch (EmployeePhoto.Check(data, out var contentType))
+        {
+            case PhotoCheck.TooLarge:
+                return PhotoStatus.TooLarge;
+            case PhotoCheck.NotAnImage:
+                return PhotoStatus.NotAnImage;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var photo = await context.EmployeePhotos.SingleOrDefaultAsync(found => found.EmployeeId == employeeId, cancellationToken);
+        if (photo is null)
+        {
+            context.EmployeePhotos.Add(EmployeePhoto.Create(companyId, employeeId, contentType!, data, now));
+        }
+        else
+        {
+            photo.Replace(contentType!, data, now);
+        }
+
+        context.AuditEntries.Add(AuditEntry.Create(companyId, accountId, now, AuditEntry.EmployeePhotoChanged, subjectId: employeeId));
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return PhotoStatus.Done;
+    }
+
+    /// <summary>Removes the photo of the employee; having none is not a failure, and nothing is audited then.</summary>
+    public async Task<PhotoStatus> RemovePhotoAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var companyId = CompanyId();
+        if (await EmployeeIdAsync(accountId, cancellationToken) is not { } employeeId)
+        {
+            return PhotoStatus.NotFound;
+        }
+
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var removed = await context.EmployeePhotos.Where(photo => photo.EmployeeId == employeeId).ExecuteDeleteAsync(cancellationToken);
+        if (removed > 0)
+        {
+            context.AuditEntries.Add(AuditEntry.Create(
+                companyId, accountId, DateTimeOffset.UtcNow, AuditEntry.EmployeePhotoRemoved, subjectId: employeeId));
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return PhotoStatus.Done;
     }
 
     // The tenant filter and Row-Level Security leave only the accounts of the company.
