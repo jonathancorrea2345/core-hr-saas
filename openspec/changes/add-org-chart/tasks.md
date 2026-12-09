@@ -2,7 +2,7 @@
 
 ## 1. API
 
-- [ ] 1.1 `GET /org-chart` con respuesta mínima y política de cuenta de empresa; verificar con pruebas de integración (activos, quien se fue, sin datos personales, los cuatro roles, cuenta sin vínculo, otra empresa, 403 y 401, rendimiento con 5.000 empleados)
+- [x] 1.1 `GET /org-chart` con respuesta mínima y política de cuenta de empresa; verificar con pruebas de integración (activos, quien se fue, sin datos personales, los cuatro roles, cuenta sin vínculo, otra empresa, 403 y 401, rendimiento con 5.000 empleados)
 
 ## 2. Web
 
