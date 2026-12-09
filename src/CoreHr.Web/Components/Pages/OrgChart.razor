@@ -1,0 +1,232 @@
+@page "/org-chart"
+@attribute [Authorize(Policy = SignInEndpoints.CompanyAccountPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using System.Globalization
+@using System.Text
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.Employees
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["OrgChart"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6 wide-card" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["OrgChart"]</MudText>
+
+    @if (_unavailable)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    @if (_roots is not null)
+    {
+        @if (_roots.Count == 0)
+        {
+            <p>@L["OrgChartEmpty"]</p>
+        }
+        else
+        {
+            @* The search travels in the address, so it can be repeated and shared. *@
+            <form method="get" action="/org-chart" class="sign-in-form">
+                <label for="q">@L["OrgChartSearchLabel"]</label>
+                <input id="q" name="q" type="text" autocomplete="off" value="@Q" />
+                <button type="submit">@L["SearchButton"]</button>
+            </form>
+
+            @if (_term is not null)
+            {
+                <p class="clear-filters">
+                    @if (_matches > 0)
+                    {
+                        <span>@L["OrgChartMatches", _matches]</span>
+                    }
+                    else
+                    {
+                        <span>@L["OrgChartNoMatch", Q!.Trim()]</span>
+                    }
+                    <a href="/org-chart">@L["OrgChartClear"]</a>
+                </p>
+            }
+
+            <ul class="org-tree">
+                @foreach (var root in _roots.Where(root => _term is null || root.Matches || root.HasMatchBelow))
+                {
+                    @Render(root, true)
+                }
+            </ul>
+        }
+    }
+</MudPaper>
+
+@code {
+    private sealed class TreeNode(OrgChartNodeResponse data)
+    {
+        public OrgChartNodeResponse Data { get; } = data;
+
+        public List<TreeNode> Children { get; } = [];
+
+        public bool Matches { get; set; }
+
+        // A match somewhere below, which keeps the way to it open.
+        public bool HasMatchBelow { get; set; }
+    }
+
+    private List<TreeNode>? _roots;
+    private string? _term;
+    private int _matches;
+    private bool _unavailable;
+
+    [SupplyParameterFromQuery]
+    private string? Q { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var found = await Api.GetOrgChartAsync(CancellationToken.None);
+        switch (found.Status)
+        {
+            case ApiStatus.Success:
+                _term = string.IsNullOrWhiteSpace(Q) ? null : Searchable(Q);
+                _roots = Build(found.Value ?? []);
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+    }
+
+    // The list is flat: each person points to their boss. Someone whose boss is not in the list is a root, and each
+    // person is placed once, so a loop that got into the data cannot keep the page going.
+    private List<TreeNode> Build(IReadOnlyList<OrgChartNodeResponse> people)
+    {
+        var nodes = people.ToDictionary(person => person.Id, person => new TreeNode(person));
+        var roots = new List<TreeNode>();
+        var placed = new HashSet<Guid>();
+
+        foreach (var person in people)
+        {
+            if (person.ManagerId is not { } managerId || !nodes.ContainsKey(managerId))
+            {
+                roots.Add(nodes[person.Id]);
+            }
+            else
+            {
+                nodes[managerId].Children.Add(nodes[person.Id]);
+            }
+        }
+
+        var reached = new HashSet<Guid>();
+        foreach (var root in roots)
+        {
+            Walk(root, reached);
+        }
+
+        // Whoever no root reaches is part of a loop: the first of each one becomes a root.
+        foreach (var person in people.Where(person => !reached.Contains(person.Id)))
+        {
+            if (reached.Contains(person.Id))
+            {
+                continue;
+            }
+
+            var node = nodes[person.Id];
+            roots.Add(node);
+            Walk(node, reached);
+        }
+
+        foreach (var root in roots)
+        {
+            Mark(root, new HashSet<Guid>());
+        }
+
+        _matches = nodes.Values.Count(node => node.Matches);
+
+        return roots;
+
+        void Walk(TreeNode node, HashSet<Guid> seen)
+        {
+            if (!seen.Add(node.Data.Id))
+            {
+                return;
+            }
+
+            // A loop closes on someone already seen: that link is cut.
+            node.Children.RemoveAll(child => seen.Contains(child.Data.Id));
+            foreach (var child in node.Children.ToList())
+            {
+                Walk(child, seen);
+            }
+        }
+    }
+
+    private bool Mark(TreeNode node, HashSet<Guid> seen)
+    {
+        if (!seen.Add(node.Data.Id))
+        {
+            return false;
+        }
+
+        node.Matches = _term is not null && Searchable($"{node.Data.FirstName} {node.Data.LastName}").Contains(_term, StringComparison.Ordinal);
+        foreach (var child in node.Children)
+        {
+            node.HasMatchBelow |= Mark(child, seen) || child.Matches;
+        }
+
+        return node.Matches || node.HasMatchBelow;
+    }
+
+    // Without accents or capitals, so a search finds a name however it was typed.
+    private static string Searchable(string text)
+    {
+        var builder = new StringBuilder();
+        foreach (var character in text.Trim().Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
+            {
+                builder.Append(char.ToLowerInvariant(character));
+            }
+        }
+
+        return builder.ToString().Normalize(NormalizationForm.FormC);
+    }
+
+    private RenderFragment Render(TreeNode node, bool root) => @<li>
+        @if (node.Children.Count == 0)
+        {
+            <div class="org-node">@Label(node)</div>
+        }
+        else
+        {
+            <details open="@(root || node.HasMatchBelow)">
+                <summary class="org-node">@Label(node) <span class="org-count">(@node.Children.Count)</span></summary>
+                <ul>
+                    @foreach (var child in node.Children)
+                    {
+                        @Render(child, false)
+                    }
+                </ul>
+            </details>
+        }
+    </li>;
+
+    private RenderFragment Label(TreeNode node) => @<text>
+        @if (node.Matches)
+        {
+            <mark class="org-name">@($"{node.Data.LastName}, {node.Data.FirstName}")</mark>
+        }
+        else
+        {
+            <span class="org-name">@($"{node.Data.LastName}, {node.Data.FirstName}")</span>
+        }
+        <span class="org-position">@(node.Data.PositionName ?? "—")</span>
+    </text>;
+}

@@ -341,3 +341,77 @@ a.danger-link {
         margin-bottom: 0.75rem;
     }
 }
+
+/* The org chart: each report hangs from the list of their boss, with a small indent so a phone keeps room. */
+.org-tree,
+.org-tree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.org-tree ul {
+    margin-left: 0.6rem;
+    padding-left: 0.9rem;
+    border-left: 2px solid #e0e0e0;
+}
+
+.org-tree li {
+    margin: 0.25rem 0;
+}
+
+.org-node {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.75rem;
+    padding: 0.3rem 0.4rem;
+    overflow-wrap: anywhere;
+}
+
+.org-tree summary {
+    cursor: pointer;
+}
+
+.org-name {
+    font-weight: 600;
+}
+
+.org-position,
+.org-count {
+    color: #616161;
+}
+
+.org-tree mark {
+    background: #fff3b0;
+    padding: 0 0.2rem;
+}
+
+/* A flex summary loses its native marker, so the arrow is drawn; a leaf gets the same space to stay aligned. */
+.org-tree summary.org-node::before {
+    content: "▸";
+    flex: 0 0 1rem;
+}
+
+.org-tree details[open] > summary.org-node::before {
+    content: "▾";
+}
+
+.org-tree div.org-node {
+    padding-left: 1.4rem;
+}
+
+.org-tree summary.org-node {
+    list-style: none;
+}
+
+.org-tree summary.org-node::-webkit-details-marker {
+    display: none;
+}
+
+.clear-filters span {
+    margin-right: 0.75rem;
+}
+
+.clear-filters span {
+    margin-right: 0.75rem;
+}

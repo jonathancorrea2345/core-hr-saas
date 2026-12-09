@@ -146,6 +146,9 @@ internal sealed class FakeApiState
     /// <summary>The last contact data sent to the API.</summary>
     public CoreHr.Contracts.Employees.ContactRequest? LastContact { get; set; }
 
+    /// <summary>The people of the org chart that the API lists.</summary>
+    public List<CoreHr.Contracts.Employees.OrgChartNodeResponse> OrgChart { get; } = [];
+
     /// <summary>The title of the conflict the API answers to a contact change; none accepts it.</summary>
     public string? OwnConflict { get; set; }
 
@@ -479,6 +482,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, email, account, path, token),
                 "/team" => TeamPage(request, account),
                 "/me" => await OwnProfileAsync(request, account, token),
+                "/org-chart" => account.Role == "PlatformAdmin" ? new HttpResponseMessage(HttpStatusCode.Forbidden) : Json(state.OrgChart),
                 _ when path == "/employees" || path.StartsWith("/employees/", StringComparison.Ordinal) => await EmployeesAsync(request, account, path, token),
                 _ when path == "/departments" || path.StartsWith("/departments/", StringComparison.Ordinal) => await DepartmentsAsync(request, account, path, token),
                 _ when path == "/positions" || path.StartsWith("/positions/", StringComparison.Ordinal) => await PositionsAsync(request, account, path, token),

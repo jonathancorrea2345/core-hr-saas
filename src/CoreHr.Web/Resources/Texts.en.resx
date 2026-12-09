@@ -237,6 +237,12 @@
   <data name="BackToEmployees" xml:space="preserve"><value>Back to employees</value></data>
   <data name="EmployeeTerminated" xml:space="preserve"><value>The employee was terminated.</value></data>
   <data name="MyTeam" xml:space="preserve"><value>My team</value></data>
+  <data name="OrgChart" xml:space="preserve"><value>Org chart</value></data>
+  <data name="OrgChartSearchLabel" xml:space="preserve"><value>Search by name</value></data>
+  <data name="OrgChartMatches" xml:space="preserve"><value>Matches: {0}</value></data>
+  <data name="OrgChartNoMatch" xml:space="preserve"><value>Nobody matches “{0}”.</value></data>
+  <data name="OrgChartEmpty" xml:space="preserve"><value>There is nobody in the company yet.</value></data>
+  <data name="OrgChartClear" xml:space="preserve"><value>Clear search</value></data>
   <data name="MyProfile" xml:space="preserve"><value>My profile</value></data>
   <data name="ContactData" xml:space="preserve"><value>Contact data</value></data>
   <data name="ContactSaved" xml:space="preserve"><value>Your contact data was saved.</value></data>

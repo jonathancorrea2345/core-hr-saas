@@ -6,7 +6,7 @@
 
 ## 2. Web
 
-- [ ] 2.1 Pantalla «Organigrama» con nodos expandibles, búsqueda y entrada de menú para los cuatro roles, más `docs/design.md`; verificar con pruebas de la web y en el navegador a 1920 y 390 px, con 5.000 empleados incluidos
+- [x] 2.1 Pantalla «Organigrama» con nodos expandibles, búsqueda y entrada de menú para los cuatro roles, más `docs/design.md`; verificar con pruebas de la web y en el navegador a 1920 y 390 px, con 5.000 empleados incluidos
 
 ## 3. Recorrido y cierre
 
