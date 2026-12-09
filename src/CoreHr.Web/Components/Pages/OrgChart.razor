@@ -49,12 +49,15 @@
                 </p>
             }
 
-            <ul class="org-tree">
-                @foreach (var root in _roots.Where(root => _term is null || root.Matches || root.HasMatchBelow))
-                {
-                    @Render(root, true)
-                }
-            </ul>
+            @* The drawing is wider than a phone, so it scrolls inside this frame and the page never does. *@
+            <div class="org-scroll" tabindex="0" role="region" aria-label="@L["OrgChart"]">
+                <ul class="org-tree">
+                    @foreach (var root in Shown(_roots))
+                    {
+                        @Render(root, true)
+                    }
+                </ul>
+            </div>
         }
     }
 </MudPaper>
@@ -199,17 +202,24 @@
         return builder.ToString().Normalize(NormalizationForm.FormC);
     }
 
+    // With a search only the branches that lead to a match are drawn; what hangs from a match with none below is left out.
+    private IEnumerable<TreeNode> Shown(IEnumerable<TreeNode> nodes) =>
+        _term is null ? nodes : nodes.Where(node => node.Matches || node.HasMatchBelow);
+
     private RenderFragment Render(TreeNode node, bool root) => @<li>
-        @if (node.Children.Count == 0)
+        @{
+            var reports = Shown(node.Children).ToList();
+        }
+        @if (reports.Count == 0)
         {
-            <div class="org-node">@Label(node)</div>
+            <div class="org-card">@Card(node)</div>
         }
         else
         {
             <details open="@(root || node.HasMatchBelow)">
-                <summary class="org-node">@Label(node) <span class="org-count">(@node.Children.Count)</span></summary>
+                <summary class="org-card">@Card(node) <span class="org-count">(@reports.Count)</span></summary>
                 <ul>
-                    @foreach (var child in node.Children)
+                    @foreach (var child in reports)
                     {
                         @Render(child, false)
                     }
@@ -218,7 +228,17 @@
         }
     </li>;
 
-    private RenderFragment Label(TreeNode node) => @<text>
+    // The photo, or the initials in its place, then the name and the position.
+    private RenderFragment Card(TreeNode node) => @<text>
+        @if (node.Data.HasPhoto)
+        {
+            <img class="avatar" src="/photos/@node.Data.Id" alt="" width="48" height="48" loading="lazy" />
+        }
+        else
+        {
+            <span class="avatar" aria-hidden="true">@Initials(node.Data)</span>
+        }
+
         @if (node.Matches)
         {
             <mark class="org-name">@($"{node.Data.LastName}, {node.Data.FirstName}")</mark>
@@ -229,4 +249,7 @@
         }
         <span class="org-position">@(node.Data.PositionName ?? "—")</span>
     </text>;
+
+    private static string Initials(OrgChartNodeResponse person) =>
+        new string([.. person.FirstName.Take(1), .. person.LastName.Take(1)]).ToUpperInvariant();
 }

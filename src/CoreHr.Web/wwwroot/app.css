@@ -373,70 +373,179 @@ span.avatar {
     max-width: 100%;
 }
 
-/* The org chart: each report hangs from the list of their boss, with a small indent so a phone keeps room. */
+/* The org chart, drawn: a card for each person, joined to their boss by lines. It scrolls sideways inside its frame. */
+.org-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    padding: 0.5rem 0 1.5rem;
+}
+
+.org-scroll:focus-visible {
+    outline: 2px solid #594ae2;
+    outline-offset: 2px;
+}
+
 .org-tree,
 .org-tree ul {
     list-style: none;
     margin: 0;
     padding: 0;
+    display: flex;
+    justify-content: center;
+}
+
+/* The roots set the width of the drawing; it is never narrower than the frame, so a small chart stays centred. */
+.org-tree {
+    width: max-content;
+    min-width: 100%;
 }
 
 .org-tree ul {
-    margin-left: 0.6rem;
-    padding-left: 0.9rem;
-    border-left: 2px solid #e0e0e0;
+    position: relative;
+    padding-top: 1.5rem;
 }
 
 .org-tree li {
-    margin: 0.25rem 0;
+    position: relative;
+    padding: 1.5rem 0.5rem 0;
 }
 
-.org-node {
+.org-tree > li {
+    padding-top: 0;
+}
+
+/* The line down from a boss, the bar across their reports and the short line down to each one. */
+.org-tree ul::before,
+.org-tree ul > li::before,
+.org-tree ul > li::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    border-top: 0 solid #9e9e9e;
+}
+
+.org-tree ul::before {
+    left: 50%;
+    height: 1.5rem;
+    border-left: 2px solid #9e9e9e;
+}
+
+.org-tree ul > li::before,
+.org-tree ul > li::after {
+    right: 50%;
+    width: 50%;
+    height: 1.5rem;
+    border-top-width: 2px;
+}
+
+.org-tree ul > li::after {
+    right: auto;
+    left: 50%;
+    border-left: 2px solid #9e9e9e;
+}
+
+.org-tree ul > li:only-child {
+    padding-top: 1.5rem;
+}
+
+.org-tree ul > li:only-child::before {
+    display: none;
+}
+
+.org-tree ul > li:only-child::after {
+    border-top-width: 0;
+    border-radius: 0;
+}
+
+.org-tree ul > li:first-child::before,
+.org-tree ul > li:last-child::after {
+    border-top-width: 0;
+}
+
+.org-tree ul > li:last-child::before {
+    border-right: 2px solid #9e9e9e;
+    border-radius: 0 6px 0 0;
+}
+
+.org-tree ul > li:first-child:not(:only-child)::after {
+    border-radius: 6px 0 0 0;
+}
+
+.org-card {
+    box-sizing: border-box;
     display: flex;
-    flex-wrap: wrap;
-    column-gap: 0.75rem;
-    padding: 0.3rem 0.4rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    position: relative;
+    width: 10rem;
+    margin: 0 auto;
+    padding: 0.75rem 0.5rem;
+    border: 1px solid #bdbdbd;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    text-align: center;
     overflow-wrap: anywhere;
 }
 
-.org-tree summary {
+.org-card:has(mark) {
+    border-color: #594ae2;
+    background: #f3f1ff;
+}
+
+.org-tree summary.org-card {
     cursor: pointer;
+    list-style: none;
+}
+
+.org-tree summary.org-card::-webkit-details-marker {
+    display: none;
+}
+
+/* The way to open and close a branch, on the edge of the card where its line starts. */
+.org-tree summary.org-card::after {
+    content: "▸";
+    position: absolute;
+    bottom: -0.7rem;
+    left: 50%;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: #594ae2;
+    color: #fff;
+    font-size: 0.75rem;
+}
+
+.org-tree details[open] > summary.org-card::after {
+    content: "▾";
+}
+
+.org-card .avatar {
+    width: 48px;
+    height: 48px;
+    font-size: 1rem;
 }
 
 .org-name {
     font-weight: 600;
+    font-size: 0.9rem;
 }
 
 .org-position,
 .org-count {
     color: #616161;
+    font-size: 0.8rem;
 }
 
 .org-tree mark {
     background: #fff3b0;
     padding: 0 0.2rem;
-}
-
-/* A flex summary loses its native marker, so the arrow is drawn; a leaf gets the same space to stay aligned. */
-.org-tree summary.org-node::before {
-    content: "▸";
-    flex: 0 0 1rem;
-}
-
-.org-tree details[open] > summary.org-node::before {
-    content: "▾";
-}
-
-.org-tree div.org-node {
-    padding-left: 1.4rem;
-}
-
-.org-tree summary.org-node {
-    list-style: none;
-}
-
-.org-tree summary.org-node::-webkit-details-marker {
-    display: none;
 }
 
 .clear-filters span {

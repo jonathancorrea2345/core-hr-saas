@@ -8,7 +8,7 @@
 ## 2. Web
 
 - [x] 2.1 Ruta de la web que sirve la imagen con caché privada y `ETag`, y la foto con subida y quitado en «Mi perfil», con textos en español e inglés y los rechazos de la API; verificar con pruebas de la web y en el navegador a 1920 y 390 px
-- [ ] 2.2 Organigrama dibujado: tarjetas con foto o iniciales, líneas entre jefe y reportes, nodos que se abren y cierran, búsqueda que poda, y el dibujo desplazándose dentro de su cuadro; verificar con pruebas de la web y en el navegador a 1920 y 390 px, con 5.000 empleados, parte de ellos con foto, y un nivel de muchos hermanos
+- [x] 2.2 Organigrama dibujado: tarjetas con foto o iniciales, líneas entre jefe y reportes, nodos que se abren y cierran, búsqueda que poda, y el dibujo desplazándose dentro de su cuadro; verificar con pruebas de la web y en el navegador a 1920 y 390 px, con 5.000 empleados, parte de ellos con foto, y un nivel de muchos hermanos
 
 ## 3. Recorrido y cierre
 

@@ -7,8 +7,8 @@ public class OrgChartPageTests
 {
     private const string Employee = "employee@andina.example";
 
-    private static OrgChartNodeResponse Node(string first, string last, string? position = "Analyst", Guid? manager = null, Guid? id = null) =>
-        new(id ?? Guid.NewGuid(), manager, first, last, position, HasPhoto: false);
+    private static OrgChartNodeResponse Node(string first, string last, string? position = "Analyst", Guid? manager = null, Guid? id = null, bool hasPhoto = false) =>
+        new(id ?? Guid.NewGuid(), manager, first, last, position, hasPhoto);
 
     // Dora Boss (root) > Carlos Mid > Leo Leaf, and Ana Direct under Dora.
     private static (OrgChartNodeResponse Boss, OrgChartNodeResponse Mid, OrgChartNodeResponse Leaf, OrgChartNodeResponse Direct) Fill(WebHarness web)
@@ -99,6 +99,62 @@ public class OrgChartPageTests
         var page = await WebHarness.GetAsync(client, "/org-chart");
 
         Assert.Contains("Root, Other", page);
+    }
+
+    [Fact]
+    public async Task Each_person_is_a_card_and_the_drawing_scrolls_inside_its_own_frame()
+    {
+        await using var web = new WebHarness();
+        Fill(web);
+        var client = await web.SignedInAsync(Employee);
+
+        var page = await WebHarness.GetAsync(client, "/org-chart");
+
+        Assert.Equal(4, Regex.Matches(page, "class=\"org-card\"").Count);
+        Assert.Matches("<div[^>]*class=\"org-scroll\"[^>]*>", page);
+        Assert.Matches("<div[^>]*class=\"org-scroll\"[^>]*tabindex=\"0\"|<div[^>]*tabindex=\"0\"[^>]*class=\"org-scroll\"", page);
+        Assert.Matches("<div[^>]*class=\"org-scroll\"[^>]*role=\"region\"|<div[^>]*role=\"region\"[^>]*class=\"org-scroll\"", page);
+        Assert.Matches("<ul[^>]*class=\"org-tree\"", page);
+
+        // A card with reports is the heading of its branch; the reports hang below it in their own list.
+        Assert.Matches("<details[^>]*>\\s*<summary[^>]*class=\"org-card\"", page);
+        Assert.Matches("</summary>\\s*<ul>", page);
+    }
+
+    [Fact]
+    public async Task Without_a_photo_the_card_shows_the_initials_and_with_one_it_shows_the_photo()
+    {
+        await using var web = new WebHarness();
+        var boss = Node("Dora", "Boss", "Director", hasPhoto: true);
+        var report = Node("Ana", "Direct", "Analyst", boss.Id);
+        web.State.OrgChart.AddRange([boss, report]);
+        var client = await web.SignedInAsync(Employee);
+
+        var page = await WebHarness.GetAsync(client, "/org-chart");
+
+        Assert.Matches($"<img[^>]*class=\"avatar\"[^>]*src=\"/photos/{boss.Id}\"[^>]*loading=\"lazy\"|<img[^>]*src=\"/photos/{boss.Id}\"[^>]*class=\"avatar\"[^>]*loading=\"lazy\"", page);
+        Assert.Single(Regex.Matches(page, "<img"));
+        Assert.DoesNotContain(">DB</span>", page);
+        Assert.Matches("<span[^>]*class=\"avatar\"[^>]*>AD</span>", page);
+    }
+
+    [Fact]
+    public async Task Searching_hides_the_siblings_without_a_match_and_what_hangs_from_a_match()
+    {
+        await using var web = new WebHarness();
+        Fill(web);
+        var client = await web.SignedInAsync(Employee);
+
+        var byLeaf = await WebHarness.GetAsync(client, "/org-chart?q=leo");
+        var byMid = await WebHarness.GetAsync(client, "/org-chart?q=carlos");
+
+        Assert.Contains("Mid, Carlos", byLeaf);
+        Assert.Contains("Gómez, Leo", byLeaf);
+        Assert.DoesNotContain("Direct, Ana", byLeaf);
+        Assert.Contains("Boss, Dora", byMid);
+        Assert.Contains("Mid, Carlos", byMid);
+        Assert.DoesNotContain("Gómez, Leo", byMid);
+        Assert.DoesNotContain("Direct, Ana", byMid);
     }
 
     [Theory]
