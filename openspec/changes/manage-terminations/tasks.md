@@ -19,4 +19,4 @@ Cada grupo es una rama, con `/code-review` y `/security-review` antes de integra
 ## 3. Recorrido y cierre
 
 - [x] 3.1 Recorrido de extremo a extremo y comprobación a 390 px; verificar que pasa dos veces contra Compose
-- [ ] 3.2 Actualizar `README.md` y `docs/design.md`; verificar con `npx openspec validate --all --strict`
+- [x] 3.2 Actualizar `README.md` y `docs/design.md`; verificar con `npx openspec validate --all --strict`

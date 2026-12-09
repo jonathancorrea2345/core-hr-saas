@@ -2,7 +2,7 @@
 
 Sistema de recursos humanos multiempresa (multi-tenant): cada empresa administra sus empleados, su estructura organizacional y su organigrama. Disponible en español e inglés.
 
-> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; también los tipos de documento, los departamentos, los cargos y los empleados, con su jefe y su historial; todavía no hay bajas ni organigrama. No almacene datos reales.
+> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; también los tipos de documento, los departamentos, los cargos y los empleados, con su jefe y su historial; también se puede dar de baja a un empleado y reingresarlo; todavía no hay organigrama. No almacene datos reales.
 
 ## Avance
 
@@ -51,7 +51,8 @@ Entrega 4, empleados (en curso):
 | 4B. Jefes directos sin ciclos y rechazo de ediciones sobre datos desactualizados | Completada |
 | 4B. Historial de cargo, departamento y jefe con fecha de vigencia (`GET /employees/{id}/history`) | Completada |
 | 4B. Jerarquía de tres niveles en los datos de demostración | Completada |
-| 4C. Baja y reingreso | Pendiente |
+| 4C. Baja con motivo y reasignación de reportes (`POST /employees/{id}/termination`), filtro por estado y pantalla de baja | Completada |
+| 4C. Reingreso, con anulación de la baja del mismo día (`POST /employees/{id}/rehire`), historial por períodos y pantalla de reingreso | Completada |
 | 4D. Acceso a los empleados según el rol | Pendiente |
 
 Entregas posteriores: organigrama e importación desde CSV.
@@ -91,7 +92,7 @@ E2E_BASE_URL=https://localhost:7255 dotnet test tests/CoreHr.E2E.Tests
 
 En Linux o macOS use `pwsh` (PowerShell 7) en lugar de `powershell`. Si Windows responde que la ejecución de scripts está deshabilitada, permita los scripts locales para su usuario con `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (en un equipo administrado, consulte antes la política de su organización).
 
-La última línea usa la sintaxis de Bash; en PowerShell, ejecute antes `$env:E2E_BASE_URL = "https://localhost:7255"`. Los correos se leen de Mailpit en `http://127.0.0.1:8025` (se cambia con `E2E_MAIL_URL`). Cada ejecución deja en la base local varias cuentas ficticias y tres empleados nuevos.
+La última línea usa la sintaxis de Bash; en PowerShell, ejecute antes `$env:E2E_BASE_URL = "https://localhost:7255"`. Los correos se leen de Mailpit en `http://127.0.0.1:8025` (se cambia con `E2E_MAIL_URL`). Cada ejecución deja en la base local varias cuentas ficticias y seis empleados nuevos.
 
 ## Ejecutar el sistema
 
