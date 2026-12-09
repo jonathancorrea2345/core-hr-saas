@@ -107,6 +107,12 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
     public Task<ApiResult<EmployeeListResponse>> SearchEmployeesAsync(string query, CancellationToken cancellationToken) =>
         SendAsync<EmployeeListResponse>(HttpMethod.Get, "/employees" + query, null, cancellationToken);
 
+    public Task<ApiResult<EmployeeResponse>> GetOwnProfileAsync(CancellationToken cancellationToken) =>
+        SendAsync<EmployeeResponse>(HttpMethod.Get, "/me", null, cancellationToken);
+
+    public async Task<ApiResult> UpdateOwnContactAsync(ContactRequest request, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Put, "/me", request, cancellationToken);
+
     public Task<ApiResult<TeamListResponse>> GetTeamAsync(int page, CancellationToken cancellationToken) =>
         SendAsync<TeamListResponse>(HttpMethod.Get, $"/team?page={page}", null, cancellationToken);
 

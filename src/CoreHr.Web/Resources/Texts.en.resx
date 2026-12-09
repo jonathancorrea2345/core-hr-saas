@@ -237,6 +237,11 @@
   <data name="BackToEmployees" xml:space="preserve"><value>Back to employees</value></data>
   <data name="EmployeeTerminated" xml:space="preserve"><value>The employee was terminated.</value></data>
   <data name="MyTeam" xml:space="preserve"><value>My team</value></data>
+  <data name="MyProfile" xml:space="preserve"><value>My profile</value></data>
+  <data name="ContactData" xml:space="preserve"><value>Contact data</value></data>
+  <data name="ContactSaved" xml:space="preserve"><value>Your contact data was saved.</value></data>
+  <data name="NoOwnRecord" xml:space="preserve"><value>Your account is not tied to an employee record yet.</value></data>
+  <data name="OwnLeftOn" xml:space="preserve"><value>You left the company on {0}, so your data can no longer be changed.</value></data>
   <data name="EmptyTeam" xml:space="preserve"><value>Nobody is in your team yet.</value></data>
   <data name="EmployeeRehired" xml:space="preserve"><value>The employee was rehired.</value></data>
   <data name="RehireEmployee" xml:space="preserve"><value>Rehire employee</value></data>

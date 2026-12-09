@@ -237,6 +237,11 @@
   <data name="BackToEmployees" xml:space="preserve"><value>Volver a empleados</value></data>
   <data name="EmployeeTerminated" xml:space="preserve"><value>El empleado fue dado de baja.</value></data>
   <data name="MyTeam" xml:space="preserve"><value>Mi equipo</value></data>
+  <data name="MyProfile" xml:space="preserve"><value>Mi perfil</value></data>
+  <data name="ContactData" xml:space="preserve"><value>Datos de contacto</value></data>
+  <data name="ContactSaved" xml:space="preserve"><value>Tus datos de contacto se guardaron.</value></data>
+  <data name="NoOwnRecord" xml:space="preserve"><value>Tu cuenta todavía no está vinculada a un registro de empleado.</value></data>
+  <data name="OwnLeftOn" xml:space="preserve"><value>Dejaste la empresa el {0}, así que ya no se pueden cambiar tus datos.</value></data>
   <data name="EmptyTeam" xml:space="preserve"><value>Todavía no hay nadie en tu equipo.</value></data>
   <data name="EmployeeRehired" xml:space="preserve"><value>El empleado fue reingresado.</value></data>
   <data name="RehireEmployee" xml:space="preserve"><value>Reingresar al empleado</value></data>

@@ -13,6 +13,7 @@ internal static class SignInEndpoints
     public const string CompanyAdminPolicy = "CompanyAdmin";
     public const string HrPolicy = "Hr";
     public const string ManagerPolicy = "Manager";
+    public const string EmployeePolicy = "Employee";
     internal const string AccessTokenName = "access_token";
     private const string AccountPath = "/account";
 
@@ -49,6 +50,7 @@ internal static class SignInEndpoints
             options.AddPolicy(CompanyAdminPolicy, policy => policy.RequireRole("CompanyAdmin"));
             options.AddPolicy(HrPolicy, policy => policy.RequireRole("Hr"));
             options.AddPolicy(ManagerPolicy, policy => policy.RequireRole("Manager"));
+            options.AddPolicy(EmployeePolicy, policy => policy.RequireRole("Employee"));
         });
         services.AddCascadingAuthenticationState();
 

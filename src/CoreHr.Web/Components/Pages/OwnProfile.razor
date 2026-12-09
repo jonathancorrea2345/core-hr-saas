@@ -1,0 +1,171 @@
+@page "/me"
+@attribute [Authorize(Policy = SignInEndpoints.EmployeePolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.Employees
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["MyProfile"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["MyProfile"]</MudText>
+
+    @if (_problem is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">
+            @_problem
+            @if (_stale)
+            {
+                <a class="d-block" href="/me">@L["OpenCurrentData"]</a>
+            }
+        </MudAlert>
+    }
+    else if (Saved == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["ContactSaved"]</MudAlert>
+    }
+
+    @if (_unavailable)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    @if (_unlinked)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4">@L["NoOwnRecord"]</MudAlert>
+    }
+
+    @if (_own is { } own)
+    {
+        <dl class="profile-data">
+            <dt>@L["EmployeeName"]</dt>
+            <dd>@own.FirstName @own.LastName</dd>
+            <dt>@L["EmployeeDocumentNumber"]</dt>
+            <dd>@own.DocumentNumber</dd>
+            <dt>@L["WorkEmail"]</dt>
+            <dd>@own.WorkEmail</dd>
+            <dt>@L["EmployeeHireDate"]</dt>
+            <dd>@own.HireDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</dd>
+            <dt>@L["HistoryManager"]</dt>
+            <dd>@(own.ManagerName ?? "—")</dd>
+        </dl>
+
+        <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@L["ContactData"]</MudText>
+
+        @if (own.TerminatedOn is { } leftOn)
+        {
+            <MudAlert Severity="Severity.Info" Class="mb-4">@L["OwnLeftOn", leftOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)]</MudAlert>
+        }
+        else if (Model is not null)
+        {
+            @* A plain server form: a rejection comes back with what was typed. *@
+            <EditForm Model="Model" FormName="contact" OnSubmit="SubmitAsync" class="sign-in-form">
+                <input type="hidden" name="Model.Version" value="@Model.Version" />
+
+                <label for="phone">@L["Optional", L["EmployeePhone"]]</label>
+                <InputText id="phone" type="tel" @bind-Value="Model.Phone" autocomplete="off" />
+
+                <label for="personalEmail">@L["Optional", L["EmployeePersonalEmail"]]</label>
+                <InputText id="personalEmail" type="email" @bind-Value="Model.PersonalEmail" autocomplete="off" />
+
+                <label for="address">@L["Optional", L["EmployeeAddress"]]</label>
+                <InputText id="address" @bind-Value="Model.Address" autocomplete="off" />
+
+                <button type="submit">@L["Save"]</button>
+            </EditForm>
+        }
+    }
+</MudPaper>
+
+@code {
+    // The names the API gives to the fields, and the text of each one.
+    private static readonly string[] FieldOrder = ["phone", "personal_email", "address"];
+
+    private static readonly Dictionary<string, string> FieldTexts = new()
+    {
+        ["phone"] = "EmployeePhone",
+        ["personal_email"] = "EmployeePersonalEmail",
+        ["address"] = "EmployeeAddress",
+    };
+
+    private EmployeeResponse? _own;
+    private string? _problem;
+    private bool _unavailable;
+    private bool _unlinked;
+    private bool _stale;
+
+    [SupplyParameterFromForm]
+    private OwnContactForm? Model { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Saved { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var found = await Api.GetOwnProfileAsync(CancellationToken.None);
+        switch (found.Status)
+        {
+            case ApiStatus.Success:
+                _own = found.Value;
+                // Only when the page is opened: a submitted form already brings what was typed.
+                Model ??= OwnContactForm.From(_own!);
+                break;
+            case ApiStatus.NotFound:
+                _unlinked = true;
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        var result = await Api.UpdateOwnContactAsync(Model!.ToRequest(), CancellationToken.None);
+        switch (result.Status)
+        {
+            case ApiStatus.Success:
+                Navigation.NavigateTo("/me?saved=true");
+                break;
+            case ApiStatus.Rejected:
+                // A form without its version was filled before the system asked for it, so its data is old too.
+                _stale = result.Problem == EmployeeProblem.StaleTitle || result.InvalidFields?.Contains("version") == true;
+                _problem = Reason(result);
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+    }
+
+    private string Reason(ApiResult result) => result.Problem switch
+    {
+        _ when _stale => L["StaleEmployee"],
+        EmployeeProblem.TerminatedTitle => L["EmployeeLeftShort"],
+        _ when result.InvalidFields is { Count: > 0 } fields => L["CheckFields", string.Join(", ", fields
+            .Where(FieldTexts.ContainsKey)
+            .OrderBy(field => Array.IndexOf(FieldOrder, field))
+            .Select(field => L[FieldTexts[field]].Value))],
+        _ => L["EmployeeRejected"],
+    };
+}

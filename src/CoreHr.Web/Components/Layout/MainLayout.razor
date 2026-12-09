@@ -23,6 +23,9 @@
                     <MudButton Color="Color.Inherit" Href="/departments" data-enhance-nav="false">@L["Departments"]</MudButton>
                     <MudButton Color="Color.Inherit" Href="/positions" data-enhance-nav="false">@L["Positions"]</MudButton>
                 </AuthorizeView>
+                <AuthorizeView Policy="@SignInEndpoints.EmployeePolicy" Context="employee">
+                    <MudButton Color="Color.Inherit" Href="/me" data-enhance-nav="false">@L["MyProfile"]</MudButton>
+                </AuthorizeView>
                 <AuthorizeView Policy="@SignInEndpoints.ManagerPolicy" Context="manager">
                     <MudButton Color="Color.Inherit" Href="/team" data-enhance-nav="false">@L["MyTeam"]</MudButton>
                 </AuthorizeView>

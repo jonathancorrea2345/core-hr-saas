@@ -140,6 +140,15 @@ internal sealed class FakeApiState
     /// <summary>The people of the team of the manager that the API lists.</summary>
     public List<CoreHr.Contracts.Employees.TeamMemberResponse> Team { get; } = [];
 
+    /// <summary>The record of the signed-in employee that the API gives; none means an account tied to nobody.</summary>
+    public CoreHr.Contracts.Employees.EmployeeResponse? Own { get; set; }
+
+    /// <summary>The last contact data sent to the API.</summary>
+    public CoreHr.Contracts.Employees.ContactRequest? LastContact { get; set; }
+
+    /// <summary>The title of the conflict the API answers to a contact change; none accepts it.</summary>
+    public string? OwnConflict { get; set; }
+
     /// <summary>The query of the last search of employees.</summary>
     public string? LastEmployeeQuery { get; set; }
 
@@ -469,6 +478,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 "/company" => await ConfigurationAsync(request, account, token),
                 _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, email, account, path, token),
                 "/team" => TeamPage(request, account),
+                "/me" => await OwnProfileAsync(request, account, token),
                 _ when path == "/employees" || path.StartsWith("/employees/", StringComparison.Ordinal) => await EmployeesAsync(request, account, path, token),
                 _ when path == "/departments" || path.StartsWith("/departments/", StringComparison.Ordinal) => await DepartmentsAsync(request, account, path, token),
                 _ when path == "/positions" || path.StartsWith("/positions/", StringComparison.Ordinal) => await PositionsAsync(request, account, path, token),
@@ -950,6 +960,48 @@ internal sealed partial class WebHarness : IAsyncDisposable
             employee.TerminatedOn = body.TerminatedOn;
             employee.Version++;
             employee.History.Insert(0, new(body.TerminatedOn!.Value, string.Empty, string.Empty, null, "termination", body.Reason));
+
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        private async Task<HttpResponseMessage> OwnProfileAsync(HttpRequestMessage request, FakeApiState.FakeAccount account, CancellationToken token)
+        {
+            if (account.Role != "Employee")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            if (state.Own is null)
+            {
+                return Problem(HttpStatusCode.NotFound, CoreHr.Contracts.Employees.EmployeeProblem.NotFoundTitle);
+            }
+
+            if (request.Method == HttpMethod.Get)
+            {
+                return Json(state.Own);
+            }
+
+            var body = (await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Employees.ContactRequest>(token))!;
+            state.LastContact = body;
+            if (state.RejectedFields.Length > 0)
+            {
+                return new HttpResponseMessage(HttpStatusCode.BadRequest)
+                {
+                    Content = JsonContent.Create(new
+                    {
+                        title = CoreHr.Contracts.Employees.EmployeeProblem.InvalidTitle,
+                        status = 400,
+                        errors = state.RejectedFields.ToDictionary(field => field, _ => new[] { "Not valid." }),
+                    }),
+                };
+            }
+
+            if (state.OwnConflict is { } conflict)
+            {
+                return Problem(HttpStatusCode.Conflict, conflict);
+            }
+
+            state.Own = state.Own with { Phone = body.Phone, PersonalEmail = body.PersonalEmail, Address = body.Address, Version = state.Own.Version + 1 };
 
             return new HttpResponseMessage(HttpStatusCode.NoContent);
         }
