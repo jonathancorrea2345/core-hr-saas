@@ -2,7 +2,7 @@
 
 Sistema de recursos humanos multiempresa (multi-tenant): cada empresa administra sus empleados, su estructura organizacional y su organigrama. Disponible en español e inglés.
 
-> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; también los tipos de documento, los departamentos, los cargos y los empleados, con su jefe y su historial; también se puede dar de baja a un empleado y reingresarlo; cada Manager ve a su equipo y cada Employee edita su contacto; todavía no hay organigrama. No almacene datos reales.
+> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; también los tipos de documento, los departamentos, los cargos y los empleados, con su jefe y su historial; también se puede dar de baja a un empleado y reingresarlo; cada Manager ve a su equipo y cada Employee edita su contacto; cualquier cuenta de la empresa ve el organigrama y busca a una persona; todavía no hay importación desde CSV. No almacene datos reales.
 
 ## Avance
 
@@ -55,7 +55,14 @@ Entrega 4, empleados (completada):
 | 4C. Reingreso, con anulación de la baja del mismo día (`POST /employees/{id}/rehire`), historial por períodos y pantalla de reingreso | Completada |
 | 4D. Acceso a los empleados según el rol: cuentas vinculadas a su empleado, equipo del Manager (`GET /team`, «Mi equipo») y perfil del Employee (`GET`/`PUT /me`, «Mi perfil») | Completada |
 
-Entregas posteriores: organigrama, importación desde CSV y privacidad de los datos personales (exportación y anonimización, NFR-04).
+Entrega 5, organigrama (completada):
+
+| Tarea | Estado |
+|---|---|
+| `GET /org-chart`: empleados activos con su jefe, nombre y cargo, para cualquier cuenta de la empresa | Completada |
+| Pantalla «Organigrama» (`/org-chart`): árbol con ramas que se abren y se cierran y búsqueda por nombre | Completada |
+
+Entregas posteriores: mejora del organigrama (dibujo de cajas y líneas, con la foto del empleado guardada en la base), importación desde CSV y privacidad de los datos personales (exportación y anonimización, NFR-04).
 
 ## Tecnología
 
@@ -92,7 +99,7 @@ E2E_BASE_URL=https://localhost:7255 dotnet test tests/CoreHr.E2E.Tests
 
 En Linux o macOS use `pwsh` (PowerShell 7) en lugar de `powershell`. Si Windows responde que la ejecución de scripts está deshabilitada, permita los scripts locales para su usuario con `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (en un equipo administrado, consulte antes la política de su organización).
 
-La última línea usa la sintaxis de Bash; en PowerShell, ejecute antes `$env:E2E_BASE_URL = "https://localhost:7255"`. Los correos se leen de Mailpit en `http://127.0.0.1:8025` (se cambia con `E2E_MAIL_URL`). Cada ejecución deja en la base local varias cuentas ficticias y ocho empleados nuevos, y la caminata de los roles invita además a un Manager y a un Employee.
+La última línea usa la sintaxis de Bash; en PowerShell, ejecute antes `$env:E2E_BASE_URL = "https://localhost:7255"`. Los correos se leen de Mailpit en `http://127.0.0.1:8025` (se cambia con `E2E_MAIL_URL`). Cada ejecución deja en la base local varias cuentas ficticias y once empleados nuevos, y las caminatas de los roles y del organigrama invitan además a un Manager y a dos Employees.
 
 ## Ejecutar el sistema
 
