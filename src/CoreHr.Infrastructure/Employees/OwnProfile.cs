@@ -119,6 +119,10 @@ public sealed class OwnProfile(MutableTenantContext tenant, CoreHrDbContext cont
 
         var now = DateTimeOffset.UtcNow;
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        // Two uploads of a first photo at once would both find none and both insert; this makes the second wait for the first.
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({employeeId.ToString()}, 0))", cancellationToken);
         var photo = await context.EmployeePhotos.SingleOrDefaultAsync(found => found.EmployeeId == employeeId, cancellationToken);
         if (photo is null)
         {

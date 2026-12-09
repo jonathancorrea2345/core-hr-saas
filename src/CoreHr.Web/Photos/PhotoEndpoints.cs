@@ -58,7 +58,7 @@ internal static class PhotoEndpoints
             return Back("missing");
         }
 
-        // Refused here too, before reading it, so a huge file is never held in memory.
+        // Refused here too, before it is sent on to the API; the form itself is already limited by the server.
         if (photo.Length > PhotoLimits.MaxBytes)
         {
             return Back("too-large");

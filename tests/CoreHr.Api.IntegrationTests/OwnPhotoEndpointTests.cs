@@ -68,6 +68,21 @@ public sealed class OwnPhotoEndpointTests(DatabaseFixture database) : IClassFixt
     }
 
     [Fact]
+    public async Task Several_first_uploads_at_once_all_succeed_and_leave_one_photo_and_one_audit_entry_each()
+    {
+        var company = await CompanyAsync();
+        var ana = await HireAsync(company, "Ana");
+        var client = await SignedInAsync(AccountRole.Employee, company, ana.Id);
+        var png = Image(PngHeader, 20 * 1024);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => client.PutAsync("/me/photo", Body(png, "image/png"))));
+
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.NoContent, response.StatusCode));
+        Assert.Single(await PhotosAsync(company));
+        Assert.Equal(8, (await EntriesAsync(company)).Count(entry => entry.Action == AuditEntry.EmployeePhotoChanged));
+    }
+
+    [Fact]
     public void The_web_and_the_api_agree_on_the_size_limit()
     {
         Assert.Equal(EmployeePhoto.MaxBytes, CoreHr.Contracts.Employees.PhotoLimits.MaxBytes);
