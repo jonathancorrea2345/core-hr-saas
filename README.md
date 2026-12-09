@@ -41,7 +41,7 @@ Entrega 3, departamentos y cargos (completada):
 | Cargos: nombre único por empresa, por la API (`/positions`) y en la web | Completada |
 | Datos de demostración de departamentos y cargos | Completada |
 
-Entrega 4, empleados (en curso):
+Entrega 4, empleados (completada):
 
 | Tarea | Estado |
 |---|---|
@@ -55,7 +55,7 @@ Entrega 4, empleados (en curso):
 | 4C. Reingreso, con anulación de la baja del mismo día (`POST /employees/{id}/rehire`), historial por períodos y pantalla de reingreso | Completada |
 | 4D. Acceso a los empleados según el rol: cuentas vinculadas a su empleado, equipo del Manager (`GET /team`, «Mi equipo») y perfil del Employee (`GET`/`PUT /me`, «Mi perfil») | Completada |
 
-Entregas posteriores: organigrama e importación desde CSV.
+Entregas posteriores: organigrama, importación desde CSV y privacidad de los datos personales (exportación y anonimización, NFR-04).
 
 ## Tecnología
 
