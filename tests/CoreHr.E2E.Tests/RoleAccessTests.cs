@@ -71,7 +71,7 @@ public sealed class RoleAccessTests(BrowserFixture browser) : IClassFixture<Brow
             var changed = $"{phone}0";
             await employee.Locator("#phone").FillAsync(changed);
             await employee.Locator("#address").FillAsync($"Calle {key[..6]}");
-            await employee.Locator(Submit).ClickAsync();
+            await employee.Locator("form.sign-in-form:not([action^='/me/photo']) button[type=submit]").ClickAsync();
             await Assertions.Expect(employee).ToHaveURLAsync(new Regex("/me[?]saved=true"));
             await Assertions.Expect(employee.Locator("#phone")).ToHaveValueAsync(changed);
             await Assertions.Expect(employee.Locator("#address")).ToHaveValueAsync($"Calle {key[..6]}");
