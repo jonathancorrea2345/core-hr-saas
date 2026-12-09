@@ -68,7 +68,7 @@ La API SHALL permitir a HR cambiar el nombre y el padre de un departamento de su
 - **THEN** la API responde 204 sin cambiar nada
 
 ### Requirement: Eliminar un departamento
-La API SHALL permitir a HR eliminar un departamento de su empresa que no tenga subdepartamentos ni empleados.
+La API SHALL permitir a HR eliminar un departamento de su empresa que no tenga subdepartamentos ni empleados activos.
 
 #### Scenario: Sin subdepartamentos
 - **WHEN** HR elimina un departamento sin subdepartamentos
@@ -79,8 +79,12 @@ La API SHALL permitir a HR eliminar un departamento de su empresa que no tenga s
 - **THEN** la API responde 409 y no se elimina nada
 
 #### Scenario: Con empleados
-- **WHEN** HR elimina un departamento que tiene empleados
+- **WHEN** HR elimina un departamento que tiene empleados activos
 - **THEN** la API responde 409, la pantalla explica el motivo y no se elimina nada
+
+#### Scenario: Solo quienes están de baja
+- **WHEN** HR elimina un departamento donde solo trabajaron personas hoy de baja
+- **THEN** la API responde 204 y sus historiales siguen mostrando el nombre
 
 ### Requirement: Aislamiento y acceso
 Solo el rol HR SHALL poder usar los endpoints de departamentos. Un departamento de otra empresa y uno que no existe MUST dar la misma respuesta 404, sin distinguirlos.

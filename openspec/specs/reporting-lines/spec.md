@@ -38,3 +38,10 @@ El alta y la edición SHALL ofrecer el correo laboral del jefe, mostrar el nombr
 #### Scenario: Ciclo en la pantalla
 - **WHEN** HR guarda un jefe que formaría un ciclo
 - **THEN** ve el motivo y el formulario conserva lo escrito
+
+### Requirement: Solo los activos pueden ser jefes
+La API MUST rechazar como jefe a quien está de baja, con la misma respuesta que un correo desconocido.
+
+#### Scenario: Jefe de baja
+- **WHEN** HR indica como jefe el correo de alguien de baja
+- **THEN** la API responde 400 indicando el campo y no cambia nada
