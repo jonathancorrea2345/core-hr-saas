@@ -429,6 +429,20 @@ public sealed class TerminateEmployeeEndpointTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task A_report_that_has_not_started_yet_does_not_block_the_termination_of_their_manager()
+    {
+        var hr = await HrAsync();
+        var leaving = await CreateAsync(hr, Person(hr, "Lia"));
+        var third = await CreateAsync(hr, Person(hr, "Tom"));
+        var newcomer = await CreateAsync(hr, Person(hr, "Ana") with { ManagerEmail = leaving.WorkEmail, HireDate = Today.AddDays(5) });
+
+        var response = await TerminateAsync(hr, leaving.Id, new TerminationRequest(Today, "dismissal", NewManagerEmail: third.WorkEmail));
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(third.WorkEmail, (await ReadAsync(hr, newcomer.Id)).ManagerEmail);
+    }
+
+    [Fact]
     public async Task The_history_of_whoever_left_shows_the_termination_first_with_its_date_and_reason()
     {
         var hr = await HrAsync();

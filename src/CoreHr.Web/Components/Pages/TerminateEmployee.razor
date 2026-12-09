@@ -124,7 +124,7 @@
     {
         _ when _stale => L["StaleEmployee"],
         EmployeeProblem.TerminatedTitle => L["EmployeeAlreadyLeftShort"],
-        EmployeeProblem.ReportingCycleTitle => L["TerminationManagerNotAllowed"],
+        _ when result.InvalidFields is ["new_manager"] => L["TerminationManagerNotAllowed"],
         _ when result.InvalidFields is { Count: > 0 } fields => L["CheckFields", string.Join(", ", fields
             .Where(FieldTexts.ContainsKey)
             .OrderBy(field => FieldTexts.Keys.ToList().IndexOf(field))

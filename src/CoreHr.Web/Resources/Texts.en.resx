@@ -229,7 +229,7 @@
   <data name="TerminationNewManagerHint" xml:space="preserve"><value>Required when the employee has direct reports: they all move to this person.</value></data>
   <data name="ConfirmTermination" xml:space="preserve"><value>Confirm termination</value></data>
   <data name="TerminationRejected" xml:space="preserve"><value>The termination could not be saved.</value></data>
-  <data name="TerminationManagerNotAllowed" xml:space="preserve"><value>The new manager cannot be the employee or someone who reports to a direct report.</value></data>
+  <data name="TerminationManagerNotAllowed" xml:space="preserve"><value>The new manager is required when there are direct reports, and must be an active employee who is not the one leaving or someone who depends on a direct report.</value></data>
   <data name="EmployeeAlreadyLeft" xml:space="preserve"><value>{0} already left the company.</value></data>
   <data name="EmployeeAlreadyLeftShort" xml:space="preserve"><value>The employee already left the company.</value></data>
   <data name="EmployeeLeftShort" xml:space="preserve"><value>The employee already left the company.</value></data>

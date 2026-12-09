@@ -337,7 +337,13 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
             .Where(entry => entry.EmployeeId == employee.Id)
             .ToListAsync(cancellationToken));
 
-        DateOnly? lastReportChange = reportEntries.Count == 0 ? null : reportEntries.Max(entry => entry.EffectiveFrom);
+        // Someone who has not started yet takes any date, so their only entry does not count.
+        var started = reportEntries
+            .GroupBy(entry => entry.EmployeeId)
+            .Where(entries => entries.Count() > 1 || entries.First().EffectiveFrom <= today)
+            .SelectMany(entries => entries)
+            .ToList();
+        DateOnly? lastReportChange = started.Count == 0 ? null : started.Max(entry => entry.EffectiveFrom);
         if (!Termination.AcceptsDate(date, today, employee.HireDate, ownHistory, lastReportChange))
         {
             return NotAllowed(EmployeeFields.TerminatedOn);

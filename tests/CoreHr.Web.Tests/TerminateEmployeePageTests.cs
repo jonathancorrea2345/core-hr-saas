@@ -101,6 +101,20 @@ public class TerminateEmployeePageTests
     }
 
     [Fact]
+    public async Task A_new_manager_that_is_not_allowed_is_explained_on_its_own()
+    {
+        await using var web = new WebHarness();
+        var employee = web.State.Employees[0];
+        var client = await web.SignedInAsync(Hr);
+        web.State.RejectedFields = ["new_manager"];
+
+        var page = await BodyAsync(await WebHarness.PostFormAsync(client, Page(employee), Page(employee), Typed(employee)));
+
+        Assert.Contains("The new manager is required when there are direct reports", page);
+        Assert.DoesNotContain("Check these fields", page);
+    }
+
+    [Fact]
     public async Task Someone_else_having_changed_the_employee_says_so_and_offers_the_current_data()
     {
         await using var web = new WebHarness();

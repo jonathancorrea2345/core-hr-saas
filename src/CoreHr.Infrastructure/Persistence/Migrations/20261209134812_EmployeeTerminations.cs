@@ -76,8 +76,7 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                     WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
                 """);
 
-            // DELETE: reinstating with the day of the termination cancels it.
-            migrationBuilder.Sql("GRANT SELECT, INSERT, UPDATE, DELETE ON employee_terminations TO corehr_app;");
+            migrationBuilder.Sql("GRANT SELECT, INSERT, UPDATE ON employee_terminations TO corehr_app;");
         }
 
         /// <inheritdoc />
