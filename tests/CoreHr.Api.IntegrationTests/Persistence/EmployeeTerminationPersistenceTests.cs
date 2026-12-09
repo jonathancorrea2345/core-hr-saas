@@ -89,7 +89,7 @@ public class EmployeeTerminationPersistenceTests(DatabaseFixture database) : ICl
     }
 
     [Fact]
-    public async Task The_application_role_reads_adds_and_changes_but_does_not_delete()
+    public async Task The_application_role_reads_adds_changes_and_deletes()
     {
         await using var connection = new NpgsqlConnection(database.AdminConnectionString);
         await connection.OpenAsync();
@@ -98,7 +98,7 @@ public class EmployeeTerminationPersistenceTests(DatabaseFixture database) : ICl
             + "WHERE table_name = 'employee_terminations' AND grantee = 'corehr_app'",
             connection);
 
-        Assert.Equal("INSERT,SELECT,UPDATE", await command.ExecuteScalarAsync() as string);
+        Assert.Equal("DELETE,INSERT,SELECT,UPDATE", await command.ExecuteScalarAsync() as string);
     }
 
     [Fact]
@@ -128,11 +128,13 @@ public class EmployeeTerminationPersistenceTests(DatabaseFixture database) : ICl
             .SqlQuery<Guid>($"SELECT employee_id AS \"Value\" FROM employee_terminations").ToListAsync();
         var updated = await context.Database.ExecuteSqlAsync(
             $"UPDATE employee_terminations SET reason = 'Stolen' WHERE employee_id = {other.EmployeeId}");
+        var deleted = await context.Database.ExecuteSqlAsync(
+            $"DELETE FROM employee_terminations WHERE employee_id = {other.EmployeeId}");
         var inserted = await RejectedAsync(
             seed, EmployeeTermination.Open(other.CompanyId, other.EmployeeId, Left.AddDays(3), TerminationReason.Other));
 
         Assert.Equal([seed.EmployeeId], ids);
-        Assert.Equal(0, updated);
+        Assert.Equal((0, 0), (updated, deleted));
         Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, inserted.SqlState);
     }
 

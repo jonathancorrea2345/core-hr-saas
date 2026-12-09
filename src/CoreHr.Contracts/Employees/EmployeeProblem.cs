@@ -18,4 +18,7 @@ public static class EmployeeProblem
 
     /// <summary>The employee already left, so they cannot be edited, terminated again or named as a manager.</summary>
     public const string TerminatedTitle = "The employee already left the company.";
+
+    /// <summary>The employee is active, so there is nothing to rehire.</summary>
+    public const string NotTerminatedTitle = "The employee has not left the company.";
 }

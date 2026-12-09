@@ -37,6 +37,9 @@ public enum EmployeeStatus
 
     /// <summary>The employee already left: they cannot be edited, terminated again or named as a manager.</summary>
     Terminated,
+
+    /// <summary>The employee is active, so it cannot be rehired.</summary>
+    NotTerminated,
 }
 
 /// <param name="Manager">The manager of <paramref name="Employee"/>, when it has one.</param>
@@ -360,7 +363,7 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
             var oldManager = report.ManagerId;
             report.ReassignManager(plan[report.Id]);
 
-            var history = new EmploymentHistory(reportEntries.Where(entry => entry.EmployeeId == report.Id));
+            var history = await HistoryOfAsync(report.Id, reportEntries.Where(entry => entry.EmployeeId == report.Id), cancellationToken);
             if (await SituationAsync(report, cancellationToken) is not { } situation)
             {
                 return Unknown(EmployeeFields.Position);
@@ -402,6 +405,128 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
         return result;
     }
 
+    /// <summary>
+    /// Brings back an employee who left. A date equal to the day of the termination annuls it: the termination disappears
+    /// and the situation is recorded as a change of that day. Everything is saved together or nothing is.
+    /// </summary>
+    public async Task<EmployeeResult> RehireAsync(
+        Guid accountId,
+        Guid employeeId,
+        int version,
+        DateOnly date,
+        Guid positionId,
+        Guid departmentId,
+        string? managerEmail,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        var company = await LockCompanyAsync(cancellationToken);
+
+        var employee = await context.Employees
+            .FromSql($"SELECT * FROM employees WHERE id = {employeeId} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (employee is null)
+        {
+            return new EmployeeResult(EmployeeStatus.NotFound);
+        }
+
+        if (!employee.IsTerminated)
+        {
+            return new EmployeeResult(EmployeeStatus.NotTerminated);
+        }
+
+        if (employee.Version != version)
+        {
+            return new EmployeeResult(EmployeeStatus.Stale);
+        }
+
+        var unknown = new List<string>();
+        if (!await context.Positions.AnyAsync(position => position.Id == positionId, cancellationToken))
+        {
+            unknown.Add(EmployeeFields.Position);
+        }
+
+        if (!await context.Departments.AnyAsync(department => department.Id == departmentId, cancellationToken))
+        {
+            unknown.Add(EmployeeFields.Department);
+        }
+
+        var (manager, managerUnknown) = await ManagerAsync(managerEmail, cancellationToken);
+        if (managerUnknown)
+        {
+            unknown.Add(EmployeeFields.Manager);
+        }
+
+        if (unknown.Count > 0)
+        {
+            return new EmployeeResult(EmployeeStatus.UnknownReference, Fields: unknown);
+        }
+
+        var today = company.Today(DateTimeOffset.UtcNow);
+        var open = await context.EmployeeTerminations
+            .SingleAsync(termination => termination.EmployeeId == employee.Id && termination.RehiredOn == null, cancellationToken);
+        if (!Termination.AcceptsRehireDate(date, today, open.TerminatedOn))
+        {
+            return NotAllowed(EmployeeFields.RehiredOn);
+        }
+
+        employee.Rehire(positionId, departmentId, manager?.Id);
+        if (await SituationAsync(employee, cancellationToken) is not { } situation)
+        {
+            return Unknown(EmployeeFields.Position);
+        }
+
+        var history = await HistoryOfAsync(employee.Id, await context.EmployeeAssignments
+            .Where(entry => entry.EmployeeId == employee.Id)
+            .ToListAsync(cancellationToken), cancellationToken);
+        var change = history.Rehire(situation, date, open.TerminatedOn, today);
+        if (change.Added is { } added)
+        {
+            context.EmployeeAssignments.Add(added);
+        }
+
+        if (change.Removed is { } removed)
+        {
+            context.EmployeeAssignments.Remove(removed);
+        }
+
+        var day = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (Termination.Annuls(date, open.TerminatedOn))
+        {
+            context.EmployeeTerminations.Remove(open);
+            Record(accountId, AuditEntry.EmployeeTerminationAnnulled, employee.Id,
+                [new EmployeeChange(EmployeeFields.TerminatedOn, day, null)]);
+        }
+        else
+        {
+            open.Close(date);
+            Record(accountId, AuditEntry.EmployeeRehired, employee.Id,
+                [new EmployeeChange(EmployeeFields.RehiredOn, null, day)]);
+        }
+
+        var result = await SaveAsync(cancellationToken);
+        if (result.Status == EmployeeStatus.Done)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return result;
+    }
+
+    // The history of an employee with what the terminations say: where the last period began and when they first left.
+    private async Task<EmploymentHistory> HistoryOfAsync(
+        Guid employeeId, IEnumerable<EmployeeAssignment> entries, CancellationToken cancellationToken)
+    {
+        var terminations = await context.EmployeeTerminations
+            .Where(termination => termination.EmployeeId == employeeId)
+            .ToListAsync(cancellationToken);
+
+        return new EmploymentHistory(
+            entries,
+            terminations.Max(termination => termination.RehiredOn),
+            terminations.Count == 0 ? null : terminations.Min(termination => termination.TerminatedOn));
+    }
+
     // The new manager of each report, or null when there is none to take them or the one named cannot. No reports, no plan needed.
     private async Task<IReadOnlyDictionary<Guid, Guid?>?> ReassignmentAsync(
         Employee leaving, List<Guid> reportIds, string? newManagerEmail, CancellationToken cancellationToken)
@@ -435,9 +560,9 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
     private async Task<EmployeeResult?> RecordHistoryAsync(
         Employee employee, DateOnly? effectiveFrom, DateOnly today, CancellationToken cancellationToken)
     {
-        var history = new EmploymentHistory(await context.EmployeeAssignments
+        var history = await HistoryOfAsync(employee.Id, await context.EmployeeAssignments
             .Where(entry => entry.EmployeeId == employee.Id)
-            .ToListAsync(cancellationToken));
+            .ToListAsync(cancellationToken), cancellationToken);
 
         if (!history.CanStartOn(employee.HireDate))
         {

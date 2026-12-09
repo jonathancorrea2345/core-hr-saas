@@ -15,6 +15,8 @@ public sealed class AuditEntry
     public const string EmployeeCreated = "employee.created";
     public const string EmployeeEdited = "employee.edited";
     public const string EmployeeTerminated = "employee.terminated";
+    public const string EmployeeRehired = "employee.rehired";
+    public const string EmployeeTerminationAnnulled = "employee.termination_annulled";
 
     // For EF Core.
     private AuditEntry()

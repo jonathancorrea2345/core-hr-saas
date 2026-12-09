@@ -32,6 +32,7 @@ public static class EmployeeFields
     public const string Manager = "manager";
     public const string EffectiveFrom = "effective_from";
     public const string TerminatedOn = "terminated_on";
+    public const string RehiredOn = "rehired_on";
     public const string Reason = "reason";
     public const string NewManager = "new_manager";
 }

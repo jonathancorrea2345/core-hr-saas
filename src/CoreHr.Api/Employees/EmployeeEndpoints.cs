@@ -19,6 +19,7 @@ internal static class EmployeeEndpoints
         employees.MapPut("/{id:guid}", EditAsync);
         employees.MapGet("/{id:guid}/history", HistoryAsync);
         employees.MapPost("/{id:guid}/termination", TerminateAsync);
+        employees.MapPost("/{id:guid}/rehire", RehireAsync);
     }
 
     private static async Task<IResult> SearchAsync(
@@ -139,6 +140,44 @@ internal static class EmployeeEndpoints
             AccountId(user), id, request.Version!.Value, request.TerminatedOn!.Value, reason, request.NewManagerEmail, cancellationToken));
     }
 
+    private static async Task<IResult> RehireAsync(
+        Guid id,
+        RehireRequest request,
+        ClaimsPrincipal user,
+        EmployeeAdministration administration,
+        CancellationToken cancellationToken)
+    {
+        var invalid = new List<string>();
+        if (request.RehiredOn is null)
+        {
+            invalid.Add(EmployeeFields.RehiredOn);
+        }
+
+        if (request.PositionId is null || request.PositionId == Guid.Empty)
+        {
+            invalid.Add(EmployeeFields.Position);
+        }
+
+        if (request.DepartmentId is null || request.DepartmentId == Guid.Empty)
+        {
+            invalid.Add(EmployeeFields.Department);
+        }
+
+        if (request.Version is null)
+        {
+            invalid.Add("version");
+        }
+
+        if (invalid.Count > 0)
+        {
+            return Invalid(invalid, "The value is missing or not valid.");
+        }
+
+        return Answer(await administration.RehireAsync(
+            AccountId(user), id, request.Version!.Value, request.RehiredOn!.Value,
+            request.PositionId!.Value, request.DepartmentId!.Value, request.ManagerEmail, cancellationToken));
+    }
+
     private static Guid AccountId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     // A missing id becomes the empty one, which the domain reports as invalid.
@@ -192,6 +231,7 @@ internal static class EmployeeEndpoints
             EmployeeStatus.Stale => Conflict(EmployeeProblem.StaleTitle),
             EmployeeStatus.ReportingCycle => Conflict(EmployeeProblem.ReportingCycleTitle),
             EmployeeStatus.Terminated => Conflict(EmployeeProblem.TerminatedTitle),
+            EmployeeStatus.NotTerminated => Conflict(EmployeeProblem.NotTerminatedTitle),
             _ => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: EmployeeProblem.NotFoundTitle),
         };
 
