@@ -31,6 +31,13 @@ public static class Termination
         return known;
     }
 
+    /// <summary>Whether an employee who left on <paramref name="terminatedOn"/> can be rehired on <paramref name="date"/>.</summary>
+    public static bool AcceptsRehireDate(DateOnly date, DateOnly today, DateOnly terminatedOn) =>
+        date >= terminatedOn && date <= today;
+
+    /// <summary>A rehire dated on the termination undoes it, as when it was recorded for the wrong person.</summary>
+    public static bool Annuls(DateOnly rehiredOn, DateOnly terminatedOn) => rehiredOn == terminatedOn;
+
     /// <summary>The name of a reason as the API gives it: lower case with underscores.</summary>
     public static string NameOf(TerminationReason reason) => reason switch
     {

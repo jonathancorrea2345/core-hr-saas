@@ -12,7 +12,7 @@ Cada grupo es una rama, con `/code-review` y `/security-review` antes de integra
 
 ## 2. Reingreso
 
-- [ ] 2.1 Reglas del reingreso, la anulación y el historial por período en `Domain`; verificar con pruebas de dominio
+- [x] 2.1 Reglas del reingreso, la anulación y el historial por período en `Domain`; verificar con pruebas de dominio
 - [ ] 2.2 Reingresar y anular por la API, con auditoría; verificar con pruebas de integración
 - [ ] 2.3 Pantalla de reingreso y `docs/design.md`; verificar con pruebas de la web y en el navegador a 1920 y 390 px
 

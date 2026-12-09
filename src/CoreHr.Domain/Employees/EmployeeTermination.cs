@@ -42,4 +42,16 @@ public sealed class EmployeeTermination
             Reason = reason,
         };
     }
+
+    /// <summary>Records that the employee came back on that day, which cannot be before they left.</summary>
+    public void Close(DateOnly rehiredOn)
+    {
+        if (RehiredOn is not null)
+        {
+            throw new InvalidOperationException("The termination is already closed.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfLessThan(rehiredOn, TerminatedOn);
+        RehiredOn = rehiredOn;
+    }
 }

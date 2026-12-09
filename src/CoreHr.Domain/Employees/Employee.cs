@@ -212,6 +212,29 @@ public sealed class Employee
         Version++;
     }
 
+    /// <summary>
+    /// Brings back someone who left, with their new position, department and manager. The hire date is kept. The date is
+    /// checked with <see cref="Termination.AcceptsRehireDate"/>.
+    /// </summary>
+    public void Rehire(Guid positionId, Guid departmentId, Guid? managerId)
+    {
+        if (!IsTerminated)
+        {
+            throw new InvalidOperationException("Only someone who left can be rehired.");
+        }
+
+        if (managerId == Id)
+        {
+            throw new InvalidOperationException("Nobody is their own manager.");
+        }
+
+        TerminatedOn = null;
+        PositionId = positionId;
+        DepartmentId = departmentId;
+        ManagerId = managerId;
+        Version++;
+    }
+
     /// <summary>Gives the employee another manager, as when theirs leaves the company.</summary>
     public void ReassignManager(Guid? managerId)
     {

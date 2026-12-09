@@ -10,9 +10,15 @@ public sealed record HistoryChange(EmployeeAssignment? Added = null, EmployeeAss
 public sealed class EmploymentHistory
 {
     private readonly List<EmployeeAssignment> _entries;
+    private readonly DateOnly? _periodStart;
+    private readonly DateOnly? _firstTerminatedOn;
 
-    public EmploymentHistory(IEnumerable<EmployeeAssignment> entries)
+    /// <param name="periodStart">The day of the last rehire, if there was one: corrections never look further back.</param>
+    /// <param name="firstTerminatedOn">The day the employee first left, if they ever did: the hire date cannot pass it.</param>
+    public EmploymentHistory(IEnumerable<EmployeeAssignment> entries, DateOnly? periodStart = null, DateOnly? firstTerminatedOn = null)
     {
+        _periodStart = periodStart;
+        _firstTerminatedOn = firstTerminatedOn;
         _entries = [.. entries.OrderBy(entry => entry.EffectiveFrom)];
         if (_entries.Count == 0)
         {
@@ -73,8 +79,9 @@ public sealed class EmploymentHistory
 
         last.Take(situation);
 
-        // Corrected back to what it already was: nothing happened on that date after all.
-        if (_entries.Count > 1 && _entries[^2].Holds(situation.PositionId, situation.DepartmentId, situation.ManagerId))
+        // Corrected back to what it already was: nothing happened on that date after all. A rehire entry stays: it
+        // tells that the employee came back, whatever they came back to.
+        if (_entries.Count > 1 && last.EffectiveFrom != _periodStart && _entries[^2].Holds(situation.PositionId, situation.DepartmentId, situation.ManagerId))
         {
             _entries.Remove(last);
 
@@ -84,8 +91,32 @@ public sealed class EmploymentHistory
         return new HistoryChange();
     }
 
-    /// <summary>Whether the hire date can be this one: before the first change, if there is any.</summary>
-    public bool CanStartOn(DateOnly hireDate) => _entries.Count == 1 || hireDate < _entries[1].EffectiveFrom;
+    /// <summary>
+    /// Records that the employee came back on <paramref name="effectiveFrom"/> with this situation. A rehire always adds
+    /// its entry, even with the situation they had before. On the day of the termination it annuls it, so it is only a
+    /// correction of that day.
+    /// </summary>
+    public HistoryChange Rehire(EmploymentSituation situation, DateOnly effectiveFrom, DateOnly terminatedOn, DateOnly today)
+    {
+        if (Termination.Annuls(effectiveFrom, terminatedOn))
+        {
+            return Record(situation, effectiveFrom, today);
+        }
+
+        if (!Termination.AcceptsRehireDate(effectiveFrom, today, terminatedOn))
+        {
+            throw new InvalidOperationException("A rehire takes effect between the termination and today.");
+        }
+
+        var added = Last.Next(effectiveFrom, situation);
+        _entries.Add(added);
+
+        return new HistoryChange(Added: added);
+    }
+
+    /// <summary>Whether the hire date can be this one: before the first change and not after the first termination.</summary>
+    public bool CanStartOn(DateOnly hireDate) =>
+        (_entries.Count == 1 || hireDate < _entries[1].EffectiveFrom) && (_firstTerminatedOn is null || hireDate <= _firstTerminatedOn);
 
     /// <summary>Moves the initial entry with a corrected hire date.</summary>
     public void StartOn(DateOnly hireDate)
