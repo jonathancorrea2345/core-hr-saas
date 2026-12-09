@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change add-org-chart. Update Purpose after archive.
+Permite a cualquier cuenta de la empresa ver quién trabaja en ella y bajo quién, con nombre y cargo, y buscar a una persona, sin exponer datos personales ni de contacto.
 
 ## Requirements
 
