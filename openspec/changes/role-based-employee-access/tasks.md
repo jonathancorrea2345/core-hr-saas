@@ -17,4 +17,4 @@
 ## 4. Recorrido y cierre
 
 - [x] 4.1 Recorrido de extremo a extremo del Manager y del Employee y comprobación a 390 px; verificar que pasa dos veces contra Compose
-- [ ] 4.2 Actualizar `README.md` y `docs/design.md`; verificar con `npx openspec validate --all --strict`
+- [x] 4.2 Actualizar `README.md` y `docs/design.md`; verificar con `npx openspec validate --all --strict`
