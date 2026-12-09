@@ -85,7 +85,7 @@ public sealed class RoleAccessTests(BrowserFixture browser) : IClassFixture<Brow
         }, Phone);
     }
 
-    private static async Task RegisterAsync(IPage page, string lastName, string email, string documentNumber, string? managerEmail, string? phone)
+    internal static async Task RegisterAsync(IPage page, string lastName, string email, string documentNumber, string? managerEmail, string? phone)
     {
         await page.GotoAsync("/employees/new");
         await page.Locator("#firstName").FillAsync("Prueba");
@@ -113,7 +113,7 @@ public sealed class RoleAccessTests(BrowserFixture browser) : IClassFixture<Brow
         await Assertions.Expect(page).ToHaveURLAsync(new Regex("/employees[?]created=true"));
     }
 
-    private static async Task AssertNoSidewaysScrollAsync(IPage page)
+    internal static async Task AssertNoSidewaysScrollAsync(IPage page)
     {
         await Assertions.Expect(page.Locator("html")).ToHaveAttributeAsync("lang", "es");
 

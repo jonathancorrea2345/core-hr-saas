@@ -10,5 +10,5 @@
 
 ## 3. Recorrido y cierre
 
-- [ ] 3.1 Recorrido de extremo a extremo del organigrama y comprobación a 390 px; verificar que pasa dos veces contra Compose
+- [x] 3.1 Recorrido de extremo a extremo del organigrama y comprobación a 390 px; verificar que pasa dos veces contra Compose
 - [ ] 3.2 Actualizar `README.md` y `docs/design.md`; verificar con `npx openspec validate --all --strict`
