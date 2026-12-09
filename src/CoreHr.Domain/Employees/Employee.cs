@@ -49,6 +49,11 @@ public sealed class Employee
 
     public Guid? ManagerId { get; private set; }
 
+    /// <summary>The day the employee left, or null while they are active.</summary>
+    public DateOnly? TerminatedOn { get; private set; }
+
+    public bool IsTerminated => TerminatedOn is not null;
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     /// <summary>Grows with every change, so an edit made over older data can be told apart.</summary>
@@ -187,9 +192,30 @@ public sealed class Employee
     /// </summary>
     public void OutdateOpenEdits() => Version++;
 
+    /// <summary>
+    /// Records that the employee left on that day and drops their manager. The date is checked with
+    /// <see cref="Termination.AcceptsDate"/>, which needs the history and the reports.
+    /// </summary>
+    public void Terminate(DateOnly on)
+    {
+        if (IsTerminated)
+        {
+            throw new InvalidOperationException("The employee already left.");
+        }
+
+        TerminatedOn = on;
+        ManagerId = null;
+        Version++;
+    }
+
     /// <summary>Replaces the data and says which fields changed. Nothing changes when any field is invalid.</summary>
     public IReadOnlyList<EmployeeChange> Edit(EmployeeDetails details)
     {
+        if (IsTerminated)
+        {
+            throw new InvalidOperationException("Someone who left cannot be edited.");
+        }
+
         var next = Accepted(details);
 
         // Only the direct case: longer loops need the rest of the company, see Hierarchy.WouldCreateCycle.

@@ -4,7 +4,7 @@ Cada grupo es una rama, con `/code-review` y `/security-review` antes de integra
 
 ## 1. Baja
 
-- [ ] 1.1 Reglas de la baja, su fecha y la reasignación de reportes en `Domain`; verificar con pruebas de dominio
+- [x] 1.1 Reglas de la baja, su fecha y la reasignación de reportes en `Domain`; verificar con pruebas de dominio
 - [ ] 1.2 Columna de baja, tabla con permisos y política, y migración; verificar con pruebas contra PostgreSQL
 - [ ] 1.3 Dar de baja por la API, con reasignación y auditoría, y bloquear la edición y la jefatura de quien está de baja; verificar con pruebas de integración de rechazos, roles, aislamiento y simultaneidad
 - [ ] 1.4 Filtro por estado en la API y la web; verificar con pruebas de integración y de la web
