@@ -46,10 +46,12 @@ public sealed record EmployeeResult(
     DateOnly Today = default);
 
 /// <param name="Name">Part of the full name; already read with <see cref="Employee.TryReadNameSearch"/>.</param>
-public sealed record EmployeeSearch(string? Name, Guid? DepartmentId, Guid? PositionId, int Page);
+/// <param name="Terminated">Whether to list who left, instead of who is active.</param>
+public sealed record EmployeeSearch(string? Name, Guid? DepartmentId, Guid? PositionId, int Page, bool Terminated = false);
 
 public sealed record EmployeeRow(
-    Guid Id, string FirstName, string LastName, string WorkEmail, string PositionName, string DepartmentName, Guid DepartmentId);
+    Guid Id, string FirstName, string LastName, string WorkEmail, string? PositionName, string? DepartmentName, Guid? DepartmentId,
+    DateOnly? TerminatedOn = null);
 
 public sealed record EmployeeHistoryRow(DateOnly EffectiveFrom, string PositionName, string DepartmentPath, string? ManagerName);
 
@@ -68,8 +70,9 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
     {
         CompanyId();
 
-        // Only who is still active, until the search can filter by status.
-        var matching = context.Employees.AsNoTracking().Where(employee => employee.TerminatedOn == null);
+        // Who left has no position or department, so those filters leave them out.
+        var matching = context.Employees.AsNoTracking()
+            .Where(employee => (employee.TerminatedOn != null) == search.Terminated);
         if (search.Name is { } name)
         {
             // What was typed is text, not a pattern.
@@ -99,8 +102,10 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
                 employee.FirstName,
                 employee.LastName,
                 employee.WorkEmail,
-                context.Positions.Where(position => position.Id == employee.PositionId).Select(position => position.Name).Single(),
-                context.Departments.Where(department => department.Id == employee.DepartmentId).Select(department => department.Name).Single(), employee.DepartmentId!.Value))
+                context.Positions.Where(position => position.Id == employee.PositionId).Select(position => position.Name).SingleOrDefault(),
+                context.Departments.Where(department => department.Id == employee.DepartmentId).Select(department => department.Name).SingleOrDefault(),
+                employee.DepartmentId,
+                employee.TerminatedOn))
             .ToListAsync(cancellationToken);
 
         return new EmployeePage(rows, total);

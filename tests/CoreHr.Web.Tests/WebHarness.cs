@@ -178,6 +178,8 @@ internal sealed class FakeApiState
 
         public Guid? ManagerId { get; set; }
 
+        public DateOnly? TerminatedOn { get; set; }
+
         public List<CoreHr.Contracts.Employees.EmployeeHistoryEntry> History { get; } = [];
     }
 
@@ -783,6 +785,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 .Where(e => $"{e.FirstName} {e.LastName}".Contains(name, StringComparison.OrdinalIgnoreCase))
                 .Where(e => !query.TryGetValue("departmentId", out var id) || e.DepartmentId == Guid.Parse(id.ToString()))
                 .Where(e => !query.TryGetValue("positionId", out var id) || e.PositionId == Guid.Parse(id.ToString()))
+                .Where(e => (e.TerminatedOn is not null) == (query.TryGetValue("status", out var status) && status == "terminated"))
                 .ToList();
             var page = int.Parse(query["page"].ToString(), System.Globalization.CultureInfo.InvariantCulture);
 
@@ -792,9 +795,10 @@ internal sealed partial class WebHarness : IAsyncDisposable
                     e.FirstName,
                     e.LastName,
                     e.WorkEmail,
-                    state.Positions.Single(p => p.Id == e.PositionId).Name,
-                    state.Departments.Single(d => d.Id == e.DepartmentId).Name,
-                    e.DepartmentId))],
+                    e.TerminatedOn is null ? state.Positions.Single(p => p.Id == e.PositionId).Name : null,
+                    e.TerminatedOn is null ? state.Departments.Single(d => d.Id == e.DepartmentId).Name : null,
+                    e.TerminatedOn is null ? e.DepartmentId : null,
+                    e.TerminatedOn))],
                 matching.Count,
                 page,
                 20));

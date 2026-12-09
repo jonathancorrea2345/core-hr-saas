@@ -23,7 +23,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreHr.Api.IntegrationTests;
 
-/// <summary>HR terminates an employee, and whoever left can no longer be edited or named as a manager.</summary>
+/// <summary>
+/// HR terminates an employee, whoever left can no longer be edited or named as a manager, and the list tells
+/// who is active from who left.
+/// </summary>
 public sealed class TerminateEmployeeEndpointTests(DatabaseFixture database)
     : IClassFixture<DatabaseFixture>, IAsyncLifetime
 {
@@ -370,6 +373,63 @@ public sealed class TerminateEmployeeEndpointTests(DatabaseFixture database)
             Assert.Contains(read.ManagerEmail, new string?[] { null, tom.WorkEmail });
         }
     }
+
+    [Fact]
+    public async Task The_list_shows_only_active_employees_unless_asked_for_those_who_left()
+    {
+        var hr = await HrAsync();
+        var ana = await CreateAsync(hr, Person(hr, "Ana"));
+        var gone = await CreateAsync(hr, Person(hr, "Gus"));
+        await TerminateAsync(hr, gone.Id, new TerminationRequest(June, "other"));
+
+        var byDefault = await ListAsync(hr, "");
+        var active = await ListAsync(hr, "status=active");
+        var left = await ListAsync(hr, "status=terminated");
+
+        Assert.Equal([ana.Id], byDefault.Items.Select(item => item.Id));
+        Assert.Equal([ana.Id], active.Items.Select(item => item.Id));
+        Assert.Equal(1, active.Total);
+        Assert.Equal([gone.Id], left.Items.Select(item => item.Id));
+        Assert.Equal(1, left.Total);
+        var row = left.Items.Single();
+        Assert.Equal(((string?)null, (string?)null, (Guid?)null, (DateOnly?)June), (row.PositionName, row.DepartmentName, row.DepartmentId, row.TerminatedOn));
+        Assert.Equal(("Gus", "gus@andina.example"), (row.FirstName, row.WorkEmail));
+        Assert.Null(byDefault.Items.Single().TerminatedOn);
+    }
+
+    [Fact]
+    public async Task The_status_combines_with_the_name_and_leaves_nobody_out_by_department_or_position()
+    {
+        var hr = await HrAsync();
+        var gus = await CreateAsync(hr, Person(hr, "Gus"));
+        var gina = await CreateAsync(hr, Person(hr, "Gina"));
+        await CreateAsync(hr, Person(hr, "Ana"));
+        await TerminateAsync(hr, gus.Id, new TerminationRequest(June, "other"));
+        await TerminateAsync(hr, gina.Id, new TerminationRequest(June, "other"));
+
+        var byName = await ListAsync(hr, "status=terminated&name=gus");
+        var byDepartment = await ListAsync(hr, $"status=terminated&departmentId={hr.DepartmentId}");
+        var byPosition = await ListAsync(hr, $"status=terminated&positionId={hr.PositionId}");
+        var both = await ListAsync(hr, "status=terminated");
+
+        Assert.Equal([gus.Id], byName.Items.Select(item => item.Id));
+        Assert.Equal((0, 0), (byDepartment.Total, byPosition.Total));
+        Assert.Equal(2, both.Total);
+    }
+
+    [Fact]
+    public async Task A_status_that_is_not_known_lists_nobody()
+    {
+        var hr = await HrAsync();
+        await CreateAsync(hr, Person(hr, "Ana"));
+
+        var response = await ListAsync(hr, "status=everyone");
+
+        Assert.Equal((0, 0), (response.Total, response.Items.Count));
+    }
+
+    private static async Task<EmployeeListResponse> ListAsync(Hr hr, string query) =>
+        (await hr.Client.GetFromJsonAsync<EmployeeListResponse>($"{Path}?{query}"))!;
 
     private static async Task<HttpResponseMessage> PostAsync(Hr hr, Guid id, TerminationRequest request) =>
         await hr.Client.PostAsJsonAsync($"{Path}/{id}/termination", request);

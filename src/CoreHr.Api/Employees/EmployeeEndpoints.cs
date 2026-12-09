@@ -25,6 +25,7 @@ internal static class EmployeeEndpoints
         string? name,
         Guid? departmentId,
         Guid? positionId,
+        string? status,
         int? page,
         EmployeeAdministration administration,
         CancellationToken cancellationToken)
@@ -32,17 +33,18 @@ internal static class EmployeeEndpoints
         // Capped so the number of rows to skip still fits.
         var number = Math.Clamp(page ?? 1, 1, int.MaxValue / EmployeeAdministration.PageSize);
 
-        if (!Employee.TryReadNameSearch(name, out var term))
+        // Active unless asked otherwise; a status nobody has lists nobody, as a name no one can hold does.
+        if (!Employee.TryReadNameSearch(name, out var term) || status is not (null or "active" or "terminated"))
         {
             return Results.Ok(new EmployeeListResponse([], 0, number, EmployeeAdministration.PageSize));
         }
 
         var found = await administration.SearchAsync(
-            new EmployeeSearch(term, departmentId, positionId, number), cancellationToken);
+            new EmployeeSearch(term, departmentId, positionId, number, status == "terminated"), cancellationToken);
 
         return Results.Ok(new EmployeeListResponse(
             [.. found.Rows.Select(row => new EmployeeSummary(
-                row.Id, row.FirstName, row.LastName, row.WorkEmail, row.PositionName, row.DepartmentName, row.DepartmentId))],
+                row.Id, row.FirstName, row.LastName, row.WorkEmail, row.PositionName, row.DepartmentName, row.DepartmentId, row.TerminatedOn))],
             found.Total,
             number,
             EmployeeAdministration.PageSize));

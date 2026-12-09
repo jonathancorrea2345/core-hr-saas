@@ -57,6 +57,12 @@
             }
         </select>
 
+        <label for="status">@L["EmployeeStatusFilter"]</label>
+        <select id="status" name="status">
+            <option value="active" selected="@(!_terminated)">@L["StatusActive"]</option>
+            <option value="terminated" selected="@_terminated">@L["StatusTerminated"]</option>
+        </select>
+
         <button type="submit">@L["SearchButton"]</button>
     </form>
 
@@ -85,6 +91,10 @@
                             <th role="columnheader">@L["WorkEmail"]</th>
                             <th role="columnheader">@L["Position"]</th>
                             <th role="columnheader">@L["Department"]</th>
+                            @if (_terminated)
+                            {
+                                <th role="columnheader">@L["TerminatedOn"]</th>
+                            }
                         </tr>
                     </thead>
                     <tbody>
@@ -93,8 +103,12 @@
                             <tr role="row">
                                 <td role="cell" data-label="@L["EmployeeName"]"><a href="/employees/@employee.Id/edit">@($"{employee.LastName}, {employee.FirstName}")</a></td>
                                 <td role="cell" data-label="@L["WorkEmail"]">@employee.WorkEmail</td>
-                                <td role="cell" data-label="@L["Position"]">@employee.PositionName</td>
+                                <td role="cell" data-label="@L["Position"]">@(employee.PositionName ?? "—")</td>
                                 <td role="cell" data-label="@L["Department"]">@Department(employee)</td>
+                                @if (_terminated)
+                                {
+                                    <td role="cell" data-label="@L["TerminatedOn"]">@employee.TerminatedOn?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</td>
+                                }
                             </tr>
                         }
                     </tbody>
@@ -128,6 +142,7 @@
     private Guid? _departmentId;
     private Guid? _positionId;
     private int _page;
+    private bool _terminated;
     private bool _unavailable;
 
     // Read as text: an address edited by hand must not break the page.
@@ -144,6 +159,9 @@
     private string? Page { get; set; }
 
     [SupplyParameterFromQuery]
+    private string? Status { get; set; }
+
+    [SupplyParameterFromQuery]
     private string? Created { get; set; }
 
     [SupplyParameterFromQuery]
@@ -152,7 +170,7 @@
     [SupplyParameterFromQuery]
     private string? Error { get; set; }
 
-    private bool Filtered => _name is not null || _departmentId is not null || _positionId is not null;
+    private bool Filtered => _name is not null || _departmentId is not null || _positionId is not null || _terminated;
 
     private int LastPage => Math.Max(1, (_found!.Total + _found.PageSize - 1) / _found.PageSize);
 
@@ -161,6 +179,7 @@
         _name = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim();
         _departmentId = Guid.TryParse(DepartmentId, out var departmentId) ? departmentId : null;
         _positionId = Guid.TryParse(PositionId, out var positionId) ? positionId : null;
+        _terminated = Status == "terminated";
         _page = int.TryParse(Page, out var page) && page > 1 ? page : 1;
 
         var found = await Api.SearchEmployeesAsync(Query(_page), CancellationToken.None);
@@ -188,7 +207,8 @@
 
     // The name alone only if the department was created after the list of departments was read.
     private string Department(EmployeeSummary employee) =>
-        _departments.FirstOrDefault(department => department.Id == employee.DepartmentId).Path ?? employee.DepartmentName;
+        employee.DepartmentId is null ? "—" :
+        _departments.FirstOrDefault(department => department.Id == employee.DepartmentId).Path ?? employee.DepartmentName ?? "—";
 
     // False, after sending the user where it belongs, when the API did not give the data.
     private bool Accepted(ApiResult result)
@@ -230,6 +250,11 @@
         if (_positionId is not null)
         {
             parts.Add($"positionId={_positionId}");
+        }
+
+        if (_terminated)
+        {
+            parts.Add("status=terminated");
         }
 
         parts.Add($"page={page}");

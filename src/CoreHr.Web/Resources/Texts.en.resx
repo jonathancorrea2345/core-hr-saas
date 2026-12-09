@@ -176,6 +176,10 @@
   <data name="Position" xml:space="preserve"><value>Position</value></data>
   <data name="PreviousPage" xml:space="preserve"><value>Previous</value></data>
   <data name="SearchButton" xml:space="preserve"><value>Search</value></data>
+  <data name="EmployeeStatusFilter" xml:space="preserve"><value>Status</value></data>
+  <data name="StatusActive" xml:space="preserve"><value>Active</value></data>
+  <data name="StatusTerminated" xml:space="preserve"><value>Terminated</value></data>
+  <data name="TerminatedOn" xml:space="preserve"><value>Terminated on</value></data>
   <data name="WorkEmail" xml:space="preserve"><value>Work email</value></data>
   <data name="CheckFields" xml:space="preserve"><value>Check these fields: {0}.</value></data>
   <data name="ChooseOne" xml:space="preserve"><value>(choose one)</value></data>

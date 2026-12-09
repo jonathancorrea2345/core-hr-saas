@@ -113,6 +113,79 @@ public class EmployeesPageTests
         Assert.Contains("Total: 2", page);
     }
 
+    // ---- Status
+
+    private static void Leave(WebHarness web) =>
+        web.State.Employees.Add(new("Rosa", "Zapata", "rosa@andina.example", web.State.Positions[0].Id, web.State.Departments[0].Id)
+        {
+            TerminatedOn = new DateOnly(2026, 10, 1),
+        });
+
+    [Theory]
+    [InlineData("en", "Status", "Active", "Terminated", "Terminated on")]
+    [InlineData("es", "Estado", "Activos", "De baja", "Fecha de baja")]
+    public async Task The_status_filter_offers_active_and_terminated_and_starts_on_active(
+        string language, string label, string active, string terminated, string heading)
+    {
+        await using var web = new WebHarness();
+        Leave(web);
+        var client = await web.SignedInAsync(Hr, language);
+
+        var page = await WebHarness.GetAsync(client, "/employees");
+
+        Assert.Contains($"<label for=\"status\">{label}</label>", page);
+        Assert.Matches(new Regex($"<option value=\"active\" selected[^>]*>{active}</option>"), page);
+        Assert.Matches(new Regex($"<option value=\"terminated\"[^>]*>{terminated}</option>"), page);
+        Assert.DoesNotContain("Zapata", page);
+        Assert.DoesNotContain(heading, page);
+        Assert.Equal("?page=1", web.State.LastEmployeeQuery);
+    }
+
+    [Fact]
+    public async Task Terminated_employees_are_listed_without_position_or_department_and_with_the_day_they_left()
+    {
+        await using var web = new WebHarness();
+        Leave(web);
+        var client = await web.SignedInAsync(Hr);
+
+        var page = await WebHarness.GetAsync(client, "/employees?name=Rosa&status=terminated");
+
+        Assert.Equal("?name=Rosa&status=terminated&page=1", web.State.LastEmployeeQuery);
+        Assert.Matches(new Regex("<option value=\"terminated\" selected"), page);
+        Assert.Matches(new Regex("Zapata, Rosa.*?rosa@andina.example.*?—.*?—.*?2026-10-01", RegexOptions.Singleline), page);
+        Assert.Contains("Terminated on", page);
+        Assert.Contains("Total: 1", page);
+        Assert.Contains("class=\"clear-filters\"", page);
+        Assert.DoesNotContain("Gómez", page);
+    }
+
+    [Fact]
+    public async Task The_terminated_filter_alone_counts_as_a_filter_and_keeps_its_pages()
+    {
+        await using var web = new WebHarness();
+        Leave(web);
+        var client = await web.SignedInAsync(Hr);
+
+        var page = await WebHarness.GetAsync(client, "/employees?status=terminated");
+
+        Assert.Contains("class=\"clear-filters\"", page);
+        Assert.Contains("Zapata, Rosa", page);
+    }
+
+    [Fact]
+    public async Task A_status_that_is_not_known_is_ignored()
+    {
+        await using var web = new WebHarness();
+        Leave(web);
+        var client = await web.SignedInAsync(Hr);
+
+        var page = await WebHarness.GetAsync(client, "/employees?status=everyone");
+
+        Assert.Equal("?page=1", web.State.LastEmployeeQuery);
+        Assert.Contains("Total: 2", page);
+        Assert.DoesNotContain("Zapata", page);
+    }
+
     // ---- Pages
 
     [Fact]

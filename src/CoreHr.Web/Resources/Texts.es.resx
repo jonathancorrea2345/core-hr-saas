@@ -176,6 +176,10 @@
   <data name="Position" xml:space="preserve"><value>Cargo</value></data>
   <data name="PreviousPage" xml:space="preserve"><value>Anterior</value></data>
   <data name="SearchButton" xml:space="preserve"><value>Buscar</value></data>
+  <data name="EmployeeStatusFilter" xml:space="preserve"><value>Estado</value></data>
+  <data name="StatusActive" xml:space="preserve"><value>Activos</value></data>
+  <data name="StatusTerminated" xml:space="preserve"><value>De baja</value></data>
+  <data name="TerminatedOn" xml:space="preserve"><value>Fecha de baja</value></data>
   <data name="WorkEmail" xml:space="preserve"><value>Correo laboral</value></data>
   <data name="CheckFields" xml:space="preserve"><value>Revisa estos campos: {0}.</value></data>
   <data name="ChooseOne" xml:space="preserve"><value>(elige uno)</value></data>
