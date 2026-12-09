@@ -70,11 +70,15 @@ La API SHALL listar los empleados de la empresa por páginas de 20, ordenados po
 - **THEN** solo recibe esos, sin cargo ni departamento
 
 ### Requirement: Acceso solo para HR
-Solo el rol HR SHALL acceder a los empleados, en la API y en la web.
+Solo el rol HR SHALL administrar a los empleados, en la API y en la web: crear, editar completos, dar de baja, reingresar y ver el historial. El Manager y el Employee SHALL acceder solo a las vistas de `employee-access`, y los demás roles MUST NOT acceder a los empleados.
 
 #### Scenario: Otros roles
-- **WHEN** un Platform Admin, Company Admin, Manager o Employee pide empleados
+- **WHEN** un Platform Admin o un Company Admin pide empleados
 - **THEN** recibe 403, y sin sesión 401
+
+#### Scenario: Administración de empleados
+- **WHEN** un Manager o un Employee intenta crear, editar completo, dar de baja, reingresar o ver el historial de un empleado
+- **THEN** recibe 403 y no cambia nada
 
 ### Requirement: Pantallas de empleados
 La web SHALL ofrecer a HR la lista con filtros y páginas, el alta y la edición, en español e inglés, cumpliendo `web-appearance` en 1920 y 390 píxeles. Un rechazo SHALL mostrarse con su motivo conservando lo escrito, sin poner datos personales en la dirección.

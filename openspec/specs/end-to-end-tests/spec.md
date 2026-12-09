@@ -72,3 +72,10 @@ La suite SHALL verificar que HR da de baja a un jefe reasignando sus reportes y 
 #### Scenario: Baja y regreso
 - **WHEN** HR da de baja a un empleado que creó y luego lo reingresa
 - **THEN** desaparece de la lista de activos, vuelve a aparecer y su historial muestra ambos hechos
+
+### Requirement: Recorrido del Manager y del Employee
+La suite SHALL verificar que un Manager ve a su equipo sin datos personales y que un Employee ve su perfil y edita su contacto, e incluir esas pantallas en la comprobación de 390 píxeles.
+
+#### Scenario: Equipo y perfil
+- **WHEN** HR da de alta a un Manager con un reporte, ambos con cuenta, y cada uno inicia sesión
+- **THEN** el Manager ve a su reporte sin su teléfono y el Employee edita el suyo y lo ve guardado
