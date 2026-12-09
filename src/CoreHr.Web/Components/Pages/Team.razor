@@ -1,0 +1,111 @@
+@page "/team"
+@attribute [Authorize(Policy = SignInEndpoints.ManagerPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.Employees
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["MyTeam"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6 wide-card" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["MyTeam"]</MudText>
+
+    @if (_unavailable)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    @if (_found is not null)
+    {
+        @if (_found.Total == 0)
+        {
+            <p>@L["EmptyTeam"]</p>
+        }
+        else
+        {
+            <p class="employee-total">@L["EmployeeTotal", _found.Total]</p>
+
+            <div class="table-scroll">
+                <table class="data-table team-list" role="table">
+                    <thead>
+                        <tr role="row">
+                            <th role="columnheader">@L["EmployeeName"]</th>
+                            <th role="columnheader">@L["WorkEmail"]</th>
+                            <th role="columnheader">@L["Position"]</th>
+                            <th role="columnheader">@L["Department"]</th>
+                            <th role="columnheader">@L["HistoryManager"]</th>
+                            <th role="columnheader">@L["EmployeeHireDate"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var member in _found.Items)
+                        {
+                            <tr role="row">
+                                <td role="cell" data-label="@L["EmployeeName"]">@($"{member.LastName}, {member.FirstName}")</td>
+                                <td role="cell" data-label="@L["WorkEmail"]">@member.WorkEmail</td>
+                                <td role="cell" data-label="@L["Position"]">@(member.PositionName ?? "—")</td>
+                                <td role="cell" data-label="@L["Department"]">@(member.DepartmentName ?? "—")</td>
+                                <td role="cell" data-label="@L["HistoryManager"]">@(member.ManagerName ?? "—")</td>
+                                <td role="cell" data-label="@L["EmployeeHireDate"]">@member.HireDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (LastPage > 1 || _page > 1)
+            {
+                <nav class="pager" aria-label="@L["Pages"]">
+                    @if (_page > 1)
+                    {
+                        <a href="/team?page=@Math.Min(_page - 1, LastPage)">@L["PreviousPage"]</a>
+                    }
+                    <span>@L["PageOf", _page, LastPage]</span>
+                    @if (_page < LastPage)
+                    {
+                        <a href="/team?page=@(_page + 1)">@L["NextPage"]</a>
+                    }
+                </nav>
+            }
+        }
+    }
+</MudPaper>
+
+@code {
+    private TeamListResponse? _found;
+    private int _page;
+    private bool _unavailable;
+
+    // Read as text: an address edited by hand must not break the page.
+    [SupplyParameterFromQuery]
+    private string? Page { get; set; }
+
+    private int LastPage => Math.Max(1, (_found!.Total + _found.PageSize - 1) / _found.PageSize);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _page = int.TryParse(Page, out var page) && page > 1 ? page : 1;
+
+        var found = await Api.GetTeamAsync(_page, CancellationToken.None);
+        switch (found.Status)
+        {
+            case ApiStatus.Success:
+                _found = found.Value;
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+    }
+}

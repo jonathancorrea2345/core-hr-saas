@@ -236,6 +236,8 @@
   <data name="EmployeeLeftOn" xml:space="preserve"><value>Este empleado dejó la empresa el {0}, por lo que su registro no se puede editar.</value></data>
   <data name="BackToEmployees" xml:space="preserve"><value>Volver a empleados</value></data>
   <data name="EmployeeTerminated" xml:space="preserve"><value>El empleado fue dado de baja.</value></data>
+  <data name="MyTeam" xml:space="preserve"><value>Mi equipo</value></data>
+  <data name="EmptyTeam" xml:space="preserve"><value>Todavía no hay nadie en tu equipo.</value></data>
   <data name="EmployeeRehired" xml:space="preserve"><value>El empleado fue reingresado.</value></data>
   <data name="RehireEmployee" xml:space="preserve"><value>Reingresar al empleado</value></data>
   <data name="RehireDate" xml:space="preserve"><value>Fecha de reingreso</value></data>

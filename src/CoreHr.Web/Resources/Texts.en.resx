@@ -236,6 +236,8 @@
   <data name="EmployeeLeftOn" xml:space="preserve"><value>This employee left the company on {0}, so the record cannot be edited.</value></data>
   <data name="BackToEmployees" xml:space="preserve"><value>Back to employees</value></data>
   <data name="EmployeeTerminated" xml:space="preserve"><value>The employee was terminated.</value></data>
+  <data name="MyTeam" xml:space="preserve"><value>My team</value></data>
+  <data name="EmptyTeam" xml:space="preserve"><value>Nobody is in your team yet.</value></data>
   <data name="EmployeeRehired" xml:space="preserve"><value>The employee was rehired.</value></data>
   <data name="RehireEmployee" xml:space="preserve"><value>Rehire employee</value></data>
   <data name="RehireDate" xml:space="preserve"><value>Rehire date</value></data>

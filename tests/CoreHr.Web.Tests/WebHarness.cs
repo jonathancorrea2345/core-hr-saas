@@ -23,6 +23,7 @@ internal sealed class FakeApiState
         ["new-admin@andina.example"] = new("CompanyAdmin", "Andina Foods", true),
         ["employee@andina.example"] = new("Employee", "Andina Foods", false),
         ["hr@andina.example"] = new("Hr", "Andina Foods", false),
+        ["manager@andina.example"] = new("Manager", "Andina Foods", false),
     };
 
     /// <summary>Accounts whose session the API rejects with 401, as when the company is suspended.</summary>
@@ -135,6 +136,9 @@ internal sealed class FakeApiState
 
     /// <summary>The last rehire sent to the API.</summary>
     public CoreHr.Contracts.Employees.RehireRequest? LastRehire { get; set; }
+
+    /// <summary>The people of the team of the manager that the API lists.</summary>
+    public List<CoreHr.Contracts.Employees.TeamMemberResponse> Team { get; } = [];
 
     /// <summary>The query of the last search of employees.</summary>
     public string? LastEmployeeQuery { get; set; }
@@ -464,6 +468,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 "/auth/change-password" => await ChangePasswordAsync(request, email, account, token),
                 "/company" => await ConfigurationAsync(request, account, token),
                 _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, email, account, path, token),
+                "/team" => TeamPage(request, account),
                 _ when path == "/employees" || path.StartsWith("/employees/", StringComparison.Ordinal) => await EmployeesAsync(request, account, path, token),
                 _ when path == "/departments" || path.StartsWith("/departments/", StringComparison.Ordinal) => await DepartmentsAsync(request, account, path, token),
                 _ when path == "/positions" || path.StartsWith("/positions/", StringComparison.Ordinal) => await PositionsAsync(request, account, path, token),
@@ -947,6 +952,20 @@ internal sealed partial class WebHarness : IAsyncDisposable
             employee.History.Insert(0, new(body.TerminatedOn!.Value, string.Empty, string.Empty, null, "termination", body.Reason));
 
             return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        private HttpResponseMessage TeamPage(HttpRequestMessage request, FakeApiState.FakeAccount account)
+        {
+            if (account.Role != "Manager")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri!.Query);
+            var page = query.TryGetValue("page", out var typed) ? int.Parse(typed.ToString(), System.Globalization.CultureInfo.InvariantCulture) : 1;
+
+            return Json(new CoreHr.Contracts.Employees.TeamListResponse(
+                [.. state.Team.Skip((page - 1) * 20).Take(20)], state.Team.Count, page, 20));
         }
 
         private async Task<HttpResponseMessage> RehireEmployeeAsync(
