@@ -82,6 +82,17 @@ public class TerminationTests
         Assert.True(Termination.TryReadReason(typed, out var reason));
         Assert.Equal(expected, reason);
     }
+    [Theory]
+    [InlineData(TerminationReason.Resignation, "resignation")]
+    [InlineData(TerminationReason.ContractEnd, "contract_end")]
+    [InlineData(TerminationReason.Other, "other")]
+    public void A_reason_is_named_as_the_API_names_it(TerminationReason reason, string expected)
+    {
+        Assert.Equal(expected, Termination.NameOf(reason));
+        Assert.True(Termination.TryReadReason(Termination.NameOf(reason), out var back));
+        Assert.Equal(reason, back);
+    }
+
 
     [Theory]
     [InlineData(null)]

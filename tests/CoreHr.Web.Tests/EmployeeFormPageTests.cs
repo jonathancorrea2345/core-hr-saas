@@ -430,7 +430,7 @@ public class EmployeeFormPageTests
     }
 }
 
-file static class LocationExtensions
+internal static class LocationExtensions
 {
     // A redirect from a page is absolute and one from an endpoint is not.
     public static string PathAndQuery(this Uri location) =>

@@ -221,4 +221,27 @@
   <data name="HistoryManager" xml:space="preserve">
     <value>Manager</value>
   </data>
+  <data name="TerminateEmployee" xml:space="preserve"><value>Terminate employee</value></data>
+  <data name="TerminationWarning" xml:space="preserve"><value>The employee will lose their position, department and manager. Their record is kept.</value></data>
+  <data name="TerminationDate" xml:space="preserve"><value>Termination date</value></data>
+  <data name="TerminationReason" xml:space="preserve"><value>Reason</value></data>
+  <data name="TerminationNewManager" xml:space="preserve"><value>New manager's work email</value></data>
+  <data name="TerminationNewManagerHint" xml:space="preserve"><value>Required when the employee has direct reports: they all move to this person.</value></data>
+  <data name="ConfirmTermination" xml:space="preserve"><value>Confirm termination</value></data>
+  <data name="TerminationRejected" xml:space="preserve"><value>The termination could not be saved.</value></data>
+  <data name="TerminationManagerNotAllowed" xml:space="preserve"><value>The new manager cannot be the employee or someone who reports to a direct report.</value></data>
+  <data name="EmployeeAlreadyLeft" xml:space="preserve"><value>{0} already left the company.</value></data>
+  <data name="EmployeeAlreadyLeftShort" xml:space="preserve"><value>The employee already left the company.</value></data>
+  <data name="EmployeeLeftShort" xml:space="preserve"><value>The employee already left the company.</value></data>
+  <data name="EmployeeLeftOn" xml:space="preserve"><value>This employee left the company on {0}, so the record cannot be edited.</value></data>
+  <data name="BackToEmployees" xml:space="preserve"><value>Back to employees</value></data>
+  <data name="EmployeeTerminated" xml:space="preserve"><value>The employee was terminated.</value></data>
+  <data name="HistoryTermination" xml:space="preserve"><value>Termination</value></data>
+  <data name="HistoryTerminationOf" xml:space="preserve"><value>Left the company ({0})</value></data>
+  <data name="Reason_resignation" xml:space="preserve"><value>Resignation</value></data>
+  <data name="Reason_dismissal" xml:space="preserve"><value>Dismissal</value></data>
+  <data name="Reason_contract_end" xml:space="preserve"><value>End of contract</value></data>
+  <data name="Reason_retirement" xml:space="preserve"><value>Retirement</value></data>
+  <data name="Reason_death" xml:space="preserve"><value>Death</value></data>
+  <data name="Reason_other" xml:space="preserve"><value>Other</value></data>
 </root>

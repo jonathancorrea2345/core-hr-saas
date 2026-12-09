@@ -14,7 +14,11 @@
 <MudPaper Class="pa-6 wide-card" Elevation="1">
     <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["Employees"]</MudText>
 
-    @if (Created == "true")
+    @if (Terminated == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["EmployeeTerminated"]</MudAlert>
+    }
+    else if (Created == "true")
     {
         <MudAlert Severity="Severity.Success" Class="mb-4">@L["EmployeeRegistered"]</MudAlert>
     }
@@ -163,6 +167,9 @@
 
     [SupplyParameterFromQuery]
     private string? Created { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Terminated { get; set; }
 
     [SupplyParameterFromQuery]
     private string? Saved { get; set; }

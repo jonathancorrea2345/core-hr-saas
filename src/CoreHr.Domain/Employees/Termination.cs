@@ -31,6 +31,17 @@ public static class Termination
         return known;
     }
 
+    /// <summary>The name of a reason as the API gives it: lower case with underscores.</summary>
+    public static string NameOf(TerminationReason reason) => reason switch
+    {
+        TerminationReason.Resignation => "resignation",
+        TerminationReason.Dismissal => "dismissal",
+        TerminationReason.ContractEnd => "contract_end",
+        TerminationReason.Retirement => "retirement",
+        TerminationReason.Death => "death",
+        _ => "other",
+    };
+
     /// <summary>
     /// Whether the termination can take effect on <paramref name="date"/>: not in the future, not before the hire date,
     /// not before the last entry of the history and not before the last change of the direct reports.

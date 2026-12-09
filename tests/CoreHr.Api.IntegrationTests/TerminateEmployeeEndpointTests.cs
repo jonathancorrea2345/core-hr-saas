@@ -428,6 +428,20 @@ public sealed class TerminateEmployeeEndpointTests(DatabaseFixture database)
         Assert.Equal((0, 0), (response.Total, response.Items.Count));
     }
 
+    [Fact]
+    public async Task The_history_of_whoever_left_shows_the_termination_first_with_its_date_and_reason()
+    {
+        var hr = await HrAsync();
+        var ana = await CreateAsync(hr, Person(hr, "Ana"));
+        await TerminateAsync(hr, ana.Id, new TerminationRequest(Today, "retirement"));
+
+        var history = await HistoryAsync(hr, ana.Id);
+
+        Assert.Equal(2, history.Count);
+        Assert.Equal((Today, "termination", "retirement"), (history[0].EffectiveFrom, history[0].Kind, history[0].Reason));
+        Assert.Equal(("assignment", null), (history[1].Kind, history[1].Reason));
+    }
+
     private static async Task<EmployeeListResponse> ListAsync(Hr hr, string query) =>
         (await hr.Client.GetFromJsonAsync<EmployeeListResponse>($"{Path}?{query}"))!;
 

@@ -32,7 +32,12 @@
         <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
     }
 
-    @if (Model is not null)
+    @if (_leftOn is { } leftOn)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4">@L["EmployeeLeftOn", leftOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)]</MudAlert>
+        <a href="/employees?status=terminated">@L["BackToEmployees"]</a>
+    }
+    else if (Model is not null)
     {
         @* A plain server form: a rejection comes back with what was typed, and none of it goes through the address. *@
         <EditForm Model="Model" FormName="employee" OnSubmit="SubmitAsync" class="sign-in-form">
@@ -118,6 +123,10 @@
 
             <button type="submit">@L["Save"]</button>
             <a href="/employees">@L["Cancel"]</a>
+            @if (Id is not null)
+            {
+                <a class="danger-link" href="/employees/@Id/terminate">@L["TerminateEmployee"]</a>
+            }
         </EditForm>
     }
 </MudPaper>
@@ -141,9 +150,16 @@
                     {
                         <tr role="row">
                             <td role="cell" data-label="@L["HistoryFrom"]">@entry.EffectiveFrom.ToString("d")</td>
-                            <td role="cell" data-label="@L["Position"]">@entry.PositionName</td>
-                            <td role="cell" data-label="@L["Department"]">@entry.DepartmentPath</td>
-                            <td role="cell" data-label="@L["HistoryManager"]">@(entry.ManagerName ?? "—")</td>
+                            @if (entry.Kind == EmployeeHistoryEntry.TerminationKind)
+                            {
+                                <td role="cell" colspan="3" data-label="@L["HistoryTermination"]">@L["HistoryTerminationOf", L["Reason_" + entry.Reason]]</td>
+                            }
+                            else
+                            {
+                                <td role="cell" data-label="@L["Position"]">@entry.PositionName</td>
+                                <td role="cell" data-label="@L["Department"]">@entry.DepartmentPath</td>
+                                <td role="cell" data-label="@L["HistoryManager"]">@(entry.ManagerName ?? "—")</td>
+                            }
                         </tr>
                     }
                 </tbody>
@@ -179,6 +195,7 @@
     private string? _problem;
     private bool _unavailable;
     private bool _stale;
+    private DateOnly? _leftOn;
 
     [Parameter]
     public Guid? Id { get; set; }
@@ -205,6 +222,7 @@
                     return;
                 }
 
+                _leftOn = current.Value!.TerminatedOn;
                 Model = EmployeeForm.From(current.Value!);
             }
         }
@@ -271,6 +289,7 @@
         EmployeeProblem.DuplicateDocumentTitle => L["DuplicateEmployeeDocument"],
         EmployeeProblem.DuplicateWorkEmailTitle => L["DuplicateEmployeeWorkEmail"],
         EmployeeProblem.ReportingCycleTitle => L["ReportingCycle"],
+        EmployeeProblem.TerminatedTitle => L["EmployeeLeftShort"],
         _ when result.InvalidFields is { Count: > 0 } fields => L["CheckFields", string.Join(", ", fields
             .Where(FieldTexts.ContainsKey)
             .OrderBy(field => FieldTexts.Keys.ToList().IndexOf(field))

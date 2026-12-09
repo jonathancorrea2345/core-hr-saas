@@ -130,6 +130,9 @@ internal sealed class FakeApiState
     /// <summary>The effective date received with the last employee saved.</summary>
     public DateOnly? LastEffectiveFrom { get; set; }
 
+    /// <summary>The last termination sent to the API.</summary>
+    public CoreHr.Contracts.Employees.TerminationRequest? LastTermination { get; set; }
+
     /// <summary>The query of the last search of employees.</summary>
     public string? LastEmployeeQuery { get; set; }
 
@@ -762,6 +765,11 @@ internal sealed partial class WebHarness : IAsyncDisposable
                     return Problem(HttpStatusCode.NotFound, CoreHr.Contracts.Employees.EmployeeProblem.NotFoundTitle);
                 }
 
+                if (segments is [_, "termination"] && request.Method == HttpMethod.Post)
+                {
+                    return await TerminateEmployeeAsync(request, employee, token);
+                }
+
                 if (segments is [_, "history"])
                 {
                     return Json(employee.History);
@@ -898,13 +906,48 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 : new HttpResponseMessage(HttpStatusCode.NoContent);
         }
 
+        private async Task<HttpResponseMessage> TerminateEmployeeAsync(
+            HttpRequestMessage request, FakeApiState.FakeEmployee employee, CancellationToken token)
+        {
+            var body = (await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Employees.TerminationRequest>(token))!;
+            state.LastTermination = body;
+            if (state.RejectedFields.Length > 0)
+            {
+                return new HttpResponseMessage(HttpStatusCode.BadRequest)
+                {
+                    Content = JsonContent.Create(new
+                    {
+                        title = CoreHr.Contracts.Employees.EmployeeProblem.InvalidTitle,
+                        status = 400,
+                        errors = state.RejectedFields.ToDictionary(field => field, _ => new[] { "Not valid." }),
+                    }),
+                };
+            }
+
+            if (body.Version != employee.Version)
+            {
+                return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Employees.EmployeeProblem.StaleTitle);
+            }
+
+            if (employee.TerminatedOn is not null)
+            {
+                return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Employees.EmployeeProblem.TerminatedTitle);
+            }
+
+            employee.TerminatedOn = body.TerminatedOn;
+            employee.Version++;
+            employee.History.Insert(0, new(body.TerminatedOn!.Value, string.Empty, string.Empty, null, "termination", body.Reason));
+
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
         private CoreHr.Contracts.Employees.EmployeeResponse Detail(FakeApiState.FakeEmployee e)
         {
             var manager = state.Employees.SingleOrDefault(other => other.Id == e.ManagerId);
 
             return new(e.Id, e.FirstName, e.LastName, e.DocumentTypeId, e.DocumentNumber, e.WorkEmail, e.HireDate, e.PositionId,
                 e.DepartmentId, e.Phone, e.PersonalEmail, e.Address, e.Version, manager?.WorkEmail,
-                manager is null ? null : $"{manager.FirstName} {manager.LastName}", state.Today);
+                manager is null ? null : $"{manager.FirstName} {manager.LastName}", state.Today, e.TerminatedOn);
         }
 
         private async Task<HttpResponseMessage> DepartmentsAsync(

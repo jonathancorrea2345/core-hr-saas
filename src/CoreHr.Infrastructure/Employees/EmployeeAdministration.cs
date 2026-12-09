@@ -53,7 +53,8 @@ public sealed record EmployeeRow(
     Guid Id, string FirstName, string LastName, string WorkEmail, string? PositionName, string? DepartmentName, Guid? DepartmentId,
     DateOnly? TerminatedOn = null);
 
-public sealed record EmployeeHistoryRow(DateOnly EffectiveFrom, string PositionName, string DepartmentPath, string? ManagerName);
+public sealed record EmployeeHistoryRow(
+    DateOnly EffectiveFrom, string PositionName, string DepartmentPath, string? ManagerName, string? TerminationReason = null);
 
 public sealed record EmployeePage(IReadOnlyList<EmployeeRow> Rows, int Total);
 
@@ -152,11 +153,20 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
                 select new { entry, manager })
             .ToListAsync(cancellationToken);
 
-        return [.. rows.Select(row => new EmployeeHistoryRow(
-            row.entry.EffectiveFrom,
-            row.entry.PositionName,
-            row.entry.DepartmentPath,
-            row.manager is null ? null : $"{row.manager.FirstName} {row.manager.LastName}"))];
+        var terminations = await context.EmployeeTerminations
+            .Where(termination => termination.EmployeeId == employeeId)
+            .ToListAsync(cancellationToken);
+
+        // A termination goes before an entry of the same day: it is what happened last.
+        return [.. terminations
+            .Select(termination => new EmployeeHistoryRow(
+                termination.TerminatedOn, string.Empty, string.Empty, null, Termination.NameOf(termination.Reason)))
+            .Concat(rows.Select(row => new EmployeeHistoryRow(
+                row.entry.EffectiveFrom,
+                row.entry.PositionName,
+                row.entry.DepartmentPath,
+                row.manager is null ? null : $"{row.manager.FirstName} {row.manager.LastName}")))
+            .OrderByDescending(row => row.EffectiveFrom)];
     }
 
     /// <param name="managerEmail">The work email of the manager, as typed; blank for none.</param>

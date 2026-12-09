@@ -60,7 +60,9 @@ internal static class EmployeeEndpoints
     private static async Task<IResult> HistoryAsync(Guid id, EmployeeAdministration administration, CancellationToken cancellationToken) =>
         await administration.HistoryAsync(id, cancellationToken) is { } rows
             ? Results.Ok(rows.Select(row => new EmployeeHistoryEntry(
-                row.EffectiveFrom, row.PositionName, row.DepartmentPath, row.ManagerName)))
+                row.EffectiveFrom, row.PositionName, row.DepartmentPath, row.ManagerName,
+                row.TerminationReason is null ? EmployeeHistoryEntry.AssignmentKind : EmployeeHistoryEntry.TerminationKind,
+                row.TerminationReason)))
             : Answer(new EmployeeResult(EmployeeStatus.NotFound));
 
     private static async Task<IResult> CreateAsync(

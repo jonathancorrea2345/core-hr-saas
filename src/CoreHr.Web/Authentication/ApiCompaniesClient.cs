@@ -119,6 +119,9 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
     public async Task<ApiResult> UpdateEmployeeAsync(Guid id, EmployeeRequest request, CancellationToken cancellationToken) =>
         await SendAsync<object>(HttpMethod.Put, $"/employees/{id}", request, cancellationToken);
 
+    public async Task<ApiResult> TerminateEmployeeAsync(Guid id, TerminationRequest request, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Post, $"/employees/{id}/termination", request, cancellationToken);
+
     public Task<ApiResult<IReadOnlyList<PositionResponse>>> ListPositionsAsync(CancellationToken cancellationToken) =>
         SendAsync<IReadOnlyList<PositionResponse>>(HttpMethod.Get, "/positions", null, cancellationToken);
 

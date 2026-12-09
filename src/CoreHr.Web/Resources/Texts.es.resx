@@ -221,4 +221,27 @@
   <data name="HistoryManager" xml:space="preserve">
     <value>Jefe</value>
   </data>
+  <data name="TerminateEmployee" xml:space="preserve"><value>Dar de baja al empleado</value></data>
+  <data name="TerminationWarning" xml:space="preserve"><value>El empleado perderá su cargo, departamento y jefe. Su registro se conserva.</value></data>
+  <data name="TerminationDate" xml:space="preserve"><value>Fecha de baja</value></data>
+  <data name="TerminationReason" xml:space="preserve"><value>Motivo</value></data>
+  <data name="TerminationNewManager" xml:space="preserve"><value>Correo laboral del nuevo jefe</value></data>
+  <data name="TerminationNewManagerHint" xml:space="preserve"><value>Obligatorio si el empleado tiene reportes directos: todos pasan a esta persona.</value></data>
+  <data name="ConfirmTermination" xml:space="preserve"><value>Confirmar la baja</value></data>
+  <data name="TerminationRejected" xml:space="preserve"><value>No se pudo guardar la baja.</value></data>
+  <data name="TerminationManagerNotAllowed" xml:space="preserve"><value>El nuevo jefe no puede ser el empleado ni alguien que dependa de uno de sus reportes.</value></data>
+  <data name="EmployeeAlreadyLeft" xml:space="preserve"><value>{0} ya dejó la empresa.</value></data>
+  <data name="EmployeeAlreadyLeftShort" xml:space="preserve"><value>El empleado ya dejó la empresa.</value></data>
+  <data name="EmployeeLeftShort" xml:space="preserve"><value>El empleado ya dejó la empresa.</value></data>
+  <data name="EmployeeLeftOn" xml:space="preserve"><value>Este empleado dejó la empresa el {0}, por lo que su registro no se puede editar.</value></data>
+  <data name="BackToEmployees" xml:space="preserve"><value>Volver a empleados</value></data>
+  <data name="EmployeeTerminated" xml:space="preserve"><value>El empleado fue dado de baja.</value></data>
+  <data name="HistoryTermination" xml:space="preserve"><value>Baja</value></data>
+  <data name="HistoryTerminationOf" xml:space="preserve"><value>Dejó la empresa ({0})</value></data>
+  <data name="Reason_resignation" xml:space="preserve"><value>Renuncia</value></data>
+  <data name="Reason_dismissal" xml:space="preserve"><value>Despido</value></data>
+  <data name="Reason_contract_end" xml:space="preserve"><value>Fin de contrato</value></data>
+  <data name="Reason_retirement" xml:space="preserve"><value>Jubilación</value></data>
+  <data name="Reason_death" xml:space="preserve"><value>Fallecimiento</value></data>
+  <data name="Reason_other" xml:space="preserve"><value>Otro</value></data>
 </root>
