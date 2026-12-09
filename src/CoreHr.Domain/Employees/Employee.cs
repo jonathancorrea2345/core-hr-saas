@@ -94,9 +94,7 @@ public sealed class Employee
         Check(details.HireDate is not null, EmployeeFields.HireDate);
         Check(details.PositionId != Guid.Empty, EmployeeFields.Position);
         Check(details.DepartmentId != Guid.Empty, EmployeeFields.Department);
-        Check(IsAbsentOr(details.Phone, value => TextInput.Clean(value, MaxPhoneLength) is not null), EmployeeFields.Phone);
-        Check(IsAbsentOr(details.PersonalEmail, IsEmail), EmployeeFields.PersonalEmail);
-        Check(IsAbsentOr(details.Address, value => TextInput.Clean(value, MaxAddressLength) is not null), EmployeeFields.Address);
+        invalid.AddRange(InvalidContactFields(details.Phone, details.PersonalEmail, details.Address));
 
         return invalid;
 
@@ -107,6 +105,77 @@ public sealed class Employee
                 invalid.Add(field);
             }
         }
+    }
+
+    /// <summary>The contact fields that are not acceptable, named as in <see cref="EmployeeFields"/>. Each one is optional.</summary>
+    public static IReadOnlyList<string> InvalidContactFields(string? phone, string? personalEmail, string? address)
+    {
+        var invalid = new List<string>();
+        if (!IsAbsentOr(phone, value => TextInput.Clean(value, MaxPhoneLength) is not null))
+        {
+            invalid.Add(EmployeeFields.Phone);
+        }
+
+        if (!IsAbsentOr(personalEmail, IsEmail))
+        {
+            invalid.Add(EmployeeFields.PersonalEmail);
+        }
+
+        if (!IsAbsentOr(address, value => TextInput.Clean(value, MaxAddressLength) is not null))
+        {
+            invalid.Add(EmployeeFields.Address);
+        }
+
+        return invalid;
+    }
+
+    /// <summary>
+    /// Replaces the contact data, which is all that the employee may change of their own record, and says which fields
+    /// changed. Nothing changes when any field is invalid.
+    /// </summary>
+    public IReadOnlyList<EmployeeChange> EditContact(string? phone, string? personalEmail, string? address)
+    {
+        if (IsTerminated)
+        {
+            throw new InvalidOperationException("Someone who left cannot be edited.");
+        }
+
+        var invalid = InvalidContactFields(phone, personalEmail, address);
+        if (invalid.Count > 0)
+        {
+            // Only field names: the message may be logged, and the values are personal data.
+            throw new ArgumentException($"Invalid fields: {string.Join(", ", invalid)}.", nameof(phone));
+        }
+
+        var nextPhone = TextInput.Clean(phone, MaxPhoneLength);
+        var nextEmail = TextInput.CleanIdentifier(personalEmail, MaxEmailLength);
+        var nextAddress = TextInput.Clean(address, MaxAddressLength);
+
+        var changes = new List<EmployeeChange>();
+        if (Phone != nextPhone)
+        {
+            changes.Add(new EmployeeChange(EmployeeFields.Phone));
+        }
+
+        if (PersonalEmail != nextEmail)
+        {
+            changes.Add(new EmployeeChange(EmployeeFields.PersonalEmail));
+        }
+
+        if (Address != nextAddress)
+        {
+            changes.Add(new EmployeeChange(EmployeeFields.Address));
+        }
+
+        if (changes.Count > 0)
+        {
+            Phone = nextPhone;
+            PersonalEmail = nextEmail;
+            Address = nextAddress;
+            Version++;
+        }
+
+        return changes;
     }
 
     /// <summary>

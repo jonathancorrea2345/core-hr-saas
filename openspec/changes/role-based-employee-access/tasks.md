@@ -11,7 +11,7 @@
 
 ## 3. Employee
 
-- [ ] 3.1 `/me` (consulta y edición de contacto) con versión y auditoría; verificar con pruebas de integración (campos ignorados, 409, baja, 403, auditoría)
+- [x] 3.1 `/me` (consulta y edición de contacto) con versión y auditoría; verificar con pruebas de integración (campos ignorados, 409, baja, 403, auditoría)
 - [ ] 3.2 Pantalla «Mi perfil» y `docs/design.md`; verificar con pruebas de la web y en el navegador a 1920 y 390 px
 
 ## 4. Recorrido y cierre
