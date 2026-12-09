@@ -36,6 +36,7 @@
     {
         <MudAlert Severity="Severity.Info" Class="mb-4">@L["EmployeeLeftOn", leftOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)]</MudAlert>
         <a href="/employees?status=terminated">@L["BackToEmployees"]</a>
+        <a class="d-block" href="/employees/@Id/rehire">@L["RehireEmployee"]</a>
     }
     else if (Model is not null)
     {

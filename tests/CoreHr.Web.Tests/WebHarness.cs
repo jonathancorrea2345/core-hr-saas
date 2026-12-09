@@ -133,6 +133,9 @@ internal sealed class FakeApiState
     /// <summary>The last termination sent to the API.</summary>
     public CoreHr.Contracts.Employees.TerminationRequest? LastTermination { get; set; }
 
+    /// <summary>The last rehire sent to the API.</summary>
+    public CoreHr.Contracts.Employees.RehireRequest? LastRehire { get; set; }
+
     /// <summary>The query of the last search of employees.</summary>
     public string? LastEmployeeQuery { get; set; }
 
@@ -770,6 +773,11 @@ internal sealed partial class WebHarness : IAsyncDisposable
                     return await TerminateEmployeeAsync(request, employee, token);
                 }
 
+                if (segments is [_, "rehire"] && request.Method == HttpMethod.Post)
+                {
+                    return await RehireEmployeeAsync(request, employee, token);
+                }
+
                 if (segments is [_, "history"])
                 {
                     return Json(employee.History);
@@ -937,6 +945,54 @@ internal sealed partial class WebHarness : IAsyncDisposable
             employee.TerminatedOn = body.TerminatedOn;
             employee.Version++;
             employee.History.Insert(0, new(body.TerminatedOn!.Value, string.Empty, string.Empty, null, "termination", body.Reason));
+
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        private async Task<HttpResponseMessage> RehireEmployeeAsync(
+            HttpRequestMessage request, FakeApiState.FakeEmployee employee, CancellationToken token)
+        {
+            var body = (await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Employees.RehireRequest>(token))!;
+            state.LastRehire = body;
+            if (state.RejectedFields.Length > 0)
+            {
+                return new HttpResponseMessage(HttpStatusCode.BadRequest)
+                {
+                    Content = JsonContent.Create(new
+                    {
+                        title = CoreHr.Contracts.Employees.EmployeeProblem.InvalidTitle,
+                        status = 400,
+                        errors = state.RejectedFields.ToDictionary(field => field, _ => new[] { "Not valid." }),
+                    }),
+                };
+            }
+
+            if (body.Version != employee.Version)
+            {
+                return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Employees.EmployeeProblem.StaleTitle);
+            }
+
+            if (employee.TerminatedOn is null)
+            {
+                return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Employees.EmployeeProblem.NotTerminatedTitle);
+            }
+
+            var manager = state.Employees.SingleOrDefault(e => string.Equals(e.WorkEmail, body.ManagerEmail, StringComparison.OrdinalIgnoreCase));
+            if (employee.TerminatedOn == body.RehiredOn)
+            {
+                employee.History.RemoveAll(entry => entry.Kind == CoreHr.Contracts.Employees.EmployeeHistoryEntry.TerminationKind);
+            }
+
+            employee.TerminatedOn = null;
+            employee.PositionId = body.PositionId!.Value;
+            employee.DepartmentId = body.DepartmentId!.Value;
+            employee.ManagerId = manager?.Id;
+            employee.Version++;
+            employee.History.Insert(0, new(
+                body.RehiredOn!.Value,
+                state.Positions.Single(p => p.Id == body.PositionId).Name,
+                state.Departments.Single(d => d.Id == body.DepartmentId).Name,
+                manager is null ? null : $"{manager.FirstName} {manager.LastName}"));
 
             return new HttpResponseMessage(HttpStatusCode.NoContent);
         }

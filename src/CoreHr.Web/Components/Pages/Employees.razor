@@ -18,6 +18,10 @@
     {
         <MudAlert Severity="Severity.Success" Class="mb-4">@L["EmployeeTerminated"]</MudAlert>
     }
+    else if (Rehired == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["EmployeeRehired"]</MudAlert>
+    }
     else if (Created == "true")
     {
         <MudAlert Severity="Severity.Success" Class="mb-4">@L["EmployeeRegistered"]</MudAlert>
@@ -170,6 +174,9 @@
 
     [SupplyParameterFromQuery]
     private string? Terminated { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Rehired { get; set; }
 
     [SupplyParameterFromQuery]
     private string? Saved { get; set; }

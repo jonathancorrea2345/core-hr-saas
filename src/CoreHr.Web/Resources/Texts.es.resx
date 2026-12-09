@@ -236,6 +236,14 @@
   <data name="EmployeeLeftOn" xml:space="preserve"><value>Este empleado dejó la empresa el {0}, por lo que su registro no se puede editar.</value></data>
   <data name="BackToEmployees" xml:space="preserve"><value>Volver a empleados</value></data>
   <data name="EmployeeTerminated" xml:space="preserve"><value>El empleado fue dado de baja.</value></data>
+  <data name="EmployeeRehired" xml:space="preserve"><value>El empleado fue reingresado.</value></data>
+  <data name="RehireEmployee" xml:space="preserve"><value>Reingresar al empleado</value></data>
+  <data name="RehireDate" xml:space="preserve"><value>Fecha de reingreso</value></data>
+  <data name="ConfirmRehire" xml:space="preserve"><value>Confirmar el reingreso</value></data>
+  <data name="RehireWarning" xml:space="preserve"><value>El empleado vuelve con el mismo registro y la misma fecha de ingreso. Si la fecha de reingreso es la de la baja, la baja se anula y el cargo, departamento y jefe elegidos quedan como un cambio de ese día. Los antiguos reportes directos que fueron reasignados no vuelven.</value></data>
+  <data name="RehireRejected" xml:space="preserve"><value>No se pudo guardar el reingreso.</value></data>
+  <data name="EmployeeNotLeft" xml:space="preserve"><value>{0} no dejó la empresa.</value></data>
+  <data name="EmployeeNotLeftShort" xml:space="preserve"><value>El empleado no dejó la empresa.</value></data>
   <data name="HistoryTermination" xml:space="preserve"><value>Baja</value></data>
   <data name="HistoryTerminationOf" xml:space="preserve"><value>Dejó la empresa ({0})</value></data>
   <data name="Reason_resignation" xml:space="preserve"><value>Renuncia</value></data>

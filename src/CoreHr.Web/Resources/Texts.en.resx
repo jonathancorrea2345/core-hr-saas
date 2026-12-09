@@ -236,6 +236,14 @@
   <data name="EmployeeLeftOn" xml:space="preserve"><value>This employee left the company on {0}, so the record cannot be edited.</value></data>
   <data name="BackToEmployees" xml:space="preserve"><value>Back to employees</value></data>
   <data name="EmployeeTerminated" xml:space="preserve"><value>The employee was terminated.</value></data>
+  <data name="EmployeeRehired" xml:space="preserve"><value>The employee was rehired.</value></data>
+  <data name="RehireEmployee" xml:space="preserve"><value>Rehire employee</value></data>
+  <data name="RehireDate" xml:space="preserve"><value>Rehire date</value></data>
+  <data name="ConfirmRehire" xml:space="preserve"><value>Confirm rehire</value></data>
+  <data name="RehireWarning" xml:space="preserve"><value>The employee comes back with the same record and hire date. If the rehire date is the termination date, the termination is annulled and the chosen position, department and manager are recorded as a change of that day. Former direct reports who were reassigned do not come back.</value></data>
+  <data name="RehireRejected" xml:space="preserve"><value>The rehire could not be saved.</value></data>
+  <data name="EmployeeNotLeft" xml:space="preserve"><value>{0} has not left the company.</value></data>
+  <data name="EmployeeNotLeftShort" xml:space="preserve"><value>The employee has not left the company.</value></data>
   <data name="HistoryTermination" xml:space="preserve"><value>Termination</value></data>
   <data name="HistoryTerminationOf" xml:space="preserve"><value>Left the company ({0})</value></data>
   <data name="Reason_resignation" xml:space="preserve"><value>Resignation</value></data>
