@@ -617,7 +617,7 @@ public sealed class EmployeeEndpointTests(DatabaseFixture database, ITestOutputH
         var json = await hr.Client.GetStringAsync(Path);
 
         Assert.Equal(
-            new EmployeeSummary(created.Id, "Ana", "Restrepo", "ana@andina.example", "Analyst", "Sales", created.DepartmentId),
+            new EmployeeSummary(created.Id, "Ana", "Restrepo", "ana@andina.example", "Analyst", "Sales", created.DepartmentId!.Value),
             (await SearchAsync(hr, "")).Items.Single());
         Assert.DoesNotContain("AB-123", json);
         Assert.DoesNotContain("Calle 1", json);

@@ -70,6 +70,51 @@ public class TerminationTests
         Assert.False(Termination.AcceptsDate(Today, Today, hire, notStarted, null));
     }
 
+    [Theory]
+    [InlineData("resignation", TerminationReason.Resignation)]
+    [InlineData("dismissal", TerminationReason.Dismissal)]
+    [InlineData("contract_end", TerminationReason.ContractEnd)]
+    [InlineData("retirement", TerminationReason.Retirement)]
+    [InlineData("death", TerminationReason.Death)]
+    [InlineData("other", TerminationReason.Other)]
+    public void A_reason_is_read_by_its_name(string typed, TerminationReason expected)
+    {
+        Assert.True(Termination.TryReadReason(typed, out var reason));
+        Assert.Equal(expected, reason);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Resignation")]
+    [InlineData("quit")]
+    [InlineData("0")]
+    public void Anything_else_is_not_a_reason(string? typed)
+    {
+        Assert.False(Termination.TryReadReason(typed, out _));
+    }
+
+    [Fact]
+    public void Reassigning_a_manager_changes_it_and_bumps_the_version()
+    {
+        var employee = Hire();
+        var version = employee.Version;
+        var manager = Guid.NewGuid();
+
+        employee.ReassignManager(manager);
+
+        Assert.Equal((manager, version + 1), (employee.ManagerId, employee.Version));
+    }
+
+    [Fact]
+    public void Someone_terminated_cannot_get_a_manager()
+    {
+        var employee = Hire();
+        employee.Terminate(new DateOnly(2026, 12, 1));
+
+        Assert.Throws<InvalidOperationException>(() => employee.ReassignManager(Guid.NewGuid()));
+    }
+
     [Fact]
     public void The_known_reasons_are_the_six_of_the_spec()
     {

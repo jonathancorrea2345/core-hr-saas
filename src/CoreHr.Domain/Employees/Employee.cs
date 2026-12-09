@@ -212,6 +212,23 @@ public sealed class Employee
         Version++;
     }
 
+    /// <summary>Gives the employee another manager, as when theirs leaves the company.</summary>
+    public void ReassignManager(Guid? managerId)
+    {
+        if (IsTerminated)
+        {
+            throw new InvalidOperationException("Someone who left cannot get a manager.");
+        }
+
+        if (managerId == Id)
+        {
+            throw new InvalidOperationException("Nobody is their own manager.");
+        }
+
+        ManagerId = managerId;
+        Version++;
+    }
+
     /// <summary>Replaces the data and says which fields changed. Nothing changes when any field is invalid.</summary>
     public IReadOnlyList<EmployeeChange> Edit(EmployeeDetails details)
     {

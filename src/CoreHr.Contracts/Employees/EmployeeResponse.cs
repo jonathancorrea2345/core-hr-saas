@@ -8,12 +8,13 @@ public sealed record EmployeeResponse(
     string DocumentNumber,
     string WorkEmail,
     DateOnly HireDate,
-    Guid PositionId,
-    Guid DepartmentId,
+    Guid? PositionId,
+    Guid? DepartmentId,
     string? Phone,
     string? PersonalEmail,
     string? Address,
     int Version,
     string? ManagerEmail = null,
     string? ManagerName = null,
-    DateOnly Today = default);
+    DateOnly Today = default,
+    DateOnly? TerminatedOn = null);

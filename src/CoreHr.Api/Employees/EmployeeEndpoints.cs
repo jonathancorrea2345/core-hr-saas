@@ -18,6 +18,7 @@ internal static class EmployeeEndpoints
         employees.MapGet("/{id:guid}", GetAsync);
         employees.MapPut("/{id:guid}", EditAsync);
         employees.MapGet("/{id:guid}/history", HistoryAsync);
+        employees.MapPost("/{id:guid}/termination", TerminateAsync);
     }
 
     private static async Task<IResult> SearchAsync(
@@ -102,6 +103,38 @@ internal static class EmployeeEndpoints
             AccountId(user), id, version, details, request.ManagerEmail, request.EffectiveFrom, cancellationToken));
     }
 
+    private static async Task<IResult> TerminateAsync(
+        Guid id,
+        TerminationRequest request,
+        ClaimsPrincipal user,
+        EmployeeAdministration administration,
+        CancellationToken cancellationToken)
+    {
+        var invalid = new List<string>();
+        if (request.TerminatedOn is null)
+        {
+            invalid.Add(EmployeeFields.TerminatedOn);
+        }
+
+        if (!Termination.TryReadReason(request.Reason, out var reason))
+        {
+            invalid.Add(EmployeeFields.Reason);
+        }
+
+        if (request.Version is null)
+        {
+            invalid.Add("version");
+        }
+
+        if (invalid.Count > 0)
+        {
+            return Invalid(invalid, "The value is missing or not valid.");
+        }
+
+        return Answer(await administration.TerminateAsync(
+            AccountId(user), id, request.Version!.Value, request.TerminatedOn!.Value, reason, request.NewManagerEmail, cancellationToken));
+    }
+
     private static Guid AccountId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     // A missing id becomes the empty one, which the domain reports as invalid.
@@ -128,15 +161,16 @@ internal static class EmployeeEndpoints
             employee.DocumentNumber,
             employee.WorkEmail,
             employee.HireDate,
-            employee.PositionId!.Value,
-            employee.DepartmentId!.Value,
+            employee.PositionId,
+            employee.DepartmentId,
             employee.Phone,
             employee.PersonalEmail,
             employee.Address,
             employee.Version,
             manager?.WorkEmail,
             manager is null ? null : $"{manager.FirstName} {manager.LastName}",
-            today);
+            today,
+            employee.TerminatedOn);
 
     private static IResult Invalid(IReadOnlyList<string> fields, string message) =>
         Results.ValidationProblem(
@@ -153,6 +187,7 @@ internal static class EmployeeEndpoints
             EmployeeStatus.DuplicateWorkEmail => Conflict(EmployeeProblem.DuplicateWorkEmailTitle),
             EmployeeStatus.Stale => Conflict(EmployeeProblem.StaleTitle),
             EmployeeStatus.ReportingCycle => Conflict(EmployeeProblem.ReportingCycleTitle),
+            EmployeeStatus.Terminated => Conflict(EmployeeProblem.TerminatedTitle),
             _ => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: EmployeeProblem.NotFoundTitle),
         };
 

@@ -15,4 +15,7 @@ public static class EmployeeProblem
     public const string ReportingCycleTitle = "The manager cannot be the employee or someone who reports to them.";
 
     public const string NotFoundTitle = "The employee does not exist.";
+
+    /// <summary>The employee already left, so they cannot be edited, terminated again or named as a manager.</summary>
+    public const string TerminatedTitle = "The employee already left the company.";
 }

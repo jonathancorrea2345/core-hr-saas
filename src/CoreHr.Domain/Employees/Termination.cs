@@ -14,6 +14,23 @@ public enum TerminationReason
 /// <summary>The rules for terminating an employee: which date is acceptable and who takes over their direct reports.</summary>
 public static class Termination
 {
+    /// <summary>Reads a reason by its name in lower case with underscores, as the API names them.</summary>
+    public static bool TryReadReason(string? typed, out TerminationReason reason)
+    {
+        (var known, reason) = typed switch
+        {
+            "resignation" => (true, TerminationReason.Resignation),
+            "dismissal" => (true, TerminationReason.Dismissal),
+            "contract_end" => (true, TerminationReason.ContractEnd),
+            "retirement" => (true, TerminationReason.Retirement),
+            "death" => (true, TerminationReason.Death),
+            "other" => (true, TerminationReason.Other),
+            _ => (false, default(TerminationReason)),
+        };
+
+        return known;
+    }
+
     /// <summary>
     /// Whether the termination can take effect on <paramref name="date"/>: not in the future, not before the hire date,
     /// not before the last entry of the history and not before the last change of the direct reports.
