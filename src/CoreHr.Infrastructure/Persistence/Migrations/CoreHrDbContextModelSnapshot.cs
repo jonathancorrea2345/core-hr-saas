@@ -407,6 +407,10 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("email_confirmed");
 
+                    b.Property<Guid?>("EmployeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("employee_id");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean")
                         .HasColumnName("lockout_enabled");
@@ -455,6 +459,11 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EmployeeId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_accounts_employee_id")
+                        .HasFilter("employee_id IS NOT NULL");
+
                     b.HasIndex("NormalizedEmail")
                         .IsUnique()
                         .HasDatabaseName("IX_accounts_normalized_email");
@@ -463,7 +472,7 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_accounts_normalized_user_name");
 
-                    b.HasIndex("TenantId");
+                    b.HasIndex("TenantId", "EmployeeId");
 
                     b.ToTable("accounts", (string)null);
                 });
@@ -581,6 +590,12 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                     b.HasOne("CoreHr.Domain.Companies.Company", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("CoreHr.Domain.Employees.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EmployeeId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618

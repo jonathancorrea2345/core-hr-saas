@@ -56,6 +56,17 @@ public sealed class UserInvitations(
             account = Account.Create(email, role, companyId);
             try
             {
+                // Whoever already works there with this email is who the account is for.
+                var lower = email.Trim().ToLowerInvariant();
+                var employeeId = await context.Employees
+                    .Where(employee => employee.WorkEmail.ToLower() == lower)
+                    .Select(employee => (Guid?)employee.Id)
+                    .SingleOrDefaultAsync(cancellationToken);
+                if (employeeId is { } found && !await context.Accounts.AnyAsync(other => other.EmployeeId == found, cancellationToken))
+                {
+                    account.LinkTo(found);
+                }
+
                 var created = await users.CreateAsync(account);
                 if (!created.Succeeded)
                 {

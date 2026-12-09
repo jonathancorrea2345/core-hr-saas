@@ -202,6 +202,12 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
         context.EmployeeAssignments.Add(EmployeeAssignment.Initial(companyId, employee.Id, employee.HireDate, situation));
         Record(accountId, AuditEntry.EmployeeCreated, employee.Id, employee.CreationChanges());
 
+        // The account that was waiting for this person, if there is one, is theirs from now on.
+        var upper = employee.WorkEmail.ToUpperInvariant();
+        var waiting = await context.Accounts.FirstOrDefaultAsync(
+            account => account.NormalizedEmail == upper && account.EmployeeId == null, cancellationToken);
+        waiting?.LinkTo(employee.Id);
+
         var result = await SaveAsync(cancellationToken);
         if (result.Status != EmployeeStatus.Done)
         {

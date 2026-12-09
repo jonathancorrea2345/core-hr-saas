@@ -15,6 +15,20 @@ public sealed class Account : IdentityUser<Guid>
 
     public AccountRole Role { get; private set; }
 
+    /// <summary>The employee of its company this account belongs to, or null while none is known.</summary>
+    public Guid? EmployeeId { get; private set; }
+
+    /// <summary>Ties the account to its employee. It is tied once: the work email may change later without moving the tie.</summary>
+    public void LinkTo(Guid employeeId)
+    {
+        if (EmployeeId is not null)
+        {
+            throw new InvalidOperationException("The account is already linked to an employee.");
+        }
+
+        EmployeeId = employeeId;
+    }
+
     /// <summary>True while the account still has a password that someone else defined.</summary>
     public bool MustChangePassword { get; private set; }
 

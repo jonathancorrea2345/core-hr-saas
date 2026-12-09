@@ -2,7 +2,7 @@
 
 ## 1. Vínculo entre cuenta y empleado
 
-- [ ] 1.1 Columna `accounts.employee_id`, restricciones de la base y migración; vincular al invitar y al crear un empleado, con pruebas de integración y de persistencia (aislamiento entre empresas incluido)
+- [x] 1.1 Columna `accounts.employee_id`, restricciones de la base y migración; vincular al invitar y al crear un empleado, con pruebas de integración y de persistencia (aislamiento entre empresas incluido)
 
 ## 2. Manager
 

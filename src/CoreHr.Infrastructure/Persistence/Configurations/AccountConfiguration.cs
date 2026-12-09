@@ -1,4 +1,5 @@
 using CoreHr.Domain.Companies;
+using CoreHr.Domain.Employees;
 using CoreHr.Infrastructure.Accounts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -38,9 +39,24 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.HasIndex(account => account.NormalizedEmail).HasDatabaseName("IX_accounts_normalized_email").IsUnique();
         builder.HasIndex(account => account.NormalizedUserName).HasDatabaseName("IX_accounts_normalized_user_name").IsUnique();
 
+        builder.Property(account => account.EmployeeId).HasColumnName("employee_id");
+
+        // One account per employee.
+        builder.HasIndex(account => account.EmployeeId)
+            .HasDatabaseName("ix_accounts_employee_id")
+            .IsUnique()
+            .HasFilter("employee_id IS NOT NULL");
+
         builder.HasOne<Company>()
             .WithMany()
             .HasForeignKey(account => account.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Together with the company, so the database refuses an employee of another one.
+        builder.HasOne<Employee>()
+            .WithMany()
+            .HasForeignKey(account => new { account.TenantId, account.EmployeeId })
+            .HasPrincipalKey(employee => new { employee.TenantId, employee.Id })
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
