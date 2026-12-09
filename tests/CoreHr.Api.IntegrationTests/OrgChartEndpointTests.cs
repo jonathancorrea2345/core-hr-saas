@@ -61,11 +61,34 @@ public sealed class OrgChartEndpointTests(DatabaseFixture database, ITestOutputH
 
         Assert.Equal(
             [
-                new OrgChartNodeResponse(ana.Id, boss.Id, "Ana", "Alfa", "Analyst"),
-                new OrgChartNodeResponse(bob.Id, ana.Id, "Bob", "Alfa", "Analyst"),
-                new OrgChartNodeResponse(boss.Id, null, "Dora", "Zeta", "Analyst"),
+                new OrgChartNodeResponse(ana.Id, boss.Id, "Ana", "Alfa", "Analyst", HasPhoto: false),
+                new OrgChartNodeResponse(bob.Id, ana.Id, "Bob", "Alfa", "Analyst", HasPhoto: false),
+                new OrgChartNodeResponse(boss.Id, null, "Dora", "Zeta", "Analyst", HasPhoto: false),
             ],
             chart);
+    }
+
+    [Fact]
+    public async Task The_chart_says_who_has_a_photo_without_sending_it()
+    {
+        var company = await CompanyAsync();
+        var ana = await HireAsync(company, "Alfa", "Ana");
+        var bob = await HireAsync(company, "Alfa", "Bob");
+        var marker = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0xAB, 0xCD };
+        await using (var context = database.CreateAppContext(company.Company.Id))
+        {
+            context.EmployeePhotos.Add(EmployeePhoto.Create(company.Company.Id, ana.Id, "image/png", marker, Now));
+            await context.SaveChangesAsync();
+        }
+
+        var client = await SignedInAsync(AccountRole.Employee, company, null);
+        var raw = await client.GetStringAsync("/org-chart");
+        var chart = System.Text.Json.JsonSerializer.Deserialize<List<OrgChartNodeResponse>>(
+            raw, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+
+        Assert.Equal((true, false), (chart!.Single(node => node.Id == ana.Id).HasPhoto, chart!.Single(node => node.Id == bob.Id).HasPhoto));
+        Assert.DoesNotContain(Convert.ToBase64String(marker), raw);
+        Assert.DoesNotContain("image/png", raw);
     }
 
     [Fact]
@@ -88,7 +111,7 @@ public sealed class OrgChartEndpointTests(DatabaseFixture database, ITestOutputH
     }
 
     [Fact]
-    public async Task Each_node_has_only_five_fields()
+    public async Task Each_node_has_only_six_fields()
     {
         var company = await CompanyAsync();
         await HireAsync(company, "Boss", "Dora", phone: "300 111 2222", personal: "dora.home@example.com", address: "Calle 1");
@@ -98,7 +121,7 @@ public sealed class OrgChartEndpointTests(DatabaseFixture database, ITestOutputH
         using var document = JsonDocument.Parse(raw);
         var fields = document.RootElement[0].EnumerateObject().Select(property => property.Name).Order().ToList();
 
-        Assert.Equal(["firstName", "id", "lastName", "managerId", "positionName"], fields);
+        Assert.Equal(["firstName", "hasPhoto", "id", "lastName", "managerId", "positionName"], fields);
         Assert.DoesNotContain("300 111 2222", raw);
         Assert.DoesNotContain("dora.home", raw);
         Assert.DoesNotContain("andina.example", raw);
@@ -163,11 +186,19 @@ public sealed class OrgChartEndpointTests(DatabaseFixture database, ITestOutputH
                     new DateOnly(2026, 1, 1), company.PositionId, company.DepartmentId, ManagerId: boss.Id),
                 Now)).ToList();
             context.Employees.AddRange(leads);
-            context.Employees.AddRange(Enumerable.Range(0, 4949).Select(index => Employee.Create(
+            var workers = Enumerable.Range(0, 4949).Select(index => Employee.Create(
                 company.Company.Id,
                 new EmployeeDetails($"Name{index}", "Worker", company.DocumentTypeId, $"W-{_key[..8]}-{index}", $"w{index}-{_key}@andina.example",
                     new DateOnly(2026, 1, 1), company.PositionId, company.DepartmentId, ManagerId: leads[index % leads.Count].Id),
-                Now)));
+                Now)).ToList();
+            context.Employees.AddRange(workers);
+            await context.SaveChangesAsync();
+
+            // Everyone has a photo of 20 KB: the list must weigh the same as without them.
+            var picture = new byte[20 * 1024];
+            new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }.CopyTo(picture, 0);
+            context.EmployeePhotos.AddRange(leads.Concat(workers).Select(
+                person => EmployeePhoto.Create(company.Company.Id, person.Id, "image/png", picture, Now)));
             await context.SaveChangesAsync();
         }
 
@@ -176,11 +207,15 @@ public sealed class OrgChartEndpointTests(DatabaseFixture database, ITestOutputH
         // The first request warms up the application, which is not what is measured.
         await client.GetAsync("/org-chart");
         var clock = Stopwatch.StartNew();
-        var chart = await client.GetFromJsonAsync<List<OrgChartNodeResponse>>("/org-chart");
+        var raw = await client.GetStringAsync("/org-chart");
         clock.Stop();
-        output.WriteLine($"Chart of {chart!.Count} listed in {clock.ElapsedMilliseconds} ms");
+        var chart = System.Text.Json.JsonSerializer.Deserialize<List<OrgChartNodeResponse>>(
+            raw, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        output.WriteLine($"Chart of {chart!.Count} listed in {clock.ElapsedMilliseconds} ms, {raw.Length / 1024} KB");
 
         Assert.Equal(5000, chart.Count);
+        Assert.Equal(5000 - 1, chart.Count(node => node.HasPhoto));
+        Assert.True(raw.Length < 1024 * 1024, $"The list weighs {raw.Length / 1024} KB.");
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(2), $"It took {clock.ElapsedMilliseconds} ms.");
     }
 

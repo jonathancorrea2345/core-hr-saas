@@ -5,8 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CoreHr.Infrastructure.Employees;
 
-/// <summary>Someone in the org chart: name, position and boss, never anything else.</summary>
-public sealed record OrgChartRow(Guid Id, Guid? ManagerId, string FirstName, string LastName, string? PositionName);
+/// <summary>Someone in the org chart: name, position, boss and whether they have a photo, never anything else.</summary>
+public sealed record OrgChartRow(Guid Id, Guid? ManagerId, string FirstName, string LastName, string? PositionName, bool HasPhoto);
 
 /// <summary>The people who work in the company of the caller and who they report to. The company comes from the signed-in account.</summary>
 public sealed class OrgChartQueries(MutableTenantContext tenant, CoreHrDbContext context)
@@ -27,7 +27,8 @@ public sealed class OrgChartQueries(MutableTenantContext tenant, CoreHrDbContext
                 employee.ManagerId,
                 employee.FirstName,
                 employee.LastName,
-                context.Positions.Where(position => position.Id == employee.PositionId).Select(position => position.Name).SingleOrDefault()))
+                context.Positions.Where(position => position.Id == employee.PositionId).Select(position => position.Name).SingleOrDefault(),
+                context.EmployeePhotos.Any(photo => photo.EmployeeId == employee.Id)))
             .ToListAsync(cancellationToken);
     }
 }

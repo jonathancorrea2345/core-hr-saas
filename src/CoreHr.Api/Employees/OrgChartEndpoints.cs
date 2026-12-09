@@ -15,6 +15,6 @@ internal static class OrgChartEndpoints
     {
         var rows = await queries.ListAsync(cancellationToken);
 
-        return Results.Ok(rows.Select(row => new OrgChartNodeResponse(row.Id, row.ManagerId, row.FirstName, row.LastName, row.PositionName)));
+        return Results.Ok(rows.Select(row => new OrgChartNodeResponse(row.Id, row.ManagerId, row.FirstName, row.LastName, row.PositionName, row.HasPhoto)));
     }
 }

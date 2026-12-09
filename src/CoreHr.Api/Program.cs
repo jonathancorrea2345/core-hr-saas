@@ -70,6 +70,7 @@ builder.Services.AddEmployeeAdministration();
 builder.Services.AddTeamQueries();
 builder.Services.AddOwnProfile();
 builder.Services.AddOrgChartQueries();
+builder.Services.AddEmployeePhotoReader();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(CompanyEndpoints.PlatformAdminPolicy, policy => policy.RequireRole(nameof(AccountRole.PlatformAdmin)));
@@ -114,5 +115,6 @@ app.MapEmployees();
 app.MapTeam();
 app.MapOwnProfile();
 app.MapOrgChart();
+app.MapEmployeePhotos();
 
 app.Run();

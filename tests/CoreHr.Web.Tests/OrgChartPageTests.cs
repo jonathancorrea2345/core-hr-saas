@@ -8,7 +8,7 @@ public class OrgChartPageTests
     private const string Employee = "employee@andina.example";
 
     private static OrgChartNodeResponse Node(string first, string last, string? position = "Analyst", Guid? manager = null, Guid? id = null) =>
-        new(id ?? Guid.NewGuid(), manager, first, last, position);
+        new(id ?? Guid.NewGuid(), manager, first, last, position, HasPhoto: false);
 
     // Dora Boss (root) > Carlos Mid > Leo Leaf, and Ana Direct under Dora.
     private static (OrgChartNodeResponse Boss, OrgChartNodeResponse Mid, OrgChartNodeResponse Leaf, OrgChartNodeResponse Direct) Fill(WebHarness web)

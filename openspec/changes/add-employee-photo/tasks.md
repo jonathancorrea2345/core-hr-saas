@@ -3,7 +3,7 @@
 ## 1. Datos y API
 
 - [x] 1.1 Tabla `employee_photos` con `tenant_id`, filtro de consulta, Row-Level Security, permisos mínimos para `corehr_app` y una foto por empleado; `PUT /me/photo` y `DELETE /me/photo` con validación por contenido (JPEG o PNG, hasta 500 KB, 400 y 413) y auditoría `employee.photo_changed` y `employee.photo_removed`; verificar con pruebas de integración contra PostgreSQL real (poner, cambiar, quitar, tipo no admitido incluido un archivo de texto llamado `.png`, tamaño, cuenta sin vínculo, 403 y 401, aislamiento entre empresas, auditoría sin contenido)
-- [ ] 1.2 `GET /employees/{id}/photo` (404 sin foto, de otra empresa o de quien se fue; `nosniff` y `ETag`) e indicador `HasPhoto` en `GET /org-chart` sin traer los bytes; verificar con pruebas de integración, incluida la respuesta del organigrama con 5.000 empleados con foto en menos de 2 segundos
+- [x] 1.2 `GET /employees/{id}/photo` (404 sin foto, de otra empresa o de quien se fue; `nosniff` y `ETag`) e indicador `HasPhoto` en `GET /org-chart` sin traer los bytes; verificar con pruebas de integración, incluida la respuesta del organigrama con 5.000 empleados con foto en menos de 2 segundos
 
 ## 2. Web
 
