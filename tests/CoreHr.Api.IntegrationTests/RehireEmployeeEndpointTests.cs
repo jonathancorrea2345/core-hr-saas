@@ -150,6 +150,23 @@ public sealed class RehireEmployeeEndpointTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task A_termination_date_without_its_record_is_refused_and_not_an_error()
+    {
+        var hr = await HrAsync();
+        var ana = await CreateAsync(hr, Person(hr, "Ana"));
+        await TerminateAsync(hr, ana.Id, new TerminationRequest(June, "resignation"));
+        await using (var context = database.CreateAppContext(hr.Company.Id))
+        {
+            await context.Database.ExecuteSqlAsync($"DELETE FROM employee_terminations WHERE employee_id = {ana.Id}");
+        }
+
+        var response = await RehireAsync(hr, ana.Id, new RehireRequest(Back, hr.PositionId, hr.DepartmentId));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(EmployeeProblem.NotTerminatedTitle, await TitleAsync(response));
+    }
+
+    [Fact]
     public async Task Someone_who_is_active_cannot_be_rehired()
     {
         var hr = await HrAsync();

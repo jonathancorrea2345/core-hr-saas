@@ -463,8 +463,14 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
         }
 
         var today = company.Today(DateTimeOffset.UtcNow);
+        // A date of termination without its record is not something to rehire from.
         var open = await context.EmployeeTerminations
-            .SingleAsync(termination => termination.EmployeeId == employee.Id && termination.RehiredOn == null, cancellationToken);
+            .SingleOrDefaultAsync(termination => termination.EmployeeId == employee.Id && termination.RehiredOn == null, cancellationToken);
+        if (open is null)
+        {
+            return new EmployeeResult(EmployeeStatus.NotTerminated);
+        }
+
         if (!Termination.AcceptsRehireDate(date, today, open.TerminatedOn))
         {
             return NotAllowed(EmployeeFields.RehiredOn);
