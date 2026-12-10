@@ -18,7 +18,7 @@ La API SHALL entregar a HR una plantilla CSV descargable (`GET /employees/import
 - **THEN** la API responde 403
 
 ### Requirement: Importar empleados
-La API SHALL permitir a HR subir un CSV (`POST /employees/import`) y crear con él los empleados de su empresa. La empresa MUST salir de la cuenta autenticada, nunca del archivo. Cada fila SHALL pasar las mismas validaciones que el alta de un empleado: obligatorios, formato y largo de los textos, y unicidad del documento y del correo laboral dentro de la empresa. Departamento, cargo y tipo de documento MUST existir en la empresa y se comparan por nombre sin distinguir mayúsculas ni tildes. Si varios coinciden de ese modo y solo uno está escrito exactamente así (sin distinguir mayúsculas), se usa ese.
+La API SHALL permitir a HR subir un CSV (`POST /employees/import`) y crear con él los empleados de su empresa. La empresa MUST salir de la cuenta autenticada, nunca del archivo. Cada fila SHALL pasar las mismas validaciones que el alta de un empleado: obligatorios, formato y largo de los textos, y unicidad del documento y del correo laboral dentro de la empresa. Departamento, cargo y tipo de documento MUST existir en la empresa y se comparan por nombre sin distinguir mayúsculas ni tildes.
 
 #### Scenario: Archivo válido
 - **WHEN** HR sube un CSV con 3 filas válidas
@@ -27,6 +27,10 @@ La API SHALL permitir a HR subir un CSV (`POST /employees/import`) y crear con �
 #### Scenario: Referencia que no existe
 - **WHEN** una fila nombra un cargo, un departamento o un tipo de documento que no existe en la empresa
 - **THEN** esa fila se informa como error y no se importa nada
+
+#### Scenario: Nombres que solo difieren en tildes
+- **WHEN** existen los cargos «Técnico» y «Tecnico» y una fila nombra «TÉCNICO»
+- **THEN** se usa «Técnico», el escrito exactamente así sin distinguir mayúsculas
 
 #### Scenario: Departamento ambiguo
 - **WHEN** una fila nombra un departamento cuyo nombre coincide con más de uno de la empresa
