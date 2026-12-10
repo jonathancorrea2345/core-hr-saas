@@ -164,5 +164,38 @@ public sealed class EmployeeCsvReaderTests
         Assert.Empty(file.Rows);
     }
 
+    [Fact]
+    public void Blank_rows_above_the_headers_are_ignored_and_counted_too()
+    {
+        var file = Read($"\n,,,\n{Header}\n{Ana}");
+
+        Assert.Null(file.Error);
+        Assert.Equal(4, Assert.Single(file.Rows).Number);
+    }
+
+    [Fact]
+    public void A_file_without_headers_does_not_give_back_its_data()
+    {
+        var file = Read(Ana);
+
+        Assert.Equal((EmployeeCsvError.MissingHeader, "first_name"), (file.Error, file.Header));
+    }
+
+    [Fact]
+    public void A_very_long_unknown_header_is_cut_short()
+    {
+        var file = Read($"{Header},{new string('x', 500)}\n");
+
+        Assert.Equal((EmployeeCsvError.UnknownHeader, new string('x', 50)), (file.Error, file.Header));
+    }
+
+    [Fact]
+    public void A_carriage_return_on_its_own_is_not_a_line_break_and_refuses_the_file()
+    {
+        var file = Read($"{Header}\r{Ana}\r");
+
+        Assert.Equal((EmployeeCsvError.Malformed, (int?)1, (string?)null), (file.Error, file.Row, file.Header));
+    }
+
     private static EmployeeCsvFile Read(string text) => EmployeeCsvReader.Read(Encoding.UTF8.GetBytes(text));
 }

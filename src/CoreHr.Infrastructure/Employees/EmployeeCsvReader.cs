@@ -66,6 +66,9 @@ public static class EmployeeCsvReader
     /// <summary>The most data rows one file may have, not counting the headers or blank rows.</summary>
     public const int MaxRows = 1000;
 
+    // An unknown header is named back only this far.
+    private const int MaxHeaderNameLength = 50;
+
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     public static EmployeeCsvFile Read(byte[] content)
@@ -86,15 +89,29 @@ public static class EmployeeCsvReader
             return Refused(EmployeeCsvError.NotUtf8);
         }
 
+        // The headers are the first row that is not blank.
         var position = 0;
-        if (text.Length == 0)
+        var number = 0;
+        List<string> headers;
+        do
         {
-            return Refused(EmployeeCsvError.NoRows);
-        }
+            if (position == text.Length)
+            {
+                return Refused(EmployeeCsvError.NoRows);
+            }
 
-        if (!TryReadRecord(text, ref position, out var headers))
+            number++;
+            if (!TryReadRecord(text, ref position, out headers))
+            {
+                return new EmployeeCsvFile([], EmployeeCsvError.Malformed, Row: number);
+            }
+        }
+        while (headers.TrueForAll(string.IsNullOrWhiteSpace));
+
+        // A first row without a single known name is data, not headers, and none of it is given back.
+        if (!headers.Exists(EmployeeCsvColumns.All.Contains))
         {
-            return new EmployeeCsvFile([], EmployeeCsvError.Malformed, Row: 1);
+            return new EmployeeCsvFile([], EmployeeCsvError.MissingHeader, Header: EmployeeCsvColumns.All[0]);
         }
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -103,7 +120,8 @@ public static class EmployeeCsvReader
             // A repeated header is as unknown as a strange one: there is no telling which of the two counts.
             if (!EmployeeCsvColumns.All.Contains(header) || !seen.Add(header))
             {
-                return new EmployeeCsvFile([], EmployeeCsvError.UnknownHeader, Header: header);
+                return new EmployeeCsvFile(
+                    [], EmployeeCsvError.UnknownHeader, Header: header[..Math.Min(header.Length, MaxHeaderNameLength)]);
             }
         }
 
@@ -113,8 +131,9 @@ public static class EmployeeCsvReader
         }
 
         var rows = new List<EmployeeCsvRow>();
-        for (var number = 2; position < text.Length; number++)
+        while (position < text.Length)
         {
+            number++;
             if (!TryReadRecord(text, ref position, out var fields))
             {
                 return new EmployeeCsvFile([], EmployeeCsvError.Malformed, Row: number);
@@ -182,7 +201,8 @@ public static class EmployeeCsvReader
             {
                 while (position < text.Length && text[position] != ',' && !AtLineBreak(text, position))
                 {
-                    if (text[position] == '"')
+                    // A quote in the middle of a field, or a carriage return that is not part of a line break.
+                    if (text[position] is '"' or '\r')
                     {
                         return false;
                     }
