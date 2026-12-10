@@ -219,6 +219,9 @@ public sealed class Employee
         return true;
     }
 
+    /// <summary>The document number as it would be kept, or null when it is not acceptable.</summary>
+    public static string? CleanDocumentNumber(string? typed) => TextInput.CleanIdentifier(typed, MaxDocumentNumberLength);
+
     /// <summary>The fields given when the employee was registered, with values only where an edit would keep them.</summary>
     public IReadOnlyList<EmployeeChange> CreationChanges()
     {

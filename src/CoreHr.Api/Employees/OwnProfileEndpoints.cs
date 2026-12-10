@@ -78,7 +78,7 @@ internal static class OwnProfileEndpoints
         await profile.RemovePhotoAsync(AccountId(user), cancellationToken) == PhotoStatus.Done ? Results.NoContent() : NotFound();
 
     // Stops one byte past the limit, so a huge body is never held whole.
-    private static async Task<byte[]> ReadAtMostAsync(Stream body, int limit, CancellationToken cancellationToken)
+    internal static async Task<byte[]> ReadAtMostAsync(Stream body, int limit, CancellationToken cancellationToken)
     {
         using var buffer = new MemoryStream();
         var chunk = new byte[16 * 1024];

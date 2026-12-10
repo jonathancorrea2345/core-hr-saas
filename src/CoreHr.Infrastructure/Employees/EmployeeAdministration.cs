@@ -1,5 +1,6 @@
 using System.Globalization;
 using CoreHr.Domain;
+using CoreHr.Infrastructure.Accounts;
 using CoreHr.Domain.Auditing;
 using CoreHr.Domain.Companies;
 using CoreHr.Domain.Employees;
@@ -65,7 +66,7 @@ public sealed record EmployeePage(IReadOnlyList<EmployeeRow> Rows, int Total);
 /// What HR does to the employees of its company. Each change and its audit entries are saved together.
 /// The caller must have checked the role of the account and that the details are valid.
 /// </summary>
-public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDbContext context)
+public sealed partial class EmployeeAdministration(MutableTenantContext tenant, CoreHrDbContext context)
 {
     public const int PageSize = 20;
 
@@ -198,15 +199,10 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
             return Unknown(EmployeeFields.Position);
         }
 
-        context.Employees.Add(employee);
-        context.EmployeeAssignments.Add(EmployeeAssignment.Initial(companyId, employee.Id, employee.HireDate, situation));
-        Record(accountId, AuditEntry.EmployeeCreated, employee.Id, employee.CreationChanges());
-
-        // The account that was waiting for this person, if there is one, is theirs from now on.
         var upper = employee.WorkEmail.ToUpperInvariant();
         var waiting = await context.Accounts.FirstOrDefaultAsync(
             account => account.NormalizedEmail == upper && account.EmployeeId == null, cancellationToken);
-        waiting?.LinkTo(employee.Id);
+        Register(accountId, employee, situation, waiting);
 
         var result = await SaveAsync(cancellationToken);
         if (result.Status != EmployeeStatus.Done)
@@ -217,6 +213,17 @@ public sealed class EmployeeAdministration(MutableTenantContext tenant, CoreHrDb
         await transaction.CommitAsync(cancellationToken);
 
         return result with { Employee = employee, Manager = manager, Today = company.Today(DateTimeOffset.UtcNow) };
+    }
+
+    // Everything a new employee brings with it, whether registered one by one or imported.
+    private void Register(Guid accountId, Employee employee, EmploymentSituation situation, Account? waiting)
+    {
+        context.Employees.Add(employee);
+        context.EmployeeAssignments.Add(EmployeeAssignment.Initial(employee.TenantId, employee.Id, employee.HireDate, situation));
+        Record(accountId, AuditEntry.EmployeeCreated, employee.Id, employee.CreationChanges());
+
+        // The account that was waiting for this person, if there is one, is theirs from now on.
+        waiting?.LinkTo(employee.Id);
     }
 
     public async Task<EmployeeResult> EditAsync(
