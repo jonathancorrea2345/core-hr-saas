@@ -57,7 +57,7 @@ internal static class EmployeeImportEndpoints
             EmployeeStatus.Done => Results.Ok(new EmployeeImportResponse(result.Imported)),
             EmployeeStatus.DuplicateDocument => Conflict(EmployeeProblem.DuplicateDocumentTitle),
             EmployeeStatus.DuplicateWorkEmail => Conflict(EmployeeProblem.DuplicateWorkEmailTitle),
-            _ => Conflict(EmployeeProblem.StaleTitle),
+            _ => Conflict(EmployeeImportProblem.ChangedTitle),
         };
     }
 

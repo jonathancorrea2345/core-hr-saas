@@ -50,13 +50,13 @@ public sealed partial class EmployeeAdministration
             .Select(found => new { found.Id, found.DocumentTypeId, found.DocumentNumber, found.WorkEmail, found.TerminatedOn })
             .ToListAsync(cancellationToken);
         var usedDocuments = existing.Select(found => DocumentKey(found.DocumentTypeId, found.DocumentNumber)).ToHashSet();
-        var usedEmails = existing.ToDictionary(found => found.WorkEmail, StringComparer.OrdinalIgnoreCase);
+        var usedEmails = existing.ToLookup(found => EmailKey(found.WorkEmail));
 
         var errors = new List<EmployeeImportError>();
         var candidates = rows.Select(Read).ToList();
 
         Repeated(candidates, candidate => candidate.Document, EmployeeCsvColumns.DocumentNumber);
-        Repeated(candidates, candidate => candidate.Email?.ToUpperInvariant(), EmployeeCsvColumns.WorkEmail);
+        Repeated(candidates, candidate => candidate.Email is { } email ? EmailKey(email) : null, EmployeeCsvColumns.WorkEmail);
         AssignManagers();
 
         if (errors.Count > 0)
@@ -69,7 +69,8 @@ public sealed partial class EmployeeAdministration
         var waiting = (await context.Accounts
                 .Where(account => account.EmployeeId == null && emails.Contains(account.NormalizedEmail!))
                 .ToListAsync(cancellationToken))
-            .ToDictionary(account => account.NormalizedEmail!);
+            .GroupBy(account => account.NormalizedEmail!)
+            .ToDictionary(same => same.Key, same => same.First());
 
         var now = DateTimeOffset.UtcNow;
         foreach (var candidate in ManagersFirst(candidates))
@@ -84,7 +85,9 @@ public sealed partial class EmployeeAdministration
                 employee.DepartmentId!.Value,
                 Department.PathOf(employee.DepartmentId!.Value, departments),
                 employee.ManagerId);
-            Register(accountId, employee, situation, waiting.GetValueOrDefault(employee.WorkEmail.ToUpperInvariant()));
+            // Taken out once used: an account belongs to one employee only.
+            waiting.Remove(employee.WorkEmail.ToUpperInvariant(), out var account);
+            Register(accountId, employee, situation, account);
         }
 
         var saved = await SaveAsync(cancellationToken);
@@ -131,7 +134,7 @@ public sealed partial class EmployeeAdministration
             {
                 Employee.TryReadManagerEmail(details.WorkEmail, out var email);
                 candidate.Email = email;
-                if (email is not null && usedEmails.ContainsKey(email))
+                if (email is not null && usedEmails.Contains(EmailKey(email)))
                 {
                     errors.Add(new(row.Number, EmployeeCsvColumns.WorkEmail, EmployeeImportReason.Duplicate));
                 }
@@ -150,13 +153,21 @@ public sealed partial class EmployeeAdministration
         }
 
         // The id of what the cell names, or the empty one after reporting why there is none.
-        Guid Named(EmployeeCsvRow row, string column, ILookup<string, Guid> ids)
+        Guid Named(EmployeeCsvRow row, string column, ILookup<string, (string Name, Guid Id)> names)
         {
             var key = NameKey.Of(row[column]);
-            var found = key is null ? [] : ids[key].ToList();
+            var found = key is null ? [] : names[key].ToList();
+            if (found.Count > 1)
+            {
+                // Names that differ only in accents can both exist, and the one written exactly is the one meant.
+                var written = row[column].Trim().Normalize().ToLowerInvariant();
+                var exact = found.Where(candidate => candidate.Name.ToLowerInvariant() == written).ToList();
+                found = exact.Count == 1 ? exact : found;
+            }
+
             if (found.Count == 1)
             {
-                return found[0];
+                return found[0].Id;
             }
 
             var reason = string.IsNullOrWhiteSpace(row[column]) ? EmployeeImportReason.Invalid
@@ -182,26 +193,33 @@ public sealed partial class EmployeeAdministration
         {
             var byEmail = candidates
                 .Where(candidate => candidate.Email is not null)
-                .GroupBy(candidate => candidate.Email!, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(same => same.Key, same => same.First(), StringComparer.OrdinalIgnoreCase);
+                .GroupBy(candidate => EmailKey(candidate.Email!))
+                .ToDictionary(same => same.Key, same => same.First());
 
             foreach (var candidate in candidates)
             {
                 var readable = Employee.TryReadManagerEmail(candidate.Row[EmployeeCsvColumns.ManagerEmail], out var manager);
-                if (readable && manager is null)
+                if (!readable)
+                {
+                    errors.Add(new(candidate.Row.Number, EmployeeCsvColumns.ManagerEmail, EmployeeImportReason.Invalid));
+                    continue;
+                }
+
+                if (manager is null)
                 {
                     continue;
                 }
 
-                if (manager is not null && string.Equals(manager, candidate.Email, StringComparison.OrdinalIgnoreCase))
+                var key = EmailKey(manager);
+                if (candidate.Email is { } own && EmailKey(own) == key)
                 {
                     candidate.ManagerRow = candidate;
                 }
-                else if (manager is not null && usedEmails.TryGetValue(manager, out var found) && found.TerminatedOn is null)
+                else if (usedEmails[key].FirstOrDefault(found => found.TerminatedOn is null) is { } found)
                 {
                     candidate.ExistingManagerId = found.Id;
                 }
-                else if (manager is not null && byEmail.TryGetValue(manager, out var other))
+                else if (byEmail.TryGetValue(key, out var other))
                 {
                     candidate.ManagerRow = other;
                 }
@@ -211,26 +229,12 @@ public sealed partial class EmployeeAdministration
                 }
             }
 
+            var byKey = candidates.ToDictionary(candidate => candidate.Key);
             errors.AddRange(candidates
-                .Where(IsInACycle)
+                .Where(candidate => Hierarchy.IsInCycle(candidate.Key, key => byKey[key].ManagerRow?.Key))
                 .Select(candidate => new EmployeeImportError(
                     candidate.Row.Number, EmployeeCsvColumns.ManagerEmail, EmployeeImportReason.ReportingCycle)));
         }
-    }
-
-    // Whether following the managers of a row leads back to it. Being under a loop is not being part of it.
-    private static bool IsInACycle(Candidate candidate)
-    {
-        var seen = new HashSet<Candidate>();
-        for (var manager = candidate.ManagerRow; manager is not null && seen.Add(manager); manager = manager.ManagerRow)
-        {
-            if (manager == candidate)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     // Each row after the one it reports to, so the manager already has an id. Only for rows without cycles.
@@ -252,8 +256,11 @@ public sealed partial class EmployeeAdministration
         }
     }
 
-    private static ILookup<string, Guid> ByName(IEnumerable<(string Name, Guid Id)> named) =>
-        named.ToLookup(found => NameKey.Of(found.Name)!, found => found.Id);
+    private static ILookup<string, (string Name, Guid Id)> ByName(IEnumerable<(string Name, Guid Id)> named) =>
+        named.ToLookup(found => NameKey.Of(found.Name)!);
+
+    // Compared as the unique index does, with lower case. Ignoring case the .NET way would merge emails it keeps apart.
+    private static string EmailKey(string email) => email.ToLowerInvariant();
 
     // Compared as the unique index does.
     private static string DocumentKey(Guid documentTypeId, string number) => $"{documentTypeId}:{number.ToLowerInvariant()}";
@@ -262,6 +269,9 @@ public sealed partial class EmployeeAdministration
 
     private sealed class Candidate(EmployeeCsvRow row, EmployeeDetails details)
     {
+        /// <summary>Tells the rows apart while their reporting lines are checked.</summary>
+        public Guid Key { get; } = Guid.NewGuid();
+
         public EmployeeCsvRow Row { get; } = row;
 
         public EmployeeDetails Details { get; } = details;

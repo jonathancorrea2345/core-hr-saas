@@ -26,4 +26,23 @@ public static class Hierarchy
 
         return false;
     }
+
+    /// <summary>
+    /// Whether following the parents of <paramref name="nodeId"/> leads back to it. A node that only hangs under a
+    /// loop is not part of it.
+    /// </summary>
+    public static bool IsInCycle(Guid nodeId, Func<Guid, Guid?> parentOf)
+    {
+        var visited = new HashSet<Guid>();
+
+        for (var current = parentOf(nodeId); current is { } id && visited.Add(id); current = parentOf(id))
+        {
+            if (id == nodeId)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

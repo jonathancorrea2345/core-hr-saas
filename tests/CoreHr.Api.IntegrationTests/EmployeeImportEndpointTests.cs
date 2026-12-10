@@ -211,14 +211,81 @@ public sealed class EmployeeImportEndpointTests(DatabaseFixture database) : ICla
         Assert.Equal(byEmail[Email(4)].Id, entry.ManagerId);
     }
 
-    [Theory]
-    [InlineData("nobody@andina.example")]
-    [InlineData("not-an-email")]
-    public async Task A_manager_nobody_has_is_an_error_of_the_row(string manager)
+    [Fact]
+    public async Task Emails_the_database_tells_apart_do_not_break_an_import()
+    {
+        var company = await CompanyAsync();
+        // A final sigma and a plain one: one letter to .NET when ignoring case, two to the unique index.
+        Assert.Equal(HttpStatusCode.OK, (await ImportAsync(company.Hr, Row(1, email: "νίκος@andina.example"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await ImportAsync(company.Hr, Row(2, email: "νίκοσ@andina.example"))).StatusCode);
+
+        var response = await ImportAsync(company.Hr, Row(3, manager: "νίκος@andina.example"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await using var context = database.CreateAppContext(company.Id);
+        var byEmail = await context.Employees.ToDictionaryAsync(employee => employee.WorkEmail, StringComparer.Ordinal);
+        Assert.Equal(byEmail["νίκος@andina.example"].Id, byEmail[Email(3)].ManagerId);
+    }
+
+    [Fact]
+    public async Task A_name_written_exactly_wins_over_one_that_differs_only_in_accents()
+    {
+        var company = await CompanyAsync();
+        var accented = Position.Create(company.Id, "Técnico", Now);
+        await using (var context = database.CreateAppContext(company.Id))
+        {
+            context.AddRange(accented, Position.Create(company.Id, "Tecnico", Now));
+            await context.SaveChangesAsync();
+        }
+
+        var neither = await ImportAsync(company.Hr, Row(1, position: "Tècnico"));
+        var exact = await ImportAsync(company.Hr, Row(1, position: "TÉCNICO"));
+
+        await AssertRejectedAsync(neither, new EmployeeImportRowError(2, "position", "ambiguous"));
+        Assert.Equal(HttpStatusCode.OK, exact.StatusCode);
+        await using var after = database.CreateAppContext(company.Id);
+        Assert.Equal(accented.Id, (await after.Employees.SingleAsync()).PositionId);
+    }
+
+    [Fact]
+    public async Task An_account_that_changes_while_importing_is_a_conflict_and_nothing_is_imported()
+    {
+        var company = await CompanyAsync();
+        var email = $"waiting-{Guid.NewGuid():N}@andina.example";
+        var accountId = await AccountAsync(AccountRole.Employee, company.Id, email);
+        await using var other = database.CreateAppContext(company.Id);
+        await using var transaction = await other.Database.BeginTransactionAsync();
+        var account = await other.Accounts.SingleAsync(found => found.Id == accountId);
+        account.ConcurrencyStamp = Guid.NewGuid().ToString();
+        await other.SaveChangesAsync();
+
+        // The import reads the account as it was, then waits for the row to link it.
+        var import = ImportAsync(company.Hr, Row(1, email: email));
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        await transaction.CommitAsync();
+        var response = await import;
+
+        Assert.Equal(
+            (HttpStatusCode.Conflict, EmployeeImportProblem.ChangedTitle), (response.StatusCode, await TitleAsync(response)));
+        await AssertNothingImportedAsync(company);
+    }
+
+    [Fact]
+    public async Task A_manager_that_is_not_an_email_is_not_valid()
     {
         var company = await CompanyAsync();
 
-        var response = await ImportAsync(company.Hr, Row(1, manager: manager));
+        var response = await ImportAsync(company.Hr, Row(1, manager: "Juan Perez"));
+
+        await AssertRejectedAsync(response, new EmployeeImportRowError(2, "manager_email", "invalid"));
+    }
+
+    [Fact]
+    public async Task A_manager_nobody_has_is_an_error_of_the_row()
+    {
+        var company = await CompanyAsync();
+
+        var response = await ImportAsync(company.Hr, Row(1, manager: "nobody@andina.example"));
 
         await AssertRejectedAsync(response, new EmployeeImportRowError(2, "manager_email", "unknown_manager"));
     }

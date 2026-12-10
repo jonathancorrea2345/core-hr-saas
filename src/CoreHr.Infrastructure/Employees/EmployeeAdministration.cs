@@ -728,6 +728,11 @@ public sealed partial class EmployeeAdministration(MutableTenantContext tenant, 
         {
             await context.SaveChangesAsync(cancellationToken);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Something being saved, such as an account about to be linked, changed after it was read.
+            return new EmployeeResult(EmployeeStatus.Stale);
+        }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException violation && Explain(violation) is { } result)
         {
             return result;

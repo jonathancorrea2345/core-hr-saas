@@ -57,4 +57,7 @@ public static class EmployeeImportProblem
     public const string NoRowsTitle = "The file has no employees.";
 
     public const string TooManyRowsTitle = "The file has more than 1,000 employees.";
+
+    /// <summary>What the rows refer to changed at the same moment; uploading the file again is enough.</summary>
+    public const string ChangedTitle = "Something changed while the file was imported. Upload it again.";
 }

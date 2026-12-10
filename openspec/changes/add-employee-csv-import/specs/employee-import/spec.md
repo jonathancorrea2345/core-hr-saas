@@ -18,7 +18,7 @@ La API SHALL entregar a HR una plantilla CSV descargable (`GET /employees/import
 - **THEN** la API responde 403
 
 ### Requirement: Importar empleados
-La API SHALL permitir a HR subir un CSV (`POST /employees/import`) y crear con él los empleados de su empresa. La empresa MUST salir de la cuenta autenticada, nunca del archivo. Cada fila SHALL pasar las mismas validaciones que el alta de un empleado: obligatorios, formato y largo de los textos, y unicidad del documento y del correo laboral dentro de la empresa. Departamento, cargo y tipo de documento MUST existir en la empresa y se comparan por nombre sin distinguir mayúsculas ni tildes.
+La API SHALL permitir a HR subir un CSV (`POST /employees/import`) y crear con él los empleados de su empresa. La empresa MUST salir de la cuenta autenticada, nunca del archivo. Cada fila SHALL pasar las mismas validaciones que el alta de un empleado: obligatorios, formato y largo de los textos, y unicidad del documento y del correo laboral dentro de la empresa. Departamento, cargo y tipo de documento MUST existir en la empresa y se comparan por nombre sin distinguir mayúsculas ni tildes. Si varios coinciden de ese modo y solo uno está escrito exactamente así (sin distinguir mayúsculas), se usa ese.
 
 #### Scenario: Archivo válido
 - **WHEN** HR sube un CSV con 3 filas válidas
