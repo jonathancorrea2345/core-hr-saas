@@ -2,7 +2,7 @@
 
 ## 1. API de importación
 
-- [ ] 1.1 Lector de CSV (RFC 4180, BOM, saltos de línea, comillas) con límites de 1 MB y 1.000 filas, validación de encabezados y plantilla `GET /employees/import/template`; pruebas del lector y de acceso solo para HR.
+- [x] 1.1 Lector de CSV (RFC 4180, BOM, saltos de línea, comillas) con límites de 1 MB y 1.000 filas, validación de encabezados y plantilla `GET /employees/import/template`; pruebas del lector y de acceso solo para HR.
 - [ ] 1.2 `POST /employees/import`: resolución de nombres a ids, validación por fila con las reglas del alta, unicidad dentro del archivo y contra la empresa, jefes en el mismo archivo y ciclos, todo o nada con todos los errores por fila, historial y auditoría por empleado; pruebas con PostgreSQL real, incluidos 1.000 filas, aislamiento entre empresas y altas concurrentes.
 
 ## 2. Pantalla

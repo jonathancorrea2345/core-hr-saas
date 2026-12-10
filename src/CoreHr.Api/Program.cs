@@ -112,6 +112,7 @@ app.MapDepartments();
 app.MapPositions();
 app.MapDocumentTypes();
 app.MapEmployees();
+app.MapEmployeeImport();
 app.MapTeam();
 app.MapOwnProfile();
 app.MapOrgChart();
