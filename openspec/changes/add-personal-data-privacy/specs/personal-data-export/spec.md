@@ -29,14 +29,18 @@ La API SHALL permitir a HR exportar cualquier empleado de su empresa, activo o d
 - **THEN** la API responde 404
 
 ### Requirement: Exportación propia
-La API SHALL permitir a un Employee con registro vinculado exportar sus propios datos (`GET /me/data-export`). La persona MUST salir de la cuenta autenticada, nunca de un parámetro.
+La API SHALL permitir a cualquier cuenta de empresa con un empleado vinculado, sea cual sea su rol, exportar sus propios datos (`GET /me/data-export`). La persona MUST salir de la cuenta autenticada, nunca de un parámetro.
 
 #### Scenario: Descargar mis datos
 - **WHEN** un Employee con registro vinculado pide su exportación
 - **THEN** la API responde 200 con sus datos y los de nadie más
 
+#### Scenario: Otro rol con empleado vinculado
+- **WHEN** un Manager, un HR o un Company Admin con registro vinculado pide su exportación
+- **THEN** la API responde 200 con sus datos
+
 #### Scenario: Cuenta sin empleado
-- **WHEN** una cuenta Employee sin registro vinculado pide su exportación
+- **WHEN** una cuenta de empresa sin registro vinculado pide su exportación
 - **THEN** la API responde 404
 
 ### Requirement: Auditoría de la exportación
@@ -47,12 +51,16 @@ Cada exportación SHALL quedar en la auditoría con quién la hizo, cuándo y de
 - **THEN** hay una entrada de auditoría de exportación hecha por esa cuenta sobre ese empleado
 
 ### Requirement: Descarga en la web
-La web SHALL ofrecer a HR «Descargar datos personales» en la ficha de cada empleado, y al Employee «Descargar mis datos» en «Mi perfil», en español e inglés.
+La web SHALL ofrecer a HR «Descargar datos personales» en la ficha de cada empleado, y a toda cuenta con un empleado vinculado «Descargar mis datos» en el menú, en español e inglés.
 
 #### Scenario: Desde la ficha
 - **WHEN** HR usa el enlace en la ficha de un empleado
 - **THEN** el navegador descarga el archivo JSON de ese empleado
 
-#### Scenario: Desde Mi perfil
-- **WHEN** un Employee usa el enlace en «Mi perfil»
+#### Scenario: Desde el menú
+- **WHEN** una persona con registro vinculado, de cualquier rol, usa «Descargar mis datos»
 - **THEN** el navegador descarga el archivo JSON con sus datos
+
+#### Scenario: Cuenta sin empleado
+- **WHEN** entra una cuenta sin registro vinculado
+- **THEN** el menú no muestra «Descargar mis datos»

@@ -7,21 +7,23 @@ NFR-04 toma GDPR como referencia y pide acceso, exportación y anonimización de
 ## What Changes
 
 - RR. HH. puede descargar en un archivo todos los datos personales de cualquier empleado de su empresa, incluida la foto.
-- Cada empleado puede descargar los suyos desde «Mi perfil».
+- Cada persona con un empleado vinculado, sea cual sea su rol, puede descargar los suyos desde el menú.
 - RR. HH. puede **anonimizar a un empleado dado de baja**, con confirmación y sin vuelta atrás: se reemplazan o borran sus datos identificables, se borra su foto y su cuenta queda desactivada y sin su correo.
 - Se conservan las fechas, los cargos y departamentos del historial y la baja, para que la historia de la empresa siga completa.
 - Un empleado anonimizado no se puede reingresar.
+- No se puede anonimizar a quien tiene una cuenta activa de HR o Company Admin: un Company Admin la desactiva o le cambia el rol antes.
 - Exportar y anonimizar quedan en la auditoría.
 
 Decisiones confirmadas por el usuario:
 
 - Solo se anonimiza a empleados dados de baja.
 - Exportan RR. HH. (cualquier empleado) y el propio empleado (sus datos).
+- La descarga propia no depende del rol: basta con tener un empleado vinculado.
+- Anonimizar no le da a RR. HH. el poder de desactivar cuentas de HR o Company Admin.
 
 Supuestos que se registran y se pueden cambiar:
 
 - El archivo de exportación es JSON, con la foto incluida en base64.
-- La descarga propia sigue el acceso actual de «Mi perfil» (rol Employee con registro vinculado).
 - El motivo de la baja se conserva: sin nombre ni documento deja de identificar a una persona.
 - Fuera de alcance: anonimización automática por plazo de retención, solicitudes del titular con flujo de aprobación, copias de seguridad, correos ya enviados y datos de cuentas sin empleado.
 
@@ -33,6 +35,10 @@ Supuestos que se registran y se pueden cambiar:
 
 ### Modified Capabilities
 - `end-to-end-tests`: se agrega el recorrido de exportación y anonimización.
+- `employee-management`: el documento y el correo de un anonimizado quedan libres.
+- `user-management`: el correo de una cuenta desactivada queda libre si se anonimiza a su empleado.
+- `employee-termination`: un anonimizado no se puede reingresar.
+- `audit-log`: se corrige que las ediciones de contacto no guardan valores, que es lo que ya hace el sistema.
 
 ## Impact
 

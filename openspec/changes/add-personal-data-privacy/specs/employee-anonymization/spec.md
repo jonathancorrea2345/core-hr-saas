@@ -32,16 +32,46 @@ La anonimización SHALL reemplazar el nombre por un texto genérico en el idioma
 - **WHEN** HR registra a otra persona con el documento o el correo laboral que tenía el anonimizado
 - **THEN** el alta se acepta
 
-### Requirement: Cuenta del anonimizado
-Si el empleado tiene una cuenta, vinculada o con su correo laboral, la anonimización SHALL desactivarla, cerrar sus sesiones y reemplazar su correo. MUST rechazarse con 409 si es el último Company Admin activo de la empresa.
+### Requirement: Cuentas del anonimizado
+Las cuentas del empleado son las vinculadas a él y las que no están vinculadas a ningún empleado y tienen su correo laboral. Una cuenta vinculada a otro empleado MUST NOT cambiar, aunque tenga ese correo. La anonimización SHALL desactivar cada una de las cuentas del empleado que siga activa, cerrar sus sesiones, y reemplazar el correo y quitar la contraseña de todas, incluidas las que ya estaban desactivadas.
 
 #### Scenario: La cuenta deja de entrar
 - **WHEN** se anonimiza un empleado con cuenta
 - **THEN** esa cuenta no puede iniciar sesión ni recuperar la contraseña, y su correo anterior se puede invitar de nuevo
 
-#### Scenario: Último Company Admin
-- **WHEN** la cuenta del empleado es el último Company Admin activo
-- **THEN** la API responde 409 y no cambia nada
+#### Scenario: Cuenta ya desactivada
+- **WHEN** se anonimiza un empleado cuya cuenta ya estaba desactivada
+- **THEN** la API responde 204 y la cuenta pierde su correo anterior
+
+#### Scenario: Dos cuentas
+- **WHEN** el empleado tiene una cuenta vinculada y otra sin vincular con su correo laboral
+- **THEN** las dos quedan desactivadas y sin su correo
+
+#### Scenario: Correo que ahora es de otro
+- **WHEN** la cuenta de otro empleado tiene el correo laboral del anonimizado
+- **THEN** esa cuenta no cambia
+
+### Requirement: Cuentas de HR y de administración
+La API MUST rechazar con 409, sin cambiar nada, la anonimización de un empleado que tenga una cuenta sin desactivar con rol HR o Company Admin. Un Company Admin tiene que desactivarla o cambiarle el rol antes.
+
+#### Scenario: Cuenta con rol HR o Company Admin
+- **WHEN** HR anonimiza un empleado cuya cuenta activa es de HR o de Company Admin
+- **THEN** la API responde 409 explicando el motivo, y la cuenta y los datos no cambian
+
+#### Scenario: Después de desactivarla
+- **WHEN** un Company Admin desactivó esa cuenta y HR vuelve a anonimizar
+- **THEN** la API responde 204
+
+### Requirement: Peticiones simultáneas
+Después de anonimizar, ninguna petición que haya empezado antes MUST poder dejar datos de la persona: ni una foto subida por ella ni una cuenta invitada con su correo anterior y vinculada a su registro.
+
+#### Scenario: Foto subida al mismo tiempo
+- **WHEN** la persona sube una foto mientras HR la anonimiza
+- **THEN** el empleado anonimizado queda sin foto
+
+#### Scenario: Invitación al mismo tiempo
+- **WHEN** se invita su correo laboral mientras HR la anonimiza
+- **THEN** no queda ninguna cuenta con ese correo vinculada al empleado anonimizado
 
 ### Requirement: Historia que se conserva
 La anonimización SHALL conservar las fechas de ingreso y baja, el motivo de la baja y el historial de cargos y departamentos. La anonimización MUST ser atómica y quedar en la auditoría con quién y cuándo, sin ningún dato anterior.

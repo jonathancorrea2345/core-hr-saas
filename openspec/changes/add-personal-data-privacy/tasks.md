@@ -2,12 +2,12 @@
 
 ## 1. API
 
-- [ ] 1.1 Exportación: `GET /employees/{id}/data-export` (HR) y `GET /me/data-export` (Employee), con su contrato en `Contracts` y su entrada de auditoría; pruebas con PostgreSQL real del contenido completo, sin secretos de la cuenta, permisos y aislamiento entre empresas.
-- [ ] 1.2 Anonimización: `Employee.Anonymize` en `Domain`, migración con `anonymized_at`, `POST /employees/{id}/anonymization`, foto y cuenta incluidas, rechazo del reingreso y del último Company Admin, auditoría; pruebas de dominio e integración, incluida la atomicidad y la concurrencia con un reingreso.
+- [ ] 1.1 Exportación: `GET /employees/{id}/data-export` (HR) y `GET /me/data-export` (cualquier cuenta con empleado vinculado), con su contrato en `Contracts` y su entrada de auditoría; pruebas con PostgreSQL real del contenido completo, sin secretos de la cuenta, permisos y aislamiento entre empresas.
+- [ ] 1.2 Anonimización: `Employee.Anonymize` en `Domain`, migración con `anonymized_at`, `POST /employees/{id}/anonymization`, foto y cuentas incluidas (ninguna, una, dos, ya desactivada, y sin tocar las de otro empleado), rechazo del reingreso y de quien tiene una cuenta activa de HR o Company Admin, bloqueos en la subida de foto y en la invitación, auditoría; pruebas de dominio e integración, incluida la atomicidad y la concurrencia con un reingreso, una foto y una invitación.
 
 ## 2. Web
 
-- [ ] 2.1 «Descargar datos personales» en la ficha del empleado y «Descargar mis datos» en «Mi perfil», en español e inglés; revisión en Chrome con Compose a 1920 y 390 px.
+- [ ] 2.1 «Descargar datos personales» en la ficha del empleado y «Descargar mis datos» en el menú de toda cuenta con empleado vinculado, en español e inglés; revisión en Chrome con Compose a 1920 y 390 px.
 - [ ] 2.2 «Anonimizar» en la ficha de quien se fue, pantalla de confirmación y ficha del anonimizado; revisión en Chrome con Compose a 1920 y 390 px.
 
 ## 3. Cierre
