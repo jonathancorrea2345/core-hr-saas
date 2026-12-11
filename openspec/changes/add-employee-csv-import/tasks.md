@@ -13,4 +13,4 @@
 ## 3. Cierre
 
 - [x] 3.1 Recorrido E2E de HR: descarga la plantilla, importa un archivo con un error y luego uno válido; dos corridas contra Compose.
-- [ ] 3.2 README y `docs/design.md` (entrega 6); `npx openspec validate --all --strict`.
+- [x] 3.2 README y `docs/design.md` (entrega 6); `npx openspec validate --all --strict`.

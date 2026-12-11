@@ -138,7 +138,7 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 
 `tests/CoreHr.E2E.Tests` usa Playwright (Chromium) contra la aplicación levantada con Compose. Cómo ejecutarlas está en el `README.md`.
 
-- Cubren: inicio y cierre de sesión; invitación y aceptación leyendo el correo en Mailpit; crear, renombrar y eliminar departamentos y cargos; registrar, buscar y editar un empleado, con el rechazo de un correo repetido; y que a 390 px no haya desplazamiento horizontal en el ingreso, la aceptación de invitación, la cuenta, los usuarios, los departamentos, los cargos y sus confirmaciones de eliminación, y las tres pantallas de empleados.
+- Cubren: inicio y cierre de sesión; invitación y aceptación leyendo el correo en Mailpit; crear, renombrar y eliminar departamentos y cargos; registrar, buscar y editar un empleado, con el rechazo de un correo repetido; descargar la plantilla e importar un CSV, primero con un error y después corregido; y que a 390 px no haya desplazamiento horizontal en el ingreso, la aceptación de invitación, la cuenta, los usuarios, los departamentos, los cargos y sus confirmaciones de eliminación, y las tres pantallas de empleados.
 - Sin `E2E_BASE_URL` quedan omitidas, así que `dotnet test` funciona con la aplicación apagada.
 - Cada ejecución usa correos y nombres nuevos, y su propia cuenta HR invitada.
 - En la integración continua corren en el job `e2e`, que al fallar publica las capturas y los registros de Compose.
@@ -173,6 +173,18 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - La web ofrece `/employees`, `/employees/new` y `/employees/{id}/edit` (solo HR). Los formularios envían por POST y, ante un rechazo, se vuelven a mostrar con lo escrito, sin poner datos personales en la dirección. Los departamentos se muestran con su ruta («Operaciones / Bodega»), porque el nombre solo es único entre hermanos.
 - Los datos demo cargan 18 empleados ficticios por empresa, repartidos en sus departamentos, cargos y tipos y en tres niveles de jefatura (una persona, cuatro que le reportan y trece que reportan a esas cuatro), con su entrada inicial de historial, solo si la empresa no tiene ninguno.
 - Riesgos aceptados: el filtro por nombre viaja en la dirección; el filtro por departamento no incluye sus subdepartamentos; la búsqueda por nombre recorre los empleados de la empresa (45 ms medidos con 5.000); no se pueden eliminar empleados; el historial muestra el nombre actual del jefe, no el de aquel momento; un empleado creado por una versión anterior de la API después de la migración quedaría sin historial y editar su asignación daría 500 (la v1 es local y no conviven dos versiones); y los datos demo cargados antes de la jerarquía no reciben jefes (en local se recrean con `docker compose down -v`).
+
+## 3.12 Importación de empleados desde CSV
+
+- HR descarga la plantilla (`GET /employees/import/template`) y sube el archivo como cuerpo de `POST /employees/import`, que responde 200 con la cantidad importada. Solo el rol HR tiene acceso, y la empresa sale de la cuenta, nunca del archivo.
+- Es todo o nada, en una sola transacción que bloquea la empresa. Si una fila falla, la respuesta es 400 con todos los errores (fila, columna y un código de motivo) y no se crea nada ni se audita. La respuesta no repite el contenido de las celdas.
+- Cada fila pasa las reglas del alta individual y deja su historial inicial y su entrada de auditoría. El archivo no se guarda.
+- Cargo, departamento y tipo de documento se indican por nombre, sin distinguir mayúsculas ni tildes; si dos solo difieren en tildes, gana el escrito igual. Un nombre de departamento que corresponde a más de uno es un error de la fila.
+- El jefe se indica por su correo laboral y puede venir en el mismo archivo, en cualquier orden; se rechazan las líneas de reporte circulares.
+- El archivo es CSV en UTF-8 (con o sin BOM), separado por comas, de hasta 1 MB (413) y 1.000 filas. El lector es propio y vive en `Infrastructure`.
+- La web ofrece `/employees/import`. Usa su propio cliente de la API con 60 segundos de espera; si no llega respuesta, pide revisar la lista antes de volver a subir, porque la importación pudo haberse hecho. Una carga que excede con holgura el límite se devuelve antes de leerla.
+- Pantallas revisadas en Chrome con Compose, en español: `/employees/import` a 1920 px (formulario y tabla de errores) y a 390 px (tabla de errores sin desbordar la página, importación correcta y archivo demasiado grande).
+- Riesgos aceptados: recargar la página después de importar vuelve a enviar el archivo, que se rechaza por duplicado sin crear nada; los textos se guardan tal cual, aunque empiecen como una fórmula de hoja de cálculo (todavía no hay exportación); la importación bloquea las altas de la empresa mientras dura; y no actualiza empleados existentes ni importa bajas, historial anterior o fotos.
 
 ## 4. Contenedores
 
