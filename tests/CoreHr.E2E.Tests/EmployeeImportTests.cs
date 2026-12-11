@@ -55,6 +55,11 @@ public sealed class EmployeeImportTests(BrowserFixture browser) : IClassFixture<
         await UploadAsync(page, header, Row($"E2E {key}", email, key, bossEmail), boss);
         await Assertions.Expect(page.GetByText("Empleados importados: 2.")).ToBeVisibleAsync();
 
+        // Reloading shows the result again: the file is not sent a second time, which would call both employees duplicates.
+        await page.ReloadAsync();
+        await Assertions.Expect(page.GetByText("Empleados importados: 2.")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".error-table")).ToHaveCountAsync(0);
+
         await page.GotoAsync($"/employees?name={key}");
         await Assertions.Expect(found).ToHaveCountAsync(2);
         // With the key too: it is random hexadecimal and can contain "e2e" by itself.
