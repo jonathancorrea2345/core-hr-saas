@@ -56,6 +56,10 @@ public sealed class UserInvitations(
             account = Account.Create(email, role, companyId);
             try
             {
+                // An anonymization holds the company too, so the employee is looked for before it or after it, never
+                // in the middle: the account is never tied to someone whose data is being removed.
+                await context.Companies.FromSql($"SELECT * FROM companies FOR NO KEY UPDATE").SingleAsync(cancellationToken);
+
                 // Whoever already works there with this email is who the account is for.
                 var lower = email.Trim().ToLowerInvariant();
                 var employeeId = await context.Employees

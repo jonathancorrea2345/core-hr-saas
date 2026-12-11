@@ -51,6 +51,30 @@ public sealed class Account : IdentityUser<Guid>
         DeactivatedAt = at.ToUniversalTime();
     }
 
+    /// <summary>
+    /// Removes the email and the password of a deactivated account, for good. The account stays, as the audit names it, and
+    /// its old email is free for a new one.
+    /// </summary>
+    public void Anonymize()
+    {
+        if (!IsDeactivated)
+        {
+            throw new InvalidOperationException("Only a deactivated account can be anonymized.");
+        }
+
+        // Of its own, so no two collide, and in a domain that never receives mail.
+        var address = $"anon-{Id:N}@anonymized.invalid";
+        UserName = Email = address;
+        NormalizedUserName = NormalizedEmail = address.ToUpperInvariant();
+        EmailConfirmed = false;
+        PasswordHash = null;
+        MustChangePassword = false;
+
+        // New stamps: sessions and mailed links die, and a change read before this one can no longer be saved.
+        SecurityStamp = Guid.NewGuid().ToString("N");
+        ConcurrencyStamp = Guid.NewGuid().ToString();
+    }
+
     /// <summary>Gives the account another role of its company. The Platform Admin belongs to none, so it cannot be a target.</summary>
     public void ChangeRole(AccountRole role)
     {

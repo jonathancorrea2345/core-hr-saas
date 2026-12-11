@@ -25,4 +25,10 @@ public static class EmployeeProblem
 
     /// <summary>The employee is active, so there is nothing to rehire.</summary>
     public const string NotTerminatedTitle = "The employee has not left the company.";
+
+    /// <summary>The employee was anonymized, so they cannot be rehired or anonymized again.</summary>
+    public const string AnonymizedTitle = "The employee was anonymized.";
+
+    /// <summary>A Company Admin must deactivate the account, or change its role, before the employee can be anonymized.</summary>
+    public const string PrivilegedAccountTitle = "The employee has an active HR or Company Admin account.";
 }

@@ -20,6 +20,7 @@ internal static class EmployeeEndpoints
         employees.MapGet("/{id:guid}/history", HistoryAsync);
         employees.MapPost("/{id:guid}/termination", TerminateAsync);
         employees.MapPost("/{id:guid}/rehire", RehireAsync);
+        employees.MapPost("/{id:guid}/anonymization", AnonymizeAsync);
     }
 
     private static async Task<IResult> SearchAsync(
@@ -178,6 +179,16 @@ internal static class EmployeeEndpoints
             request.PositionId!.Value, request.DepartmentId!.Value, request.ManagerEmail, cancellationToken));
     }
 
+    private static async Task<IResult> AnonymizeAsync(
+        Guid id,
+        AnonymizationRequest request,
+        ClaimsPrincipal user,
+        EmployeeAdministration administration,
+        CancellationToken cancellationToken) =>
+        request.Version is { } version
+            ? Answer(await administration.AnonymizeAsync(AccountId(user), id, version, cancellationToken))
+            : Invalid(["version"], "The value is missing or not valid.");
+
     private static Guid AccountId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     // A missing id becomes the empty one, which the domain reports as invalid.
@@ -232,6 +243,8 @@ internal static class EmployeeEndpoints
             EmployeeStatus.ReportingCycle => Conflict(EmployeeProblem.ReportingCycleTitle),
             EmployeeStatus.Terminated => Conflict(EmployeeProblem.TerminatedTitle),
             EmployeeStatus.NotTerminated => Conflict(EmployeeProblem.NotTerminatedTitle),
+            EmployeeStatus.Anonymized => Conflict(EmployeeProblem.AnonymizedTitle),
+            EmployeeStatus.PrivilegedAccount => Conflict(EmployeeProblem.PrivilegedAccountTitle),
             _ => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: EmployeeProblem.NotFoundTitle),
         };
 

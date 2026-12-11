@@ -74,10 +74,8 @@ public sealed class PersonalDataReader(MutableTenantContext tenant, CoreHrDbCont
         var photo = await context.EmployeePhotos.AsNoTracking()
             .SingleOrDefaultAsync(found => found.EmployeeId == employeeId, cancellationToken);
 
-        // The linked ones, and those nobody is linked to that carry the work email. One linked to someone else is theirs.
-        var email = employee.WorkEmail.ToUpperInvariant();
         var accounts = await context.Accounts.AsNoTracking()
-            .Where(account => account.EmployeeId == employeeId || (account.EmployeeId == null && account.NormalizedEmail == email))
+            .OfEmployee(employee)
             .OrderBy(account => account.Email)
             .ToListAsync(cancellationToken);
 

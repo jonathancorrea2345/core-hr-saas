@@ -121,8 +121,14 @@ public sealed class OwnProfile(MutableTenantContext tenant, CoreHrDbContext cont
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
         // Two uploads of a first photo at once would both find none and both insert; this makes the second wait for the first.
-        await context.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT pg_advisory_xact_lock(hashtextextended({employeeId.ToString()}, 0))", cancellationToken);
+        await context.LockPhotoOfAsync(employeeId, cancellationToken);
+
+        // Asked after the lock, which an anonymization also takes: nobody anonymized gets a photo again.
+        if (await context.Employees.AnyAsync(employee => employee.Id == employeeId && employee.AnonymizedAt != null, cancellationToken))
+        {
+            return PhotoStatus.NotFound;
+        }
+
         var photo = await context.EmployeePhotos.SingleOrDefaultAsync(found => found.EmployeeId == employeeId, cancellationToken);
         if (photo is null)
         {

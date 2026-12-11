@@ -20,6 +20,7 @@ public sealed class AuditEntry
     public const string EmployeePhotoChanged = "employee.photo_changed";
     public const string EmployeePhotoRemoved = "employee.photo_removed";
     public const string EmployeeDataExported = "employee.data_exported";
+    public const string EmployeeAnonymized = "employee.anonymized";
 
     // For EF Core.
     private AuditEntry()

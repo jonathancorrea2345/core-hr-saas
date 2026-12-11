@@ -56,6 +56,11 @@ public sealed class Employee
 
     public bool IsTerminated => TerminatedOn is not null;
 
+    /// <summary>When what identifies the person was removed for good, or null while it is kept.</summary>
+    public DateTimeOffset? AnonymizedAt { get; private set; }
+
+    public bool IsAnonymized => AnonymizedAt is not null;
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     /// <summary>Grows with every change, so an edit made over older data can be told apart.</summary>
@@ -295,6 +300,11 @@ public sealed class Employee
             throw new InvalidOperationException("Only someone who left can be rehired.");
         }
 
+        if (IsAnonymized)
+        {
+            throw new InvalidOperationException("Someone who was anonymized cannot be rehired.");
+        }
+
         if (managerId == Id)
         {
             throw new InvalidOperationException("Nobody is their own manager.");
@@ -304,6 +314,33 @@ public sealed class Employee
         PositionId = positionId;
         DepartmentId = departmentId;
         ManagerId = managerId;
+        Version++;
+    }
+
+    /// <summary>
+    /// Removes for good whatever identifies the person, who must have left. The dates stay, so the history of the company
+    /// still adds up. The document and the work email become values of their own, free of anyone and never repeated.
+    /// </summary>
+    /// <param name="language">The language of the company, for the name that takes the place of theirs.</param>
+    public void Anonymize(string language, DateTimeOffset now)
+    {
+        if (!IsTerminated)
+        {
+            throw new InvalidOperationException("Only someone who left can be anonymized.");
+        }
+
+        if (IsAnonymized)
+        {
+            throw new InvalidOperationException("The employee was already anonymized.");
+        }
+
+        (FirstName, LastName) = language == "es" ? ("Empleado", "anonimizado") : ("Anonymized", "employee");
+        SearchName = TextInput.Searchable($"{FirstName} {LastName}");
+        DocumentNumber = $"anon-{Id:N}";
+        // The domain .invalid never receives mail.
+        WorkEmail = $"anon-{Id:N}@anonymized.invalid";
+        Phone = PersonalEmail = Address = null;
+        AnonymizedAt = now.ToUniversalTime();
         Version++;
     }
 

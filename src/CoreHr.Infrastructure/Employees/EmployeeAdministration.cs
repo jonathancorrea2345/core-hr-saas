@@ -39,8 +39,14 @@ public enum EmployeeStatus
     /// <summary>The employee already left: they cannot be edited, terminated again or named as a manager.</summary>
     Terminated,
 
-    /// <summary>The employee is active, so it cannot be rehired.</summary>
+    /// <summary>The employee is active, so it cannot be rehired or anonymized.</summary>
     NotTerminated,
+
+    /// <summary>The employee was anonymized: they cannot be rehired or anonymized again.</summary>
+    Anonymized,
+
+    /// <summary>An account of the employee that is not deactivated has the HR or Company Admin role.</summary>
+    PrivilegedAccount,
 }
 
 /// <param name="Manager">The manager of <paramref name="Employee"/>, when it has one.</param>
@@ -441,6 +447,11 @@ public sealed partial class EmployeeAdministration(MutableTenantContext tenant, 
         if (employee is null)
         {
             return new EmployeeResult(EmployeeStatus.NotFound);
+        }
+
+        if (employee.IsAnonymized)
+        {
+            return new EmployeeResult(EmployeeStatus.Anonymized);
         }
 
         if (!employee.IsTerminated)
