@@ -19,4 +19,5 @@ public sealed record EmployeeResponse(
     string? ManagerName = null,
     DateOnly Today = default,
     DateOnly? TerminatedOn = null,
-    bool HasPhoto = false);
+    bool HasPhoto = false,
+    bool IsAnonymized = false);

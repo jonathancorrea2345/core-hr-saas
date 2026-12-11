@@ -30,7 +30,12 @@
         <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
     }
 
-    @if (_employee is { IsLeft: false })
+    @if (_employee is { IsAnonymized: true })
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4">@L["EmployeeAnonymized"]</MudAlert>
+        <MudText><a href="/employees?status=terminated">@L["BackToEmployees"]</a></MudText>
+    }
+    else if (_employee is { IsLeft: false })
     {
         <MudAlert Severity="Severity.Info" Class="mb-4">@L["EmployeeNotLeft", _employee.Name]</MudAlert>
         <MudText><a href="/employees">@L["BackToEmployees"]</a></MudText>
@@ -106,7 +111,7 @@
         }
 
         var employee = current.Value!;
-        _employee = new Person($"{employee.FirstName} {employee.LastName}", employee.TerminatedOn is not null);
+        _employee = new Person($"{employee.FirstName} {employee.LastName}", employee.TerminatedOn is not null, employee.IsAnonymized);
 
         var positions = await Api.ListPositionsAsync(CancellationToken.None);
         if (!Accepted(positions))
@@ -151,6 +156,7 @@
     {
         _ when _stale => L["StaleEmployee"],
         EmployeeProblem.NotTerminatedTitle => L["EmployeeNotLeftShort"],
+        EmployeeProblem.AnonymizedTitle => L["EmployeeAnonymized"],
         _ when result.InvalidFields is { Count: > 0 } fields => L["CheckFields", string.Join(", ", fields
             .Where(FieldTexts.ContainsKey)
             .OrderBy(field => FieldTexts.Keys.ToList().IndexOf(field))
@@ -185,5 +191,5 @@
         return false;
     }
 
-    private sealed record Person(string Name, bool IsLeft);
+    private sealed record Person(string Name, bool IsLeft, bool IsAnonymized);
 }

@@ -308,4 +308,12 @@
   <data name="DownloadPersonalData" xml:space="preserve"><value>Download personal data</value></data>
   <data name="DownloadMyData" xml:space="preserve"><value>Download my data</value></data>
   <data name="PersonalDataUnavailable" xml:space="preserve"><value>The data could not be downloaded. Try again later.</value></data>
+  <data name="AnonymizeEmployee" xml:space="preserve"><value>Anonymize</value></data>
+  <data name="BackToEmployee" xml:space="preserve"><value>Back to the employee</value></data>
+  <data name="AnonymizationWarning" xml:space="preserve"><value>This cannot be undone. The name, document, emails, phone, address and photo are removed, and their accounts are deactivated. The employment history is kept.</value></data>
+  <data name="ConfirmAnonymization" xml:space="preserve"><value>Anonymize permanently</value></data>
+  <data name="EmployeeAnonymized" xml:space="preserve"><value>This employee was anonymized. Their personal data was removed and they cannot be rehired.</value></data>
+  <data name="AnonymizationOnlyWhoLeft" xml:space="preserve"><value>Only someone who left the company can be anonymized.</value></data>
+  <data name="AnonymizationPrivilegedAccount" xml:space="preserve"><value>This person has an active HR or Company Admin account. A Company Admin has to deactivate it or change its role first.</value></data>
+  <data name="AnonymizationRejected" xml:space="preserve"><value>The employee could not be anonymized.</value></data>
 </root>

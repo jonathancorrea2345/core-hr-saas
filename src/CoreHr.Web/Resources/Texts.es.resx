@@ -308,4 +308,12 @@
   <data name="DownloadPersonalData" xml:space="preserve"><value>Descargar datos personales</value></data>
   <data name="DownloadMyData" xml:space="preserve"><value>Descargar mis datos</value></data>
   <data name="PersonalDataUnavailable" xml:space="preserve"><value>No se pudieron descargar los datos. Inténtalo más tarde.</value></data>
+  <data name="AnonymizeEmployee" xml:space="preserve"><value>Anonimizar</value></data>
+  <data name="BackToEmployee" xml:space="preserve"><value>Volver a la ficha</value></data>
+  <data name="AnonymizationWarning" xml:space="preserve"><value>No se puede deshacer. Se quitan el nombre, el documento, los correos, el teléfono, la dirección y la foto, y se desactivan sus cuentas. El historial laboral se conserva.</value></data>
+  <data name="ConfirmAnonymization" xml:space="preserve"><value>Anonimizar definitivamente</value></data>
+  <data name="EmployeeAnonymized" xml:space="preserve"><value>Este empleado fue anonimizado. Sus datos personales se quitaron y no se puede reingresar.</value></data>
+  <data name="AnonymizationOnlyWhoLeft" xml:space="preserve"><value>Solo se puede anonimizar a quien dejó la empresa.</value></data>
+  <data name="AnonymizationPrivilegedAccount" xml:space="preserve"><value>Esta persona tiene una cuenta activa de RR. HH. o de administrador de empresa. Un administrador de empresa debe desactivarla o cambiarle el rol antes.</value></data>
+  <data name="AnonymizationRejected" xml:space="preserve"><value>No se pudo anonimizar al empleado.</value></data>
 </root>

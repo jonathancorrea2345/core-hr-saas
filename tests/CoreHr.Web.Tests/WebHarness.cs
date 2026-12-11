@@ -134,6 +134,12 @@ internal sealed class FakeApiState
     /// <summary>The last termination sent to the API.</summary>
     public CoreHr.Contracts.Employees.TerminationRequest? LastTermination { get; set; }
 
+    /// <summary>The last anonymization sent to the API.</summary>
+    public CoreHr.Contracts.Employees.AnonymizationRequest? LastAnonymization { get; set; }
+
+    /// <summary>The title of the conflict the API answers to an anonymization; none accepts it.</summary>
+    public string? AnonymizationConflict { get; set; }
+
     /// <summary>The last rehire sent to the API.</summary>
     public CoreHr.Contracts.Employees.RehireRequest? LastRehire { get; set; }
 
@@ -234,6 +240,8 @@ internal sealed class FakeApiState
         public Guid? ManagerId { get; set; }
 
         public DateOnly? TerminatedOn { get; set; }
+
+        public bool IsAnonymized { get; set; }
 
         public List<CoreHr.Contracts.Employees.EmployeeHistoryEntry> History { get; } = [];
     }
@@ -859,6 +867,22 @@ internal sealed partial class WebHarness : IAsyncDisposable
                     return await TerminateEmployeeAsync(request, employee, token);
                 }
 
+                if (segments is [_, "anonymization"] && request.Method == HttpMethod.Post)
+                {
+                    state.LastAnonymization = await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Employees.AnonymizationRequest>(token);
+                    if (state.AnonymizationConflict is { } conflict)
+                    {
+                        return Problem(HttpStatusCode.Conflict, conflict);
+                    }
+
+                    employee.FirstName = "Anonymized";
+                    employee.LastName = "employee";
+                    employee.IsAnonymized = true;
+                    employee.Version++;
+
+                    return new HttpResponseMessage(HttpStatusCode.NoContent);
+                }
+
                 if (segments is [_, "rehire"] && request.Method == HttpMethod.Post)
                 {
                     return await RehireEmployeeAsync(request, employee, token);
@@ -1201,7 +1225,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
 
             return new(e.Id, e.FirstName, e.LastName, e.DocumentTypeId, e.DocumentNumber, e.WorkEmail, e.HireDate, e.PositionId,
                 e.DepartmentId, e.Phone, e.PersonalEmail, e.Address, e.Version, manager?.WorkEmail,
-                manager is null ? null : $"{manager.FirstName} {manager.LastName}", state.Today, e.TerminatedOn);
+                manager is null ? null : $"{manager.FirstName} {manager.LastName}", state.Today, e.TerminatedOn, IsAnonymized: e.IsAnonymized);
         }
 
         private async Task<HttpResponseMessage> DepartmentsAsync(

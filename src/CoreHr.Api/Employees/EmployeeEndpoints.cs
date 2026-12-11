@@ -224,7 +224,8 @@ internal static class EmployeeEndpoints
             manager?.WorkEmail,
             manager is null ? null : $"{manager.FirstName} {manager.LastName}",
             today,
-            employee.TerminatedOn);
+            employee.TerminatedOn,
+            IsAnonymized: employee.IsAnonymized);
 
     private static IResult Invalid(IReadOnlyList<string> fields, string message) =>
         Results.ValidationProblem(

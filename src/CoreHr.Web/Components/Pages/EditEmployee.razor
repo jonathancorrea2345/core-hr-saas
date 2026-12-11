@@ -42,11 +42,17 @@
         <p class="mb-4"><a href="/employees/@Id/data-export" data-enhance-nav="false">@L["DownloadPersonalData"]</a></p>
     }
 
-    @if (_leftOn is { } leftOn)
+    @if (_anonymized)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4">@L["EmployeeAnonymized"]</MudAlert>
+        <a href="/employees?status=terminated">@L["BackToEmployees"]</a>
+    }
+    else if (_leftOn is { } leftOn)
     {
         <MudAlert Severity="Severity.Info" Class="mb-4">@L["EmployeeLeftOn", leftOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)]</MudAlert>
         <a href="/employees?status=terminated">@L["BackToEmployees"]</a>
         <a class="d-block" href="/employees/@Id/rehire">@L["RehireEmployee"]</a>
+        <a class="d-block danger-link" href="/employees/@Id/anonymize">@L["AnonymizeEmployee"]</a>
     }
     else if (Model is not null)
     {
@@ -208,6 +214,7 @@
     private bool _stale;
     private bool _downloadFailed;
     private DateOnly? _leftOn;
+    private bool _anonymized;
 
     [Parameter]
     public Guid? Id { get; set; }
@@ -241,6 +248,7 @@
                 }
 
                 _leftOn = current.Value!.TerminatedOn;
+                _anonymized = current.Value!.IsAnonymized;
                 Model = EmployeeForm.From(current.Value!);
             }
         }

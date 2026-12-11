@@ -82,6 +82,21 @@ public sealed class EmployeeAnonymizationEndpointTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task The_record_says_whether_it_was_anonymized()
+    {
+        var company = await CompanyAsync();
+        var ana = await HireAsync(company, "Ana");
+        var version = await TerminateAsync(company, ana);
+
+        var before = await company.Hr.GetFromJsonAsync<EmployeeResponse>($"/employees/{ana.Id}");
+        await AnonymizeAsync(company.Hr, ana.Id, version);
+        var after = await company.Hr.GetFromJsonAsync<EmployeeResponse>($"/employees/{ana.Id}");
+
+        Assert.False(before!.IsAnonymized);
+        Assert.True(after!.IsAnonymized);
+    }
+
+    [Fact]
     public async Task The_name_that_replaces_theirs_is_in_the_language_of_the_company()
     {
         var company = await CompanyAsync("es");

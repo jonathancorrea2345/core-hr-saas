@@ -310,7 +310,7 @@ h1:focus {
 }
 
 /* A link that starts something hard to undo looks the part. */
-a.danger-link {
+.mud-main-content a.danger-link {
     color: #d32f2f;
 }
 

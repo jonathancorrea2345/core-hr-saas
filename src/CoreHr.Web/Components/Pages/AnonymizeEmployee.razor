@@ -1,0 +1,135 @@
+@page "/employees/{Id:guid}/anonymize"
+@attribute [Authorize(Policy = SignInEndpoints.HrPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.Employees
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["AnonymizeEmployee"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["AnonymizeEmployee"]</MudText>
+
+    @if (_problem is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">
+            @_problem
+            @if (_stale)
+            {
+                <a class="d-block" href="/employees/@Id/anonymize">@L["OpenCurrentData"]</a>
+            }
+        </MudAlert>
+    }
+
+    @if (_unavailable)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    @if (_employee is { IsAnonymized: true })
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4">@L["EmployeeAnonymized"]</MudAlert>
+        <MudText><a href="/employees/@Id/edit">@L["BackToEmployee"]</a></MudText>
+    }
+    else if (_employee is { IsLeft: false })
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4">@L["AnonymizationOnlyWhoLeft"]</MudAlert>
+        <MudText><a href="/employees/@Id/edit">@L["BackToEmployee"]</a></MudText>
+    }
+    else if (_employee is not null && Model is not null)
+    {
+        <MudText GutterBottom="true"><strong>@_employee.Name</strong></MudText>
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["AnonymizationWarning"]</MudAlert>
+
+        <EditForm Model="Model" FormName="anonymization" OnSubmit="SubmitAsync" class="sign-in-form">
+            <input type="hidden" name="Model.Version" value="@Model.Version" />
+
+            <button type="submit" class="danger">@L["ConfirmAnonymization"]</button>
+            <a href="/employees/@Id/edit">@L["Cancel"]</a>
+        </EditForm>
+    }
+</MudPaper>
+
+@code {
+    private Person? _employee;
+    private string? _problem;
+    private bool _unavailable;
+    private bool _stale;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private AnonymizationForm? Model { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var current = await Api.GetEmployeeAsync(Id, CancellationToken.None);
+        if (!Accepted(current))
+        {
+            return;
+        }
+
+        var employee = current.Value!;
+        _employee = new Person($"{employee.FirstName} {employee.LastName}", employee.TerminatedOn is not null, employee.IsAnonymized);
+
+        // Only when the page is opened: a submitted form keeps the version the person confirmed.
+        Model ??= new() { Version = employee.Version };
+    }
+
+    private async Task SubmitAsync()
+    {
+        var result = await Api.AnonymizeEmployeeAsync(Id, Model!.ToRequest(), CancellationToken.None);
+
+        if (result.Status == ApiStatus.Rejected)
+        {
+            // A form without its version was filled before the system asked for it, so its data is old too.
+            _stale = result.Problem == EmployeeProblem.StaleTitle || result.InvalidFields?.Contains("version") == true;
+            _problem = Reason(result);
+        }
+        else if (Accepted(result))
+        {
+            Navigation.NavigateTo($"/employees/{Id}/edit");
+        }
+    }
+
+    private string Reason(ApiResult result) => result.Problem switch
+    {
+        _ when _stale => L["StaleEmployee"],
+        EmployeeProblem.AnonymizedTitle => L["EmployeeAnonymized"],
+        EmployeeProblem.NotTerminatedTitle => L["AnonymizationOnlyWhoLeft"],
+        EmployeeProblem.PrivilegedAccountTitle => L["AnonymizationPrivilegedAccount"],
+        _ => L["AnonymizationRejected"],
+    };
+
+    // False, after sending the user where it belongs, when the API did not do what was asked.
+    private bool Accepted(ApiResult result)
+    {
+        switch (result.Status)
+        {
+            case ApiStatus.Success:
+                return true;
+            case ApiStatus.NotFound:
+                Navigation.NavigateTo("/employees?error=not-found");
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+
+        return false;
+    }
+
+    private sealed record Person(string Name, bool IsLeft, bool IsAnonymized);
+}
