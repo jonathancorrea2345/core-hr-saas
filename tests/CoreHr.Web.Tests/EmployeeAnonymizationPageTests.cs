@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using CoreHr.Contracts.Employees;
 
 namespace CoreHr.Web.Tests;
@@ -153,6 +154,74 @@ public class EmployeeAnonymizationPageTests
         var page = await TextOf(await ConfirmAsync(client, id));
 
         Assert.Contains(message, page);
+    }
+
+    // Opens the screen, lets something happen to the record, and only then sends the form that was on it.
+    private static async Task<HttpResponseMessage> SendLateAsync(
+        HttpClient client, string path, Action meanwhile, Dictionary<string, string> fields)
+    {
+        var page = await WebHarness.GetAsync(client, path);
+        fields["__RequestVerificationToken"] = Regex.Match(page, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        meanwhile();
+
+        return await client.PostAsync(path, new FormUrlEncodedContent(fields));
+    }
+
+    [Fact]
+    public async Task Confirming_after_someone_else_did_says_it_was_anonymized()
+    {
+        var (web, id) = WithSomeoneWhoLeft();
+        await using var _ = web;
+        var client = await web.SignedInAsync(Hr);
+
+        var response = await SendLateAsync(client, $"/employees/{id}/anonymize", () =>
+        {
+            web.State.Employees[0].IsAnonymized = true;
+            web.State.AnonymizationConflict = EmployeeProblem.AnonymizedTitle;
+        }, new() { ["_handler"] = "anonymization", ["Model.Version"] = "1" });
+
+        var page = await TextOf(response);
+        Assert.Single(Regex.Matches(page, "This employee was anonymized."));
+        Assert.DoesNotContain("Anonymize permanently", page);
+    }
+
+    [Fact]
+    public async Task Confirming_after_a_rehire_says_why_not()
+    {
+        var (web, id) = WithSomeoneWhoLeft();
+        await using var _ = web;
+        var client = await web.SignedInAsync(Hr);
+
+        var response = await SendLateAsync(client, $"/employees/{id}/anonymize", () =>
+        {
+            web.State.Employees[0].TerminatedOn = null;
+            web.State.AnonymizationConflict = EmployeeProblem.NotTerminatedTitle;
+        }, new() { ["_handler"] = "anonymization", ["Model.Version"] = "1" });
+
+        var page = await TextOf(response);
+        Assert.Single(Regex.Matches(page, "Only someone who left the company can be anonymized."));
+        Assert.DoesNotContain("Anonymize permanently", page);
+    }
+
+    [Fact]
+    public async Task Rehiring_from_a_screen_opened_before_the_anonymization_says_so()
+    {
+        var (web, id) = WithSomeoneWhoLeft();
+        await using var _ = web;
+        var client = await web.SignedInAsync(Hr);
+
+        var response = await SendLateAsync(client, $"/employees/{id}/rehire", () => web.State.Employees[0].IsAnonymized = true, new()
+        {
+            ["_handler"] = "rehire",
+            ["Model.Version"] = "1",
+            ["Model.RehiredOn"] = "2026-07-01",
+            ["Model.PositionId"] = web.State.Positions[0].Id.ToString(),
+            ["Model.DepartmentId"] = web.State.Departments[0].Id.ToString(),
+        });
+
+        var page = await TextOf(response);
+        Assert.Single(Regex.Matches(page, "This employee was anonymized."));
+        Assert.DoesNotContain("name=\"Model.RehiredOn\"", page);
     }
 
     [Theory]

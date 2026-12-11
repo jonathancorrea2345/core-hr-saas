@@ -1176,6 +1176,10 @@ internal sealed partial class WebHarness : IAsyncDisposable
         {
             var body = (await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.Employees.RehireRequest>(token))!;
             state.LastRehire = body;
+            if (employee.IsAnonymized)
+            {
+                return Problem(HttpStatusCode.Conflict, CoreHr.Contracts.Employees.EmployeeProblem.AnonymizedTitle);
+            }
             if (state.RejectedFields.Length > 0)
             {
                 return new HttpResponseMessage(HttpStatusCode.BadRequest)

@@ -12,7 +12,8 @@
 <MudPaper Class="pa-6" Elevation="1">
     <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["AnonymizeEmployee"]</MudText>
 
-    @if (_problem is not null)
+    @* When the state of the record below already says why, the refusal is not repeated. *@
+    @if (_problem is not null && !(_employee is { IsAnonymized: true } or { IsLeft: false }))
     {
         <MudAlert Severity="Severity.Error" Class="mb-4">
             @_problem
@@ -28,19 +29,19 @@
         <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
     }
 
-    @if (_employee is { IsAnonymized: true })
+    @if (!_submitted && _employee is { IsAnonymized: true })
     {
         <MudAlert Severity="Severity.Info" Class="mb-4">@L["EmployeeAnonymized"]</MudAlert>
         <MudText><a href="/employees/@Id/edit">@L["BackToEmployee"]</a></MudText>
     }
-    else if (_employee is { IsLeft: false })
+    else if (!_submitted && _employee is { IsLeft: false })
     {
         <MudAlert Severity="Severity.Info" Class="mb-4">@L["AnonymizationOnlyWhoLeft"]</MudAlert>
         <MudText><a href="/employees/@Id/edit">@L["BackToEmployee"]</a></MudText>
     }
-    else if (_employee is not null && Model is not null)
+    else if (Model is not null && (_submitted || _employee is not null))
     {
-        <MudText GutterBottom="true"><strong>@_employee.Name</strong></MudText>
+        <MudText GutterBottom="true"><strong>@_employee?.Name</strong></MudText>
         <MudAlert Severity="Severity.Warning" Class="mb-4">@L["AnonymizationWarning"]</MudAlert>
 
         <EditForm Model="Model" FormName="anonymization" OnSubmit="SubmitAsync" class="sign-in-form">
@@ -57,6 +58,9 @@
     private string? _problem;
     private bool _unavailable;
     private bool _stale;
+    // A submitted form must stay on the page until it is handled, whatever happened to the record meanwhile:
+    // without it there is nothing to receive it and the answer is a bare error.
+    private bool _submitted;
 
     [Parameter]
     public Guid Id { get; set; }
@@ -66,6 +70,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        _submitted = Model is not null;
+
         var current = await Api.GetEmployeeAsync(Id, CancellationToken.None);
         if (!Accepted(current))
         {
@@ -81,6 +87,7 @@
 
     private async Task SubmitAsync()
     {
+        _submitted = false;
         var result = await Api.AnonymizeEmployeeAsync(Id, Model!.ToRequest(), CancellationToken.None);
 
         if (result.Status == ApiStatus.Rejected)
