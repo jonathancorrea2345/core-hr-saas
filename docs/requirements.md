@@ -6,7 +6,7 @@ Estado: **Aprobado** (2026-12-05)
 
 Un SaaS multiempresa en el que compañías de cualquier país administran sus empleados y su estructura organizacional. La primera versión es un MVP.
 
-**Dentro del alcance:** registro y configuración de empresas, usuarios y roles, empleados, estructura organizacional, organigrama y noticias de la empresa.
+**Dentro del alcance:** registro y configuración de empresas, usuarios y roles, empleados, estructura organizacional, organigrama, noticias de la empresa y activos asignados a empleados.
 
 **Fuera del alcance de la v1:** ausencias, nómina, facturación y planes de suscripción, reclutamiento, evaluaciones de desempeño, roles definidos por la empresa, reglas por país y campos personalizados. También el control de asistencia.
 
@@ -20,9 +20,9 @@ Los roles son fijos.
 |---|---|
 | Platform Admin | Administra las empresas. No tiene acceso a datos de empleados. |
 | Company Admin | Configura la empresa; administra usuarios y roles; publica las noticias de la empresa. |
-| HR | Administra empleados y estructura organizacional. |
+| HR | Administra empleados, estructura organizacional y los activos de la empresa. |
 | Manager | Consulta los datos laborales de su equipo. |
-| Employee | Consulta su perfil, el organigrama y las noticias; edita sus datos de contacto. |
+| Employee | Consulta su perfil, el organigrama, las noticias y sus activos asignados; edita sus datos de contacto. |
 
 Todas las cuentas de una empresa (Company Admin, HR, Manager y Employee) leen sus noticias; solo el Company Admin las escribe.
 
@@ -67,6 +67,7 @@ Todas las cuentas de una empresa (Company Admin, HR, Manager y Employee) leen su
 
 **FR-09 Dar de baja y recontratar** (HR)
 - La baja registra fecha y motivo; el registro nunca se borra físicamente.
+- Los activos sin devolver no impiden la baja: siguen asignados, la ficha los muestra y HR registra su devolución cuando ocurra.
 - Dar de baja a un empleado con reportes directos exige reasignarlos.
 
 **FR-10 Buscar empleados**
@@ -112,11 +113,29 @@ Todas las cuentas de una empresa (Company Admin, HR, Manager y Employee) leen su
 - La lista muestra la más nueva primero, en páginas de 20, con el comienzo del texto; cada noticia se abre con su texto completo.
 - HR, Manager y Employee no ven opciones para crear, editar ni eliminar. El Platform Admin no accede.
 
+### Activos
+
+**FR-19 Administrar activos** (HR)
+- Un activo tiene nombre (hasta 100 caracteres), código de inventario (hasta 50), tipo (laptop, celular, tarjeta de acceso, uniforme, llave u otro) y un estado que sale de sus asignaciones: disponible, asignado o retirado.
+- El código es único dentro de la empresa, sin distinguir mayúsculas. Editar exige la versión consultada, como los demás formularios.
+- Un activo no se borra nunca: se retira, y solo si no está asignado. Retirado conserva su historial y no se puede asignar.
+- La lista admite filtros por estado y por tipo, con paginación.
+
+**FR-20 Asignar y devolver activos** (HR)
+- Se asigna un activo disponible a un empleado activo, con la fecha de entrega; un activo tiene como máximo una asignación abierta.
+- La devolución se registra con su fecha y deja el activo disponible. Puede registrarse aunque el empleado ya haya dejado la empresa.
+- Las fechas no pueden ser futuras, y la de entrega no puede ser anterior al ingreso del empleado ni a la devolución anterior del activo.
+- Cada activo y cada empleado conservan su historial de asignaciones, que no se borra ni siquiera al anonimizar a la persona.
+
+**FR-21 Consultar los activos de un empleado** (HR y el propio Employee)
+- HR ve en la ficha de cualquier empleado los activos asignados y los ya devueltos. Cada Employee ve solo los suyos («Mis activos») y no puede modificarlos.
+- Manager, Company Admin y Platform Admin no tienen acceso a los activos.
+
 ## 4. Requerimientos no funcionales
 
 - **NFR-01 Aislamiento entre empresas:** ninguna petición puede leer ni modificar datos de otra empresa. Cubierto por pruebas automáticas.
 - **NFR-02 Seguridad:** solo HTTPS, contraseñas con hash y autorización aplicada por la API.
-- **NFR-03 Auditoría:** los cambios en empleados, roles, configuración de la empresa y noticias registran quién, cuándo y qué; el registro de una noticia no guarda su contenido.
+- **NFR-03 Auditoría:** los cambios en empleados, roles, configuración de la empresa, noticias y activos registran quién, cuándo y qué; el registro de una noticia o de un activo no guarda su contenido.
 - **NFR-04 Privacidad:** GDPR como referencia: acceso, exportación y anonimización de datos personales. El cumplimiento legal por mercado se revisa por separado.
 - **NFR-05 Localización:** interfaz y correos del sistema en español e inglés.
 - **NFR-06 Tiempo:** las marcas de tiempo se guardan en UTC y se muestran en la zona horaria de la empresa; las fechas de calendario (como la de ingreso) no tienen zona horaria.
