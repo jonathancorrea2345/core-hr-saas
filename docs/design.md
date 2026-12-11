@@ -177,14 +177,14 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 ## 3.12 Importación de empleados desde CSV
 
 - HR descarga la plantilla (`GET /employees/import/template`) y sube el archivo como cuerpo de `POST /employees/import`, que responde 200 con la cantidad importada. Solo el rol HR tiene acceso, y la empresa sale de la cuenta, nunca del archivo.
-- Es todo o nada, en una sola transacción que bloquea la empresa. Si una fila falla, la respuesta es 400 con todos los errores (fila, columna y un código de motivo) y no se crea nada ni se audita. La respuesta no repite el contenido de las celdas.
+- Es todo o nada, en una sola transacción que bloquea la empresa. Si una fila falla, la respuesta es 400 con todos los errores (fila, columna y un código de motivo) y no se crea nada ni se audita. La respuesta no repite el contenido de las celdas. Un archivo que no se puede leer (encabezados incorrectos, texto que no es UTF-8, filas mal formadas, ninguna fila o demasiadas) también da 400, sin lista de errores; y si las filas son válidas pero algo cambió en la base en el mismo momento, responde 409.
 - Cada fila pasa las reglas del alta individual y deja su historial inicial y su entrada de auditoría. El archivo no se guarda.
 - Cargo, departamento y tipo de documento se indican por nombre, sin distinguir mayúsculas ni tildes; si dos solo difieren en tildes, gana el escrito igual. Un nombre de departamento que corresponde a más de uno es un error de la fila.
 - El jefe se indica por su correo laboral y puede venir en el mismo archivo, en cualquier orden; se rechazan las líneas de reporte circulares.
 - El archivo es CSV en UTF-8 (con o sin BOM), separado por comas, de hasta 1 MB (413) y 1.000 filas. El lector es propio y vive en `Infrastructure`.
 - La web ofrece `/employees/import`. Usa su propio cliente de la API con 60 segundos de espera; si no llega respuesta, pide revisar la lista antes de volver a subir, porque la importación pudo haberse hecho. Una carga que excede con holgura el límite se devuelve antes de leerla.
 - Pantallas revisadas en Chrome con Compose, en español: `/employees/import` a 1920 px (formulario y tabla de errores) y a 390 px (tabla de errores sin desbordar la página, importación correcta y archivo demasiado grande).
-- Riesgos aceptados: recargar la página después de importar vuelve a enviar el archivo, que se rechaza por duplicado sin crear nada; los textos se guardan tal cual, aunque empiecen como una fórmula de hoja de cálculo (todavía no hay exportación); la importación bloquea las altas de la empresa mientras dura; y no actualiza empleados existentes ni importa bajas, historial anterior o fotos.
+- Riesgos aceptados: recargar la página después de importar vuelve a enviar el archivo, que se rechaza por duplicado sin crear nada; los textos se guardan tal cual, aunque empiecen como una fórmula de hoja de cálculo (todavía no hay exportación); mientras dura, la importación bloquea la fila de la empresa, así que esperan los cambios que también la bloquean, como los de empleados, departamentos y usuarios; y no actualiza empleados existentes ni importa bajas, historial anterior o fotos.
 
 ## 4. Contenedores
 
