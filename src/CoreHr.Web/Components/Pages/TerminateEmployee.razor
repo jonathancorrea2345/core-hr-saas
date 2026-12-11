@@ -29,14 +29,14 @@
         <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
     }
 
-    @if (_employee is { IsLeft: true })
+    @if (!_submitted && _employee is { IsLeft: true })
     {
         <MudAlert Severity="Severity.Info" Class="mb-4">@L["EmployeeAlreadyLeft", _employee.Name]</MudAlert>
         <MudText><a href="/employees?status=terminated">@L["BackToEmployees"]</a></MudText>
     }
-    else if (_employee is not null && Model is not null)
+    else if (Model is not null && (_submitted || _employee is not null))
     {
-        <MudText GutterBottom="true"><strong>@_employee.Name</strong></MudText>
+        <MudText GutterBottom="true"><strong>@_employee?.Name</strong></MudText>
         <MudAlert Severity="Severity.Warning" Class="mb-4">@L["TerminationWarning"]</MudAlert>
 
         @* A plain server form: a rejection comes back with what was typed, and none of it goes through the address. *@
@@ -78,6 +78,9 @@
     private string? _problem;
     private bool _unavailable;
     private bool _stale;
+    // A submitted form must stay on the page until it is handled, whatever happened to the record meanwhile:
+    // without it there is nothing to receive it and the answer is a bare error.
+    private bool _submitted;
 
     [Parameter]
     public Guid Id { get; set; }
@@ -87,6 +90,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        _submitted = Model is not null;
+
         var current = await Api.GetEmployeeAsync(Id, CancellationToken.None);
         if (!Accepted(current))
         {
@@ -106,6 +111,7 @@
 
     private async Task SubmitAsync()
     {
+        _submitted = false;
         var result = await Api.TerminateEmployeeAsync(Id, Model!.ToRequest(), CancellationToken.None);
 
         if (result.Status == ApiStatus.Rejected)

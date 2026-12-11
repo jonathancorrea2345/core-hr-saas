@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 
 namespace CoreHr.Web.Tests;
 
@@ -128,6 +129,24 @@ public class TerminateEmployeePageTests
         Assert.Contains("Someone else changed this employee, so nothing was saved.", page);
         Assert.Contains($"href=\"{Page(employee)}\"", page);
         Assert.Null(employee.TerminatedOn);
+    }
+
+    [Fact]
+    public async Task Confirming_after_the_employee_already_left_explains_it_instead_of_failing()
+    {
+        await using var web = new WebHarness();
+        var employee = web.State.Employees[0];
+        var client = await web.SignedInAsync(Hr);
+        var typed = Typed(employee);
+
+        // The screen was opened, then a double click or someone else terminated the employee, and only then was it sent.
+        var opened = await WebHarness.GetAsync(client, Page(employee));
+        typed["__RequestVerificationToken"] = Regex.Match(opened, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        employee.TerminatedOn = new DateOnly(2026, 12, 1);
+        var response = await client.PostAsync(Page(employee), new FormUrlEncodedContent(typed));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("The employee already left the company.", await BodyAsync(response));
     }
 
     [Fact]
