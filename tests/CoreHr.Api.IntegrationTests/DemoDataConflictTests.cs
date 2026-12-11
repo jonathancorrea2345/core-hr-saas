@@ -77,6 +77,9 @@ public class DemoDataConflictTests(DatabaseFixture database) : IClassFixture<Dat
         Assert.Equal(2L, await CountAsync("SELECT count(*) FROM companies WHERE identifier IN ('andina-logistica','harbor-analytics')"));
         Assert.Equal(3L, await CountAsync("SELECT count(*) FROM accounts WHERE email LIKE '%.example'"));
         Assert.Equal(8L, await CountAsync("SELECT count(*) FROM departments"));
+        Assert.Equal(3L, await CountAsync("SELECT count(*) FROM news_items WHERE tenant_id = (SELECT id FROM companies WHERE identifier = 'andina-logistica')"));
+        Assert.Equal(3L, await CountAsync("SELECT count(*) FROM news_items WHERE tenant_id = (SELECT id FROM companies WHERE identifier = 'harbor-analytics')"));
+        Assert.Equal(2L, await CountAsync("SELECT count(*) FROM news_images"));
         Assert.Equal(8L, await CountAsync("SELECT count(*) FROM positions"));
         Assert.Equal(36L, await CountAsync("SELECT count(*) FROM employees"));
     }

@@ -275,6 +275,88 @@ public class DemoDataTests(DatabaseFixture database) : IClassFixture<DatabaseFix
         Assert.Equal(edited, await CountAsync("SELECT count(*) FROM employees"));
     }
 
+    private const string NewsPerCompany =
+        "SELECT count(*) FROM news_items WHERE tenant_id = (SELECT id FROM companies WHERE identifier = '{0}')";
+
+    [Fact]
+    public async Task Each_demo_company_gets_between_two_and_four_news_one_with_a_link_and_one_with_an_image()
+    {
+        await using var api = CreateApi("Development");
+        _ = api.CreateClient();
+
+        foreach (var identifier in new[] { "andina-logistica", "harbor-analytics" })
+        {
+            var tenant = $"tenant_id = (SELECT id FROM companies WHERE identifier = '{identifier}')";
+            var total = await CountAsync($"SELECT count(*) FROM news_items WHERE {tenant}");
+
+            Assert.InRange(total, 2L, 4L);
+            Assert.True(await CountAsync($"SELECT count(*) FROM news_items WHERE {tenant} AND body LIKE '%https://%'") >= 1);
+            Assert.True(await CountAsync($"SELECT count(*) FROM news_items WHERE {tenant} AND NOT body ~ '<[a-z]'") >= 1);
+            // A real picture: the content type and the signature of the file agree, and it is within the limit.
+            Assert.True(await CountAsync(
+                $"SELECT count(*) FROM news_images WHERE {tenant} AND content_type = 'image/png' "
+                + "AND substring(data from 1 for 8) = '\\x89504e470d0a1a0a'::bytea AND octet_length(data) <= 1048576") >= 1);
+        }
+    }
+
+    [Fact]
+    public async Task Each_demo_company_gets_its_news_in_its_own_language()
+    {
+        await using var api = CreateApi("Development");
+        _ = api.CreateClient();
+
+        var spanish = await CountAsync(
+            "SELECT count(*) FROM news_items n JOIN companies c ON c.id = n.tenant_id WHERE c.identifier = 'andina-logistica' AND n.body LIKE '%Gracias%'");
+        var english = await CountAsync(
+            "SELECT count(*) FROM news_items n JOIN companies c ON c.id = n.tenant_id WHERE c.identifier = 'harbor-analytics' AND n.body LIKE '%Thanks%'");
+
+        Assert.True(spanish >= 1);
+        Assert.True(english >= 1);
+    }
+
+    [Fact]
+    public async Task Starting_again_after_the_admin_edited_and_deleted_demo_news_creates_and_changes_none()
+    {
+        await using (var first = CreateApi("Development"))
+        {
+            _ = first.CreateClient();
+        }
+
+        await ExecuteAsync(
+            "UPDATE news_items SET title = 'Edited by the admin' WHERE id IN (SELECT id FROM news_items ORDER BY id LIMIT 2)");
+        await ExecuteAsync("DELETE FROM news_items WHERE id = (SELECT id FROM news_items WHERE title <> 'Edited by the admin' ORDER BY id LIMIT 1)");
+        var remaining = await CountAsync("SELECT count(*) FROM news_items");
+        var edited = await CountAsync("SELECT count(*) FROM news_items WHERE title = 'Edited by the admin'");
+        var images = await CountAsync("SELECT count(*) FROM news_images");
+
+        await using var second = CreateApi("Development");
+        _ = second.CreateClient();
+
+        Assert.Equal(remaining, await CountAsync("SELECT count(*) FROM news_items"));
+        Assert.Equal(edited, await CountAsync("SELECT count(*) FROM news_items WHERE title = 'Edited by the admin'"));
+        Assert.Equal(images, await CountAsync("SELECT count(*) FROM news_images"));
+    }
+
+    [Fact]
+    public async Task A_company_that_already_has_news_of_its_own_gets_no_demo_news()
+    {
+        await using (var first = CreateApi("Development"))
+        {
+            _ = first.CreateClient();
+        }
+
+        await ExecuteAsync("DELETE FROM news_items WHERE tenant_id = (SELECT id FROM companies WHERE identifier = 'harbor-analytics')");
+        await ExecuteAsync(
+            "INSERT INTO news_items (id, tenant_id, title, body, created_at, updated_at, version) "
+            + "SELECT gen_random_uuid(), id, 'Own news', 'Written by the company', now(), now(), 1 FROM companies WHERE identifier = 'harbor-analytics'");
+
+        await using var second = CreateApi("Development");
+        _ = second.CreateClient();
+
+        Assert.Equal(1L, await CountAsync(string.Format(NewsPerCompany, "harbor-analytics")));
+        Assert.InRange(await CountAsync(string.Format(NewsPerCompany, "andina-logistica")), 2L, 4L);
+    }
+
     private WebApplicationFactory<Program> CreateApi(string environment, string? platformPassword = null, string? companyPassword = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {

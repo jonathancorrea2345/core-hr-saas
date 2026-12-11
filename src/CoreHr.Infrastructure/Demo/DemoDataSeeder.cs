@@ -3,6 +3,7 @@ using System.Text;
 using CoreHr.Domain.Accounts;
 using CoreHr.Domain.Companies;
 using CoreHr.Domain.Employees;
+using CoreHr.Domain.News;
 using CoreHr.Domain.Organization;
 using CoreHr.Infrastructure.Accounts;
 using CoreHr.Infrastructure.Persistence;
@@ -30,6 +31,18 @@ public static class DemoDataSeeder
                 "Ana Gómez", "Carlos Pérez", "Luisa Fernández", "Jorge Ramírez", "María Torres", "Andrés Castro",
                 "Paula Moreno", "Diego Vargas", "Camila Rojas", "Felipe Herrera", "Natalia Muñoz", "Santiago Peña",
                 "Valentina Ortiz", "Julián Mendoza", "Daniela Cárdenas", "Sebastián Ñáñez", "Laura Quintero", "Mateo Salazar",
+            ],
+            [
+                new(
+                    "Bienvenidos al nuevo portal de Andina",
+                    "Desde hoy las noticias de la empresa se publican aquí.\nSi encuentras algo que mejorar, cuéntaselo a tu jefe. Gracias por usarlo.",
+                    DemoNewsImage.Gradient(480, 240, (0x1E, 0x3A, 0x8A), (0x38, 0xBD, 0xF8))),
+                new(
+                    "Encuesta de clima laboral",
+                    "Cuéntanos cómo te sientes trabajando en Andina. Responde hasta el viernes en https://forms.example.com/andina-clima-2026\nGracias por tu tiempo."),
+                new(
+                    "Horario de fin de año",
+                    "La bodega cierra el 24 y el 31 de diciembre a las 14:00.\nGracias por avisar a tus clientes."),
             ]),
         new("harbor-analytics", "Harbor Analytics Ltd", "Europe/London", "en", "admin@harbor.example",
             [new("Engineering", ["Data Platform"]), new("People", ["Recruiting"])],
@@ -39,6 +52,18 @@ public static class DemoDataSeeder
                 "Olivia Bennett", "James Carter", "Amelia Hughes", "Oliver Walsh", "Isla Morgan", "Harry Dawson",
                 "Ava Sinclair", "George Holt", "Mia Lawson", "Noah Fletcher", "Grace Whitfield", "Leo Barnes",
                 "Freya Nolan", "Arthur Pryce", "Ruby Ellison", "Oscar Radley", "Ivy Thornton", "Jacob Mercer",
+            ],
+            [
+                new(
+                    "Welcome to the new Harbor portal",
+                    "Company news is now published here.\nIf you find something to improve, tell your manager. Thanks for using it.",
+                    DemoNewsImage.Gradient(480, 240, (0x06, 0x4E, 0x3B), (0x34, 0xD3, 0x99))),
+                new(
+                    "Engagement survey",
+                    "Tell us how it feels to work at Harbor. Answer by Friday at https://forms.example.com/harbor-engagement-2026\nThanks for your time."),
+                new(
+                    "Office hours over the holidays",
+                    "The office is closed on 25 and 26 December.\nThanks for letting your clients know."),
             ]),
     ];
 
@@ -74,6 +99,7 @@ public static class DemoDataSeeder
 
                 await EnsureOrganizationAsync(context, demo, companyId, cancellationToken);
                 await EnsureEmployeesAsync(context, demo, companyId, cancellationToken);
+                await EnsureNewsAsync(context, demo, companyId, cancellationToken);
             }
         }
     }
@@ -221,6 +247,34 @@ public static class DemoDataSeeder
         await transaction.CommitAsync(cancellationToken);
     }
 
+    // Only a company without news gets them, all in one save, so what the admin edited or deleted is never touched.
+    private static async Task EnsureNewsAsync(
+        CoreHrDbContext context, DemoCompany demo, Guid companyId, CancellationToken cancellationToken)
+    {
+        // Instances starting together take turns on the company row, and whoever comes second finds the news already there.
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await LockCompanyAsync(context, cancellationToken);
+        if (await context.NewsItems.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        // The first one is the newest, a day apart, as the list shows them.
+        var now = DateTimeOffset.UtcNow;
+        foreach (var (index, news) in demo.News.Index())
+        {
+            var item = NewsItem.Create(companyId, news.Title, news.Body, now.AddDays(-index));
+            context.Add(item);
+            if (news.Image is { } image)
+            {
+                context.Add(NewsImage.Create(companyId, item.Id, NewsImage.Png, image, now));
+            }
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     // Row-Level Security leaves only the row of the company being acted for, so this takes turns on that one.
     private static async Task LockCompanyAsync(CoreHrDbContext context, CancellationToken cancellationToken) =>
         await context.Database.ExecuteSqlAsync($"SELECT id FROM companies FOR NO KEY UPDATE", cancellationToken);
@@ -299,7 +353,11 @@ public static class DemoDataSeeder
         DemoDepartment[] Departments,
         string[] Positions,
         string EmailDomain,
-        string[] Employees);
+        string[] Employees,
+        DemoNews[] News);
+
+    /// <param name="Image">The picture of the news, when it has one.</param>
+    private sealed record DemoNews(string Title, string Body, byte[]? Image = null);
 
     private sealed record DemoDepartment(string Name, string[] Children);
 }
