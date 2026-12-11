@@ -32,7 +32,7 @@
         <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
     }
 
-    @if (Error == CoreHr.Web.Employees.PersonalDataEndpoints.Failed)
+    @if (_downloadFailed)
     {
         <MudAlert Severity="Severity.Warning" Class="mb-4">@L["PersonalDataUnavailable"]</MudAlert>
     }
@@ -206,6 +206,7 @@
     private string? _problem;
     private bool _unavailable;
     private bool _stale;
+    private bool _downloadFailed;
     private DateOnly? _leftOn;
 
     [Parameter]
@@ -224,6 +225,9 @@
         // Only when the page is opened: a submitted form already brings what was typed.
         if (Model is null)
         {
+            // The form posts back to the same address, where the failed download is no longer news.
+            _downloadFailed = Error == CoreHr.Web.Employees.PersonalDataEndpoints.Failed;
+
             if (Id is not { } id)
             {
                 Model = new();

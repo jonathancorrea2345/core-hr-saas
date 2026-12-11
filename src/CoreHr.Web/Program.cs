@@ -43,7 +43,12 @@ builder.Services.AddHttpClient<ApiCompaniesClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(5);
 });
 
-builder.Services.AddHttpClient<ApiPersonalDataClient>(client => client.BaseAddress = new Uri(apiBaseUrl));
+// A file with a photo gets more time than a page, but nobody waits long for a download that never starts.
+builder.Services.AddHttpClient<ApiPersonalDataClient>(client =>
+{
+    client.BaseAddress = new Uri(apiBaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
 
 // An import of a thousand employees takes longer than any other call.
 builder.Services.AddHttpClient<ApiEmployeeImportClient>(client =>

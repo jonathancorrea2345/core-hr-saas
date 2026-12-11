@@ -200,6 +200,21 @@ public class PersonalDataDownloadTests
         Assert.Contains(message, await WebHarness.GetAsync(client, $"/employees/{id}/edit?error=data-export"));
     }
 
+    [Fact]
+    public async Task Saving_the_record_afterwards_does_not_repeat_the_failure()
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Hr);
+        var path = $"/employees/{web.State.Employees[0].Id}/edit?error=data-export";
+
+        var response = await WebHarness.PostFormAsync(client, path, path, new() { ["_handler"] = "employee", ["Model.FirstName"] = "Ana" });
+        var page = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("name=\"Model.FirstName\"", page);
+        Assert.DoesNotContain("The data could not be downloaded.", page);
+    }
+
     private static async Task AssertFileAsync(HttpResponseMessage response, byte[] expected)
     {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
