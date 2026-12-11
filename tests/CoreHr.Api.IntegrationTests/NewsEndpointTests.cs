@@ -103,8 +103,20 @@ public sealed class NewsEndpointTests(DatabaseFixture database) : IClassFixture<
         var one = await admin.GetFromJsonAsync<NewsResponse>($"{Path}/{created.Id}");
 
         Assert.Equal(body[..200], listed.Excerpt);
-        Assert.Equal(NewsLimits.ExcerptLength, listed.Excerpt.Length);
+        Assert.True(listed.Truncated);
         Assert.Equal(body, one!.Body);
+    }
+
+    [Fact]
+    public async Task A_text_of_exactly_the_excerpt_length_is_not_truncated_and_one_more_character_is()
+    {
+        var admin = await AdminAsync();
+        await CreateAsync(admin, "Exact", new string('e', 200));
+        await CreateAsync(admin, "Over", new string('o', 201));
+
+        var listed = (await admin.GetFromJsonAsync<NewsListResponse>(Path))!.Items.ToDictionary(item => item.Title, item => item.Truncated);
+
+        Assert.Equal((false, true), (listed["Exact"], listed["Over"]));
     }
 
     [Fact]
@@ -115,7 +127,7 @@ public sealed class NewsEndpointTests(DatabaseFixture database) : IClassFixture<
 
         var listed = (await admin.GetFromJsonAsync<NewsListResponse>(Path))!.Items.Single();
 
-        Assert.Equal("Just this.", listed.Excerpt);
+        Assert.Equal(("Just this.", false), (listed.Excerpt, listed.Truncated));
     }
 
     [Fact]

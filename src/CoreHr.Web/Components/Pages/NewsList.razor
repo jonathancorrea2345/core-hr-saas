@@ -36,7 +36,7 @@
                         <div class="news-summary">
                             <h2 class="news-title"><a href="/news/@item.Id">@item.Title</a></h2>
                             <p class="news-date">@item.CreatedAt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</p>
-                            <p class="news-excerpt">@item.Excerpt@(item.Excerpt.Length >= NewsLimits.ExcerptLength ? "…" : "")</p>
+                            <p class="news-excerpt">@item.Excerpt@(item.Truncated ? "…" : "")</p>
                             <a href="/news/@item.Id">@L["NewsRead"]</a>
                         </div>
                     </li>

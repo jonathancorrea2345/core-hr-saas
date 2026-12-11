@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CoreHr.Infrastructure.News;
 
 /// <summary>A piece of news in a list: the beginning of its text, never the whole.</summary>
-public sealed record NewsRow(Guid Id, string Title, string Excerpt, DateTimeOffset CreatedAt, bool HasImage);
+public sealed record NewsRow(Guid Id, string Title, string Excerpt, bool Truncated, DateTimeOffset CreatedAt, bool HasImage);
 
 public sealed record NewsPage(IReadOnlyList<NewsRow> Rows, int Total);
 
@@ -42,12 +42,13 @@ public sealed class NewsQueries(MutableTenantContext tenant, CoreHrDbContext con
                 news.Id,
                 news.Title,
                 Excerpt = news.Body.Substring(0, news.Body.Length < ExcerptLength ? news.Body.Length : ExcerptLength),
+                Truncated = news.Body.Length > ExcerptLength,
                 news.CreatedAt,
                 HasImage = context.NewsImages.Any(image => image.NewsId == news.Id),
             })
             .ToListAsync(cancellationToken);
 
-        return new NewsPage([.. rows.Select(row => new NewsRow(row.Id, row.Title, row.Excerpt, row.CreatedAt, row.HasImage))], total);
+        return new NewsPage([.. rows.Select(row => new NewsRow(row.Id, row.Title, row.Excerpt, row.Truncated, row.CreatedAt, row.HasImage))], total);
     }
 
     /// <summary>The image of a news item. The same answer, not found, for news of another company, without image or that does not exist.</summary>

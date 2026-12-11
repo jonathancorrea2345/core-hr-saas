@@ -1176,7 +1176,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri!.Query);
                 var page = query.TryGetValue("page", out var typed) ? int.Parse(typed.ToString(), System.Globalization.CultureInfo.InvariantCulture) : 1;
                 var items = state.News.Skip((page - 1) * 20).Take(20).Select(news => new CoreHr.Contracts.News.NewsSummaryResponse(
-                    news.Id, news.Title, news.Body.Length > 200 ? news.Body[..200] : news.Body, news.CreatedAt, state.NewsImages.ContainsKey(news.Id)));
+                    news.Id, news.Title, news.Body.Length > 200 ? news.Body[..200] : news.Body, news.Body.Length > 200, news.CreatedAt, state.NewsImages.ContainsKey(news.Id)));
 
                 return Json(new CoreHr.Contracts.News.NewsListResponse([.. items], state.News.Count, page, 20));
             }

@@ -35,7 +35,7 @@ internal static class NewsEndpoints
         var found = await queries.ListAsync(number, cancellationToken);
 
         return Results.Ok(new NewsListResponse(
-            [.. found.Rows.Select(row => new NewsSummaryResponse(row.Id, row.Title, row.Excerpt, row.CreatedAt, row.HasImage))],
+            [.. found.Rows.Select(row => new NewsSummaryResponse(row.Id, row.Title, row.Excerpt, row.Truncated, row.CreatedAt, row.HasImage))],
             found.Total,
             number,
             NewsQueries.PageSize));

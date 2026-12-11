@@ -8,18 +8,12 @@ public sealed record NewsResponse(
     Guid Id, string Title, string Body, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, int Version, bool HasImage);
 
 /// <summary>A piece of news in a list: the beginning of its text instead of all of it.</summary>
-public sealed record NewsSummaryResponse(Guid Id, string Title, string Excerpt, DateTimeOffset CreatedAt, bool HasImage);
+/// <param name="Truncated">Whether the text goes on after the excerpt.</param>
+public sealed record NewsSummaryResponse(Guid Id, string Title, string Excerpt, bool Truncated, DateTimeOffset CreatedAt, bool HasImage);
 
 /// <summary>One page of news, the newest first.</summary>
 /// <param name="Total">How many pieces of news the company has, in all the pages.</param>
 public sealed record NewsListResponse(IReadOnlyList<NewsSummaryResponse> Items, int Total, int Page, int PageSize);
-
-/// <summary>What a list of news shows of each text.</summary>
-public static class NewsLimits
-{
-    /// <summary>The characters of the text a list shows; a longer text is cut there. The API keeps the same number.</summary>
-    public const int ExcerptLength = 200;
-}
 
 /// <summary>The titles of the problems the API answers, so a client can tell them apart without guessing at texts.</summary>
 public static class NewsProblem

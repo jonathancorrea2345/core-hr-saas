@@ -126,6 +126,7 @@ public class NewsPagesTests
         await using var web = new WebHarness();
         web.State.News.Add(News("Long", new string('a', 150) + new string('b', 100)));
         web.State.News.Add(News("Short", "All of it."));
+        web.State.News.Add(News("Exact", new string('x', 200)));
         var client = await web.SignedInAsync(Admin);
 
         var page = await WebHarness.GetAsync(client, "/news");
@@ -133,6 +134,7 @@ public class NewsPagesTests
         Assert.Contains(new string('b', 50) + "…", page);
         Assert.Contains("All of it.</p>", page);
         Assert.DoesNotContain("All of it.…", page);
+        Assert.Contains(new string('x', 200) + "</p>", page);
     }
 
     [Fact]
