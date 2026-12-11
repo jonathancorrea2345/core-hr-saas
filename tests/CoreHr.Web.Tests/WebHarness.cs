@@ -170,6 +170,12 @@ internal sealed class FakeApiState
     /// <summary>The photos the API holds, by employee, with the validator it gives them.</summary>
     public Dictionary<Guid, (string ContentType, byte[] Data, string ETag)> Photos { get; } = [];
 
+    /// <summary>The news the API holds, the newest first.</summary>
+    public List<CoreHr.Contracts.News.NewsResponse> News { get; } = [];
+
+    /// <summary>The images of the news, by news, with the validator the API gives them.</summary>
+    public Dictionary<Guid, (string ContentType, byte[] Data, string ETag)> NewsImages { get; } = [];
+
     /// <summary>The validator the web last sent when asking for a photo.</summary>
     public string? LastIfNoneMatch { get; set; }
 
@@ -528,6 +534,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 "/company" => await ConfigurationAsync(request, account, token),
                 _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, email, account, path, token),
                 "/team" => TeamPage(request, account),
+                _ when path == "/news" || path.StartsWith("/news/", StringComparison.Ordinal) => NewsApi(request, account, path),
                 "/me" => await OwnProfileAsync(request, account, token),
                 "/me/photo" => await OwnPhotoAsync(request, account, token),
                 _ when path.StartsWith("/employees/", StringComparison.Ordinal) && path.EndsWith("/photo", StringComparison.Ordinal) => PhotoOf(request, account, path),
@@ -1154,6 +1161,52 @@ internal sealed partial class WebHarness : IAsyncDisposable
             state.Own = state.Own with { Phone = body.Phone, PersonalEmail = body.PersonalEmail, Address = body.Address, Version = state.Own.Version + 1 };
 
             return new HttpResponseMessage(HttpStatusCode.NoContent);
+        }
+
+        private HttpResponseMessage NewsApi(HttpRequestMessage request, FakeApiState.FakeAccount account, string path)
+        {
+            if (account.Role == "PlatformAdmin")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 1)
+            {
+                var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri!.Query);
+                var page = query.TryGetValue("page", out var typed) ? int.Parse(typed.ToString(), System.Globalization.CultureInfo.InvariantCulture) : 1;
+                var items = state.News.Skip((page - 1) * 20).Take(20).Select(news => new CoreHr.Contracts.News.NewsSummaryResponse(
+                    news.Id, news.Title, news.Body.Length > 200 ? news.Body[..200] : news.Body, news.CreatedAt, state.NewsImages.ContainsKey(news.Id)));
+
+                return Json(new CoreHr.Contracts.News.NewsListResponse([.. items], state.News.Count, page, 20));
+            }
+
+            var found = Guid.TryParse(parts[1], out var id) ? state.News.FirstOrDefault(news => news.Id == id) : null;
+            if (found is null)
+            {
+                return Problem(HttpStatusCode.NotFound, CoreHr.Contracts.News.NewsProblem.NotFoundTitle);
+            }
+
+            if (parts.Length == 2)
+            {
+                return Json(found with { HasImage = state.NewsImages.ContainsKey(id) });
+            }
+
+            if (!state.NewsImages.TryGetValue(id, out var image))
+            {
+                return Problem(HttpStatusCode.NotFound, CoreHr.Contracts.News.NewsProblem.NotFoundTitle);
+            }
+
+            state.LastIfNoneMatch = request.Headers.IfNoneMatch.ToString();
+            var response = new HttpResponseMessage(state.LastIfNoneMatch == image.ETag ? HttpStatusCode.NotModified : HttpStatusCode.OK);
+            response.Headers.ETag = new System.Net.Http.Headers.EntityTagHeaderValue(image.ETag);
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                response.Content = new ByteArrayContent(image.Data);
+                response.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(image.ContentType);
+            }
+
+            return response;
         }
 
         private HttpResponseMessage TeamPage(HttpRequestMessage request, FakeApiState.FakeAccount account)

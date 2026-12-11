@@ -575,3 +575,66 @@ span.avatar {
     border-bottom-width: 2px;
     font-weight: 600;
 }
+
+/* News: the text is shown as written, so its line breaks stay; long words and addresses wrap instead of widening the page. */
+.news-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.news-item {
+    display: flex;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.news-summary {
+    min-width: 0;
+}
+
+.news-title {
+    margin: 0;
+    font-size: 1.25rem;
+    overflow-wrap: anywhere;
+}
+
+.news-date {
+    margin: 0.25rem 0;
+    color: var(--mud-palette-text-secondary);
+}
+
+.news-excerpt,
+.news-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.news-thumbnail {
+    flex: none;
+    width: 8rem;
+    height: 6rem;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.news-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0.5rem 0 1rem;
+    border-radius: 4px;
+}
+
+@media (max-width: 600px) {
+    .news-item {
+        flex-direction: column;
+    }
+
+    .news-thumbnail {
+        width: 100%;
+        height: auto;
+        max-height: 12rem;
+    }
+}

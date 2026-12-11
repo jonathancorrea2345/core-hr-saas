@@ -22,8 +22,12 @@ internal static class PhotoEndpoints
     private static async Task<IResult> ReadAsync(Guid id, HttpContext context, ApiCompaniesClient api, CancellationToken cancellationToken)
     {
         var knownETag = context.Request.Headers.IfNoneMatch.ToString();
-        var photo = await api.GetPhotoAsync(id, string.IsNullOrEmpty(knownETag) ? null : knownETag, cancellationToken);
+        return Serve(context, await api.GetPhotoAsync(id, string.IsNullOrEmpty(knownETag) ? null : knownETag, cancellationToken));
+    }
 
+    /// <summary>Gives a picture the API sent to the browser, or the answer that fits when there is none.</summary>
+    internal static IResult Serve(HttpContext context, PhotoResult photo)
+    {
         switch (photo.Status)
         {
             case ApiStatus.Success:

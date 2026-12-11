@@ -7,6 +7,7 @@ using CoreHr.Contracts.Companies;
 using CoreHr.Contracts.DocumentTypes;
 using CoreHr.Contracts.Departments;
 using CoreHr.Contracts.Employees;
+using CoreHr.Contracts.News;
 using CoreHr.Contracts.Positions;
 using CoreHr.Contracts.Users;
 using Microsoft.AspNetCore.Authentication;
@@ -133,7 +134,20 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
         await SendAsync<object>(HttpMethod.Delete, "/me/photo", null, cancellationToken);
 
     /// <summary>The photo of a colleague, or only that it did not change since <paramref name="knownETag"/>.</summary>
-    public async Task<PhotoResult> GetPhotoAsync(Guid id, string? knownETag, CancellationToken cancellationToken)
+    public Task<PhotoResult> GetPhotoAsync(Guid id, string? knownETag, CancellationToken cancellationToken) =>
+        GetImageAsync($"/employees/{id}/photo", knownETag, cancellationToken);
+
+    /// <summary>The image of a piece of news, or only that it did not change since <paramref name="knownETag"/>.</summary>
+    public Task<PhotoResult> GetNewsImageAsync(Guid id, string? knownETag, CancellationToken cancellationToken) =>
+        GetImageAsync($"/news/{id}/image", knownETag, cancellationToken);
+
+    public Task<ApiResult<NewsListResponse>> GetNewsAsync(int page, CancellationToken cancellationToken) =>
+        SendAsync<NewsListResponse>(HttpMethod.Get, $"/news?page={page}", null, cancellationToken);
+
+    public Task<ApiResult<NewsResponse>> GetNewsItemAsync(Guid id, CancellationToken cancellationToken) =>
+        SendAsync<NewsResponse>(HttpMethod.Get, $"/news/{id}", null, cancellationToken);
+
+    private async Task<PhotoResult> GetImageAsync(string path, string? knownETag, CancellationToken cancellationToken)
     {
         if (await TokenAsync() is not { Length: > 0 } token)
         {
@@ -142,7 +156,7 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
 
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, $"/employees/{id}/photo");
+            using var request = new HttpRequestMessage(HttpMethod.Get, path);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             if (knownETag is not null)
             {

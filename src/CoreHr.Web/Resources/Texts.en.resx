@@ -317,4 +317,9 @@
   <data name="AnonymizationOnlyWhoLeft" xml:space="preserve"><value>Only someone who left the company can be anonymized.</value></data>
   <data name="AnonymizationPrivilegedAccount" xml:space="preserve"><value>This person has an active HR or Company Admin account. A Company Admin has to deactivate it or change its role first.</value></data>
   <data name="AnonymizationRejected" xml:space="preserve"><value>The employee could not be anonymized.</value></data>
+  <data name="News" xml:space="preserve"><value>News</value></data>
+  <data name="NewsEmpty" xml:space="preserve"><value>There is no news yet.</value></data>
+  <data name="NewsRead" xml:space="preserve"><value>Read the news</value></data>
+  <data name="NewsBack" xml:space="preserve"><value>Back to the news</value></data>
+  <data name="NewsImageAlt" xml:space="preserve"><value>Image of the news</value></data>
 </root>

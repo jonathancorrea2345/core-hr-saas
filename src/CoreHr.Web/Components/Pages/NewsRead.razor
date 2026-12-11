@@ -1,0 +1,66 @@
+@page "/news/{Id:guid}"
+@attribute [Authorize(Policy = SignInEndpoints.CompanyAccountPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.News
+@using CoreHr.Web.Authentication
+@using CoreHr.Web.News
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@(_news?.Title ?? L["News"]) · Core HR</PageTitle>
+
+<MudPaper Class="pa-6 wide-card" Elevation="1">
+    @if (_unavailable)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    @if (_news is not null)
+    {
+        <article class="news-article">
+            <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@_news.Title</MudText>
+            <p class="news-date">@_news.CreatedAt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</p>
+            @if (_news.HasImage)
+            {
+                <img class="news-image" src="/news/@_news.Id/image" alt="@L["NewsImageAlt"]" />
+            }
+            @* The text is shown as written, line breaks included; only the web addresses become links, and nothing is parsed as HTML. *@
+            <div class="news-body">@foreach (var part in NewsText.Parse(_news.Body)){if (part.Url is null){@part.Text}else{<a href="@part.Url" rel="noopener noreferrer nofollow" target="_blank">@part.Text</a>}}</div>
+        </article>
+    }
+
+    <p class="mt-4"><a href="/news">@L["NewsBack"]</a></p>
+</MudPaper>
+
+@code {
+    private NewsResponse? _news;
+    private bool _unavailable;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var found = await Api.GetNewsItemAsync(Id, CancellationToken.None);
+        switch (found.Status)
+        {
+            case ApiStatus.Success:
+                _news = found.Value;
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+            case ApiStatus.NotFound:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+    }
+}

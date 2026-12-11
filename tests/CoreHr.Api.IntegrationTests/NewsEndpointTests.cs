@@ -103,6 +103,7 @@ public sealed class NewsEndpointTests(DatabaseFixture database) : IClassFixture<
         var one = await admin.GetFromJsonAsync<NewsResponse>($"{Path}/{created.Id}");
 
         Assert.Equal(body[..200], listed.Excerpt);
+        Assert.Equal(NewsLimits.ExcerptLength, listed.Excerpt.Length);
         Assert.Equal(body, one!.Body);
     }
 

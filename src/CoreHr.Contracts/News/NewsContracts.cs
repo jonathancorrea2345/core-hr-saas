@@ -14,6 +14,13 @@ public sealed record NewsSummaryResponse(Guid Id, string Title, string Excerpt, 
 /// <param name="Total">How many pieces of news the company has, in all the pages.</param>
 public sealed record NewsListResponse(IReadOnlyList<NewsSummaryResponse> Items, int Total, int Page, int PageSize);
 
+/// <summary>What a list of news shows of each text.</summary>
+public static class NewsLimits
+{
+    /// <summary>The characters of the text a list shows; a longer text is cut there. The API keeps the same number.</summary>
+    public const int ExcerptLength = 200;
+}
+
 /// <summary>The titles of the problems the API answers, so a client can tell them apart without guessing at texts.</summary>
 public static class NewsProblem
 {

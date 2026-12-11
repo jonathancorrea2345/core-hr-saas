@@ -1,0 +1,99 @@
+@page "/news"
+@attribute [Authorize(Policy = SignInEndpoints.CompanyAccountPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.News
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["News"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6 wide-card" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["News"]</MudText>
+
+    @if (_unavailable)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    @if (_found is not null)
+    {
+        @if (_found.Total == 0)
+        {
+            <p>@L["NewsEmpty"]</p>
+        }
+        else
+        {
+            <ul class="news-list">
+                @foreach (var item in _found.Items)
+                {
+                    <li class="news-item">
+                        @if (item.HasImage)
+                        {
+                            <img class="news-thumbnail" src="/news/@item.Id/image" alt="@L["NewsImageAlt"]" loading="lazy" />
+                        }
+                        <div class="news-summary">
+                            <h2 class="news-title"><a href="/news/@item.Id">@item.Title</a></h2>
+                            <p class="news-date">@item.CreatedAt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)</p>
+                            <p class="news-excerpt">@item.Excerpt@(item.Excerpt.Length >= NewsLimits.ExcerptLength ? "…" : "")</p>
+                            <a href="/news/@item.Id">@L["NewsRead"]</a>
+                        </div>
+                    </li>
+                }
+            </ul>
+
+            @if (LastPage > 1 || _page > 1)
+            {
+                <nav class="pager" aria-label="@L["Pages"]">
+                    @if (_page > 1)
+                    {
+                        <a href="/news?page=@Math.Min(_page - 1, LastPage)">@L["PreviousPage"]</a>
+                    }
+                    <span>@L["PageOf", _page, LastPage]</span>
+                    @if (_page < LastPage)
+                    {
+                        <a href="/news?page=@(_page + 1)">@L["NextPage"]</a>
+                    }
+                </nav>
+            }
+        }
+    }
+</MudPaper>
+
+@code {
+    private NewsListResponse? _found;
+    private int _page;
+    private bool _unavailable;
+
+    // Read as text: an address edited by hand must not break the page.
+    [SupplyParameterFromQuery]
+    private string? Page { get; set; }
+
+    private int LastPage => Math.Max(1, (_found!.Total + _found.PageSize - 1) / _found.PageSize);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _page = int.TryParse(Page, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var page) && page > 1 ? page : 1;
+
+        var found = await Api.GetNewsAsync(_page, CancellationToken.None);
+        switch (found.Status)
+        {
+            case ApiStatus.Success:
+                _found = found.Value;
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+    }
+}
