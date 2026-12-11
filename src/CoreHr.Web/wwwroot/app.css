@@ -551,3 +551,27 @@ span.avatar {
 .clear-filters span {
     margin-right: 0.75rem;
 }
+
+/* The errors of an import scroll inside their own frame, so a narrow screen never scrolls the whole page. */
+.error-frame {
+    margin-top: 1.5rem;
+    overflow-x: auto;
+}
+
+.error-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.error-table th,
+.error-table td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid #e0e0e0;
+    text-align: left;
+    vertical-align: top;
+}
+
+.error-table th {
+    border-bottom-width: 2px;
+    font-weight: 600;
+}

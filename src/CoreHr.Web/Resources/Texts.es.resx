@@ -275,4 +275,33 @@
   <data name="Reason_retirement" xml:space="preserve"><value>Jubilación</value></data>
   <data name="Reason_death" xml:space="preserve"><value>Fallecimiento</value></data>
   <data name="Reason_other" xml:space="preserve"><value>Otro</value></data>
+  <data name="ImportEmployees" xml:space="preserve"><value>Importar empleados</value></data>
+  <data name="ImportHint" xml:space="preserve"><value>Sube un CSV con las columnas de la plantilla: hasta 1.000 empleados y 1 MB. Las fechas se escriben como AAAA-MM-DD, y el cargo, el departamento y el tipo de documento por su nombre. Si alguna fila tiene un error, no se importa nada.</value></data>
+  <data name="DownloadTemplate" xml:space="preserve"><value>Descargar la plantilla</value></data>
+  <data name="CsvFile" xml:space="preserve"><value>Archivo CSV</value></data>
+  <data name="ImportButton" xml:space="preserve"><value>Importar</value></data>
+  <data name="EmployeesImported" xml:space="preserve"><value>Empleados importados: {0}.</value></data>
+  <data name="NothingImported" xml:space="preserve"><value>No se importó nada.</value></data>
+  <data name="ImportNoAnswer" xml:space="preserve"><value>El servicio no respondió. Revisa la lista de empleados antes de volver a subir el archivo.</value></data>
+  <data name="ImportFileMissing" xml:space="preserve"><value>Elige primero un archivo CSV.</value></data>
+  <data name="ImportTooLarge" xml:space="preserve"><value>El archivo pesa más de 1 MB.</value></data>
+  <data name="ImportRowsInvalid" xml:space="preserve"><value>Algunas filas no son válidas.</value></data>
+  <data name="ImportNotUtf8" xml:space="preserve"><value>El archivo no es texto UTF-8.</value></data>
+  <data name="ImportMalformed" xml:space="preserve"><value>La fila {0} del archivo está mal formada.</value></data>
+  <data name="ImportMissingColumn" xml:space="preserve"><value>Al archivo le falta la columna «{0}» de la plantilla.</value></data>
+  <data name="ImportUnknownColumn" xml:space="preserve"><value>La plantilla no tiene la columna «{0}».</value></data>
+  <data name="ImportUnnamedColumn" xml:space="preserve"><value>El archivo tiene una columna que la plantilla no tiene.</value></data>
+  <data name="ImportNoRows" xml:space="preserve"><value>El archivo no tiene empleados.</value></data>
+  <data name="ImportTooManyRows" xml:space="preserve"><value>El archivo tiene más de 1.000 empleados.</value></data>
+  <data name="ImportChanged" xml:space="preserve"><value>Algo cambió mientras se importaba el archivo. Vuelve a subirlo.</value></data>
+  <data name="ImportRow" xml:space="preserve"><value>Fila</value></data>
+  <data name="ImportColumn" xml:space="preserve"><value>Columna</value></data>
+  <data name="ImportReason" xml:space="preserve"><value>Motivo</value></data>
+  <data name="ImportReasonInvalid" xml:space="preserve"><value>Falta o no está bien escrito.</value></data>
+  <data name="ImportReasonUnknown" xml:space="preserve"><value>La empresa no tiene nada con ese nombre.</value></data>
+  <data name="ImportReasonAmbiguous" xml:space="preserve"><value>Hay más de uno con ese nombre.</value></data>
+  <data name="ImportReasonDuplicate" xml:space="preserve"><value>Ya lo tiene un empleado.</value></data>
+  <data name="ImportReasonDuplicateInFile" xml:space="preserve"><value>Está repetido en el archivo.</value></data>
+  <data name="ImportReasonUnknownManager" xml:space="preserve"><value>Ningún empleado activo ni fila del archivo tiene ese correo laboral.</value></data>
+  <data name="ImportReasonReportingCycle" xml:space="preserve"><value>La línea de reporte sería circular.</value></data>
 </root>

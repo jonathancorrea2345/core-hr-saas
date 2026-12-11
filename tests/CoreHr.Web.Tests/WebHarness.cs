@@ -167,6 +167,18 @@ internal sealed class FakeApiState
     /// <summary>The validator the web last sent when asking for a photo.</summary>
     public string? LastIfNoneMatch { get; set; }
 
+    /// <summary>The status the API answers to an import; the default accepts it.</summary>
+    public HttpStatusCode ImportAnswer { get; set; } = HttpStatusCode.OK;
+
+    /// <summary>The body that goes with <see cref="ImportAnswer"/>.</summary>
+    public object ImportBody { get; set; } = new CoreHr.Contracts.Employees.EmployeeImportResponse(3);
+
+    /// <summary>What the API was last sent as the file to import.</summary>
+    public byte[]? LastImport { get; set; }
+
+    /// <summary>The import template the API gives.</summary>
+    public byte[] ImportTemplate { get; } = "first_name,last_name\r\n"u8.ToArray();
+
     /// <summary>The title of the conflict the API answers to a contact change; none accepts it.</summary>
     public string? OwnConflict { get; set; }
 
@@ -503,6 +515,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 "/me/photo" => await OwnPhotoAsync(request, account, token),
                 _ when path.StartsWith("/employees/", StringComparison.Ordinal) && path.EndsWith("/photo", StringComparison.Ordinal) => PhotoOf(request, account, path),
                 "/org-chart" => account.Role == "PlatformAdmin" ? new HttpResponseMessage(HttpStatusCode.Forbidden) : Json(state.OrgChart),
+                "/employees/import" or "/employees/import/template" => await ImportAsync(request, account, path, token),
                 _ when path == "/employees" || path.StartsWith("/employees/", StringComparison.Ordinal) => await EmployeesAsync(request, account, path, token),
                 _ when path == "/departments" || path.StartsWith("/departments/", StringComparison.Ordinal) => await DepartmentsAsync(request, account, path, token),
                 _ when path == "/positions" || path.StartsWith("/positions/", StringComparison.Ordinal) => await PositionsAsync(request, account, path, token),
@@ -787,6 +800,27 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 : $"{ApiToken}:{email}#{account.SessionVersion}";
 
             return account.CurrentToken;
+        }
+
+        private async Task<HttpResponseMessage> ImportAsync(
+            HttpRequestMessage request, FakeApiState.FakeAccount account, string path, CancellationToken token)
+        {
+            if (account.Role != "Hr")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
+            }
+
+            if (path.EndsWith("/template", StringComparison.Ordinal))
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(state.ImportTemplate) };
+            }
+
+            state.LastImport = await request.Content!.ReadAsByteArrayAsync(token);
+
+            return new HttpResponseMessage(state.ImportAnswer)
+            {
+                Content = JsonContent.Create(state.ImportBody, state.ImportBody.GetType()),
+            };
         }
 
         private async Task<HttpResponseMessage> EmployeesAsync(

@@ -7,7 +7,8 @@
 
 ## 2. Pantalla
 
-- [ ] 2.1 Pantalla «Importar empleados» (`/employees/import`) con descarga de la plantilla, subida del archivo, resultado y tabla de errores en español e inglés, enlace en el menú de HR; revisión en Chrome con Compose a 1920 y 390 px.
+- [x] 2.1 Pantalla «Importar empleados» (`/employees/import`) con descarga de la plantilla, subida del archivo, resultado y tabla de errores en español e inglés, enlace en el menú de HR; revisión en Chrome con Compose a 1920 y 390 px.
+  - Revisado el 2026-12-11 en `/employees/import`: formulario y tabla de errores a 1920 px; tabla de errores (sin desborde de la página) e importación correcta a 390 px; descarga de la plantilla.
 
 ## 3. Cierre
 

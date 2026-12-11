@@ -1,0 +1,152 @@
+@page "/employees/import"
+@attribute [Authorize(Policy = SignInEndpoints.HrPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.Employees
+@using CoreHr.Web.Authentication
+@using CoreHr.Web.Employees
+@inject ApiEmployeeImportClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["ImportEmployees"] · Core HR</PageTitle>
+
+<MudPaper Class="pa-6 wide-card" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["ImportEmployees"]</MudText>
+    <MudText GutterBottom="true"><a href="/employees">@L["BackToEmployees"]</a></MudText>
+
+    @if (_imported is { } imported)
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["EmployeesImported", imported]</MudAlert>
+    }
+    else if (_noAnswer)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ImportNoAnswer"]</MudAlert>
+    }
+    else if (_problem is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@_problem @L["NothingImported"]</MudAlert>
+    }
+
+    <p>@L["ImportHint"]</p>
+    <p><a href="/employees/import/template" data-enhance-nav="false">@L["DownloadTemplate"]</a></p>
+
+    @* A plain form: the file arrives with the request and the result is shown in the same answer. *@
+    <form method="post" enctype="multipart/form-data" class="sign-in-form" @formname="employee-import" @onsubmit="ImportAsync">
+        <AntiforgeryToken />
+
+        <label for="file">@L["CsvFile"]</label>
+        <input id="file" type="file" name="file" accept=".csv,text/csv" />
+
+        <button type="submit">@L["ImportButton"]</button>
+    </form>
+
+    @if (_errors.Count > 0)
+    {
+        <div class="error-frame">
+            <table class="error-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["ImportRow"]</th>
+                        <th scope="col">@L["ImportColumn"]</th>
+                        <th scope="col">@L["ImportReason"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var error in _errors)
+                    {
+                        <tr>
+                            <td>@error.Row</td>
+                            <td>@error.Column</td>
+                            <td>@L[ReasonText(error.Reason)]</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</MudPaper>
+
+@code {
+    private int? _imported;
+    private string? _problem;
+    private bool _noAnswer;
+    private IReadOnlyList<EmployeeImportRowError> _errors = [];
+
+    [CascadingParameter]
+    private HttpContext Context { get; set; } = default!;
+
+    private async Task ImportAsync()
+    {
+        var file = Context.Request.Form.Files.GetFile("file");
+        if (file is null || file.Length == 0)
+        {
+            _problem = L["ImportFileMissing"];
+            return;
+        }
+
+        // Refused here too, before it is sent on to the API.
+        if (file.Length > EmployeeImportLimits.MaxBytes)
+        {
+            _problem = L["ImportTooLarge"];
+            return;
+        }
+
+        using var buffer = new MemoryStream();
+        await using (var content = file.OpenReadStream())
+        {
+            await content.CopyToAsync(buffer, Context.RequestAborted);
+        }
+
+        // Not tied to the request: leaving the page must not cut an import half way through its answer.
+        var outcome = await Api.ImportAsync(buffer.ToArray(), CancellationToken.None);
+
+        switch (outcome.Status)
+        {
+            case ApiStatus.Success:
+                _imported = outcome.Imported;
+                break;
+            case ApiStatus.Rejected:
+                _errors = outcome.Rejection?.Errors ?? [];
+                _problem = Explain(outcome.Rejection);
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _noAnswer = true;
+                break;
+        }
+    }
+
+    private string Explain(EmployeeImportRejection? rejection) => rejection?.Title switch
+    {
+        EmployeeImportProblem.RowsTitle => L["ImportRowsInvalid"],
+        EmployeeImportProblem.TooLargeTitle => L["ImportTooLarge"],
+        EmployeeImportProblem.NotUtf8Title => L["ImportNotUtf8"],
+        EmployeeImportProblem.MalformedTitle => L["ImportMalformed", rejection.Row ?? 1],
+        EmployeeImportProblem.MissingHeaderTitle when rejection.Header is { } header => L["ImportMissingColumn", header],
+        EmployeeImportProblem.UnknownHeaderTitle when rejection.Header is { } header => L["ImportUnknownColumn", header],
+        EmployeeImportProblem.UnknownHeaderTitle => L["ImportUnnamedColumn"],
+        EmployeeImportProblem.NoRowsTitle => L["ImportNoRows"],
+        EmployeeImportProblem.TooManyRowsTitle => L["ImportTooManyRows"],
+        // The rest are conflicts: something changed while the file was being imported.
+        _ => L["ImportChanged"],
+    };
+
+    private static string ReasonText(string reason) => reason switch
+    {
+        EmployeeImportReasons.Unknown => "ImportReasonUnknown",
+        EmployeeImportReasons.Ambiguous => "ImportReasonAmbiguous",
+        EmployeeImportReasons.Duplicate => "ImportReasonDuplicate",
+        EmployeeImportReasons.DuplicateInFile => "ImportReasonDuplicateInFile",
+        EmployeeImportReasons.UnknownManager => "ImportReasonUnknownManager",
+        EmployeeImportReasons.ReportingCycle => "ImportReasonReportingCycle",
+        _ => "ImportReasonInvalid",
+    };
+}

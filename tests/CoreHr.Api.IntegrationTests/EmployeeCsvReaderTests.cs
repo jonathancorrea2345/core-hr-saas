@@ -12,6 +12,10 @@ public sealed class EmployeeCsvReaderTests
     private const string Ana = "Ana,Perez,Passport,A1,ana@andina.example,2026-03-01,Analyst,Sales,,,,";
 
     [Fact]
+    public void The_limit_the_web_checks_is_the_one_the_reader_applies() =>
+        Assert.Equal(EmployeeCsvReader.MaxBytes, CoreHr.Contracts.Employees.EmployeeImportLimits.MaxBytes);
+
+    [Fact]
     public void A_row_is_read_by_column_name_and_numbered_from_two()
     {
         var file = Read($"{Header}\n{Ana}\n");
