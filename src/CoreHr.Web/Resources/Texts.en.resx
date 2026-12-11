@@ -322,4 +322,26 @@
   <data name="NewsRead" xml:space="preserve"><value>Read the news</value></data>
   <data name="NewsBack" xml:space="preserve"><value>Back to the news</value></data>
   <data name="NewsImageAlt" xml:space="preserve"><value>Image of the news</value></data>
+  <data name="NewsPublish" xml:space="preserve"><value>Publish news</value></data>
+  <data name="NewsEditTitle" xml:space="preserve"><value>Edit news</value></data>
+  <data name="NewsEditLink" xml:space="preserve"><value>Edit</value></data>
+  <data name="NewsDeleteLink" xml:space="preserve"><value>Delete</value></data>
+  <data name="NewsTitleLabel" xml:space="preserve"><value>Title</value></data>
+  <data name="NewsBodyLabel" xml:space="preserve"><value>Text</value></data>
+  <data name="NewsBodyHint" xml:space="preserve"><value>Web addresses starting with http:// or https:// become links.</value></data>
+  <data name="NewsImageLabel" xml:space="preserve"><value>Image (optional)</value></data>
+  <data name="NewsReplaceImage" xml:space="preserve"><value>Replace the image</value></data>
+  <data name="NewsImageHint" xml:space="preserve"><value>JPEG or PNG, up to 1 MB.</value></data>
+  <data name="NewsRemoveImage" xml:space="preserve"><value>Remove the current image</value></data>
+  <data name="NewsCreated" xml:space="preserve"><value>The news was published.</value></data>
+  <data name="NewsSaved" xml:space="preserve"><value>The news was saved.</value></data>
+  <data name="NewsDeleted" xml:space="preserve"><value>The news was deleted.</value></data>
+  <data name="NewsNotFound" xml:space="preserve"><value>That news no longer exists. Someone else may have deleted it.</value></data>
+  <data name="NewsStale" xml:space="preserve"><value>Someone else changed this news after you opened it, so nothing was saved. What you wrote is kept below; open the news again to see the current text.</value></data>
+  <data name="NewsRejected" xml:space="preserve"><value>The news could not be saved.</value></data>
+  <data name="NewsImageNotAnImage" xml:space="preserve"><value>The image must be a JPEG or PNG file. The text was saved without it.</value></data>
+  <data name="NewsImageTooLarge" xml:space="preserve"><value>The image is larger than 1 MB. The text was saved without it.</value></data>
+  <data name="NewsImageUnavailable" xml:space="preserve"><value>The image could not be saved right now. The text was saved without it.</value></data>
+  <data name="ConfirmNewsDeletion" xml:space="preserve"><value>Delete news</value></data>
+  <data name="NewsDeletionWarning" xml:space="preserve"><value>This cannot be undone. The news and its image are deleted for good.</value></data>
 </root>

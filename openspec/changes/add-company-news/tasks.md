@@ -8,7 +8,7 @@
 ## 2. Web
 
 - [x] 2.1 «Noticias» en el menú, lista y lectura con la imagen, los enlaces `http://` y `https://` del texto (sin HTML ni otros esquemas) y la ruta de la web que sirve la imagen con caché privada y `ETag`, en español e inglés; verificar con pruebas de la web (incluido el texto con `<script>` y `javascript:`) y en el navegador a 1920 y 390 px
-- [ ] 2.2 Crear, editar y eliminar para el Company Admin, con subida y quitado de la imagen, rechazos explicados sin perder lo escrito, envío tardío explicado y confirmación para eliminar; verificar con pruebas de la web (incluida la cuenta de otro rol sin esas opciones) y en el navegador a 1920 y 390 px
+- [x] 2.2 Crear, editar y eliminar para el Company Admin, con subida y quitado de la imagen, rechazos explicados sin perder lo escrito, envío tardío explicado y confirmación para eliminar; verificar con pruebas de la web (incluida la cuenta de otro rol sin esas opciones) y en el navegador a 1920 y 390 px
 
 ## 3. Recorrido y cierre
 

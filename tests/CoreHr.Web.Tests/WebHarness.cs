@@ -176,6 +176,22 @@ internal sealed class FakeApiState
     /// <summary>The images of the news, by news, with the validator the API gives them.</summary>
     public Dictionary<Guid, (string ContentType, byte[] Data, string ETag)> NewsImages { get; } = [];
 
+    /// <summary>What the API received to create (no id) or edit a piece of news, in order.</summary>
+    public List<(Guid? Id, CoreHr.Contracts.News.NewsRequest Request)> NewsWrites { get; } = [];
+
+    /// <summary>The refusal the API gives to the next creation or edit, once: its status, title and the fields it names.</summary>
+    public (HttpStatusCode Status, string Title, string[] Fields)? NextNewsRefusal { get; set; }
+
+    /// <summary>The refusal the API gives to the next image upload, once.</summary>
+    public (HttpStatusCode Status, string Title)? NextNewsImageRefusal { get; set; }
+
+    /// <summary>The bytes the API received as the image of a piece of news, in order.</summary>
+    public List<(Guid Id, byte[] Data)> NewsImageUploads { get; } = [];
+
+    public List<Guid> NewsImageRemovals { get; } = [];
+
+    public List<Guid> NewsDeletions { get; } = [];
+
     /// <summary>The validator the web last sent when asking for a photo.</summary>
     public string? LastIfNoneMatch { get; set; }
 
@@ -534,7 +550,7 @@ internal sealed partial class WebHarness : IAsyncDisposable
                 "/company" => await ConfigurationAsync(request, account, token),
                 _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, email, account, path, token),
                 "/team" => TeamPage(request, account),
-                _ when path == "/news" || path.StartsWith("/news/", StringComparison.Ordinal) => NewsApi(request, account, path),
+                _ when path == "/news" || path.StartsWith("/news/", StringComparison.Ordinal) => await NewsApiAsync(request, account, path, token),
                 "/me" => await OwnProfileAsync(request, account, token),
                 "/me/photo" => await OwnPhotoAsync(request, account, token),
                 _ when path.StartsWith("/employees/", StringComparison.Ordinal) && path.EndsWith("/photo", StringComparison.Ordinal) => PhotoOf(request, account, path),
@@ -1163,14 +1179,20 @@ internal sealed partial class WebHarness : IAsyncDisposable
             return new HttpResponseMessage(HttpStatusCode.NoContent);
         }
 
-        private HttpResponseMessage NewsApi(HttpRequestMessage request, FakeApiState.FakeAccount account, string path)
+        private async Task<HttpResponseMessage> NewsApiAsync(
+            HttpRequestMessage request, FakeApiState.FakeAccount account, string path, CancellationToken token)
         {
-            if (account.Role == "PlatformAdmin")
+            if (account.Role == "PlatformAdmin" || (request.Method != HttpMethod.Get && account.Role != "CompanyAdmin"))
             {
                 return new HttpResponseMessage(HttpStatusCode.Forbidden);
             }
 
             var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (request.Method != HttpMethod.Get)
+            {
+                return await NewsWriteAsync(request, parts, token);
+            }
+
             if (parts.Length == 1)
             {
                 var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri!.Query);
@@ -1207,6 +1229,83 @@ internal sealed partial class WebHarness : IAsyncDisposable
             }
 
             return response;
+        }
+
+        private async Task<HttpResponseMessage> NewsWriteAsync(HttpRequestMessage request, string[] parts, CancellationToken token)
+        {
+            Guid? id = parts.Length > 1 && Guid.TryParse(parts[1], out var parsed) ? parsed : null;
+            var found = id is { } known ? state.News.FirstOrDefault(news => news.Id == known) : null;
+
+            if (parts.Length > 1 && found is null)
+            {
+                return Problem(HttpStatusCode.NotFound, CoreHr.Contracts.News.NewsProblem.NotFoundTitle);
+            }
+
+            if (parts.Length == 3)
+            {
+                if (request.Method == HttpMethod.Delete)
+                {
+                    state.NewsImageRemovals.Add(found!.Id);
+                    state.NewsImages.Remove(found.Id);
+
+                    return new HttpResponseMessage(HttpStatusCode.NoContent);
+                }
+
+                var data = await request.Content!.ReadAsByteArrayAsync(token);
+                if (state.NextNewsImageRefusal is { } imageRefusal)
+                {
+                    state.NextNewsImageRefusal = null;
+
+                    return Problem(imageRefusal.Status, imageRefusal.Title);
+                }
+
+                state.NewsImageUploads.Add((found!.Id, data));
+                state.NewsImages[found.Id] = ("image/png", data, "\"v" + state.NewsImageUploads.Count + "\"");
+
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
+            if (request.Method == HttpMethod.Delete)
+            {
+                state.NewsDeletions.Add(found!.Id);
+                state.News.Remove(found);
+                state.NewsImages.Remove(found.Id);
+
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
+            var body = await request.Content!.ReadFromJsonAsync<CoreHr.Contracts.News.NewsRequest>(token);
+            state.NewsWrites.Add((found?.Id, body!));
+            if (state.NextNewsRefusal is { } refusal)
+            {
+                state.NextNewsRefusal = null;
+
+                return new HttpResponseMessage(refusal.Status)
+                {
+                    Content = JsonContent.Create(new
+                    {
+                        title = refusal.Title,
+                        status = (int)refusal.Status,
+                        errors = refusal.Fields.ToDictionary(field => field, _ => new[] { "invalid" }),
+                    }),
+                };
+            }
+
+            if (found is null)
+            {
+                var created = new CoreHr.Contracts.News.NewsResponse(
+                    Guid.NewGuid(), body!.Title, body.Body, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, 1, false);
+                state.News.Insert(0, created);
+
+                return new HttpResponseMessage(HttpStatusCode.Created) { Content = JsonContent.Create(created) };
+            }
+
+            state.News[state.News.IndexOf(found)] = found with
+            {
+                Title = body!.Title, Body = body.Body, Version = found.Version + 1, UpdatedAt = DateTimeOffset.UtcNow,
+            };
+
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
         }
 
         private HttpResponseMessage TeamPage(HttpRequestMessage request, FakeApiState.FakeAccount account)

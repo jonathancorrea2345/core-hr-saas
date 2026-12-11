@@ -1,0 +1,223 @@
+@page "/news/new"
+@page "/news/{Id:guid}/edit"
+@attribute [Authorize(Policy = SignInEndpoints.CompanyAdminPolicy)]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authorization
+@using CoreHr.Contracts.News
+@using CoreHr.Web.Authentication
+@inject ApiCompaniesClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@(Id is null ? L["NewsPublish"] : L["NewsEditTitle"]) · Core HR</PageTitle>
+
+<MudPaper Class="pa-6 wide-card" Elevation="1">
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@(Id is null ? L["NewsPublish"] : L["NewsEditTitle"])</MudText>
+
+    @if (_unavailable)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
+
+    @if (_gone)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L["NewsNotFound"]</MudAlert>
+        <p><a href="/news">@L["NewsBack"]</a></p>
+    }
+    else
+    {
+        @if (_problem is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-4">@_problem</MudAlert>
+        }
+        else if (ImageNotice is { } notice)
+        {
+            <MudAlert Severity="Severity.Warning" Class="mb-4">@L[notice]</MudAlert>
+        }
+
+        @* A plain multipart form: the page reads it itself, so a rejection shows it again with what was typed. *@
+        <form method="post" enctype="multipart/form-data" @formname="news" @onsubmit="SubmitAsync" class="sign-in-form news-form">
+            <AntiforgeryToken />
+            @if (Id is not null)
+            {
+                <input type="hidden" name="version" value="@_version" />
+            }
+
+            <label for="title">@L["NewsTitleLabel"]</label>
+            <input id="title" name="title" type="text" maxlength="@NewsLimits.MaxTitleLength" autocomplete="off" required value="@_title" />
+
+            <label for="body">@L["NewsBodyLabel"]</label>
+            <textarea id="body" name="body" rows="10" maxlength="@NewsLimits.MaxBodyLength" required>@_body</textarea>
+            <small>@L["NewsBodyHint"]</small>
+
+            @if (_hasImage)
+            {
+                <img class="news-image" src="/news/@Id/image" alt="@L["NewsImageAlt"]" />
+            }
+
+            <label for="image">@(_hasImage ? L["NewsReplaceImage"] : L["NewsImageLabel"])</label>
+            <input id="image" name="image" type="file" accept="image/jpeg,image/png" />
+            <small>@L["NewsImageHint"]</small>
+
+            @if (_hasImage)
+            {
+                <label class="news-remove-image"><input type="checkbox" name="removeImage" value="true" /> @L["NewsRemoveImage"]</label>
+            }
+
+            <button type="submit">@L["Save"]</button>
+        </form>
+        <p class="mt-4"><a href="/news">@L["Cancel"]</a></p>
+    }
+</MudPaper>
+
+@code {
+    private string _title = "";
+    private string _body = "";
+    private int _version;
+    private bool _hasImage;
+    private bool _gone;
+    private bool _unavailable;
+    private string? _problem;
+
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    // What came of the image after the text was saved, as the redirect tells it.
+    [SupplyParameterFromQuery(Name = "image")]
+    private string? Image { get; set; }
+
+    private string? ImageNotice => Image switch
+    {
+        "not-an-image" => "NewsImageNotAnImage",
+        "too-large" => "NewsImageTooLarge",
+        "unavailable" => "NewsImageUnavailable",
+        _ => null,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id is not { } id)
+        {
+            return;
+        }
+
+        var found = await Api.GetNewsItemAsync(id, CancellationToken.None);
+        if (Accepted(found) && found.Value is { } news)
+        {
+            (_title, _body, _version, _hasImage) = (news.Title, news.Body, news.Version, news.HasImage);
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        var form = HttpContext!.Request.Form;
+        _title = form["title"].ToString();
+        _body = form["body"].ToString();
+        _problem = null;
+
+        // A form without its version was filled before the system asked for it, so its data is old too.
+        int? version = Id is null ? null : int.TryParse(form["version"], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var read) ? read : null;
+        if (version is { } sent)
+        {
+            _version = sent;
+        }
+
+        var request = new NewsRequest(_title, _body, version);
+        var saved = Id is { } id
+            ? await Api.UpdateNewsAsync(id, request, CancellationToken.None)
+            : await Api.CreateNewsAsync(request, CancellationToken.None);
+
+        if (saved.Status == ApiStatus.Rejected)
+        {
+            var stale = saved.Problem == NewsProblem.StaleTitle || saved.InvalidFields?.Contains(NewsProblem.Fields.Version) == true;
+            _problem = stale ? L["NewsStale"] : Reason(saved);
+            return;
+        }
+
+        if (!Accepted(saved))
+        {
+            return;
+        }
+
+        var newsId = Id ?? (saved as ApiResult<NewsResponse>)?.Value?.Id;
+        if (newsId is not { } savedId)
+        {
+            _unavailable = true;
+            return;
+        }
+
+        var file = form.Files["image"];
+        var removeImage = Id is not null && form["removeImage"] == "true";
+        ApiResult? imageResult = null;
+        string? imageOutcome = null;
+        if (file is { Length: > 0 })
+        {
+            if (file.Length > NewsLimits.MaxImageBytes)
+            {
+                imageOutcome = "too-large";
+            }
+            else
+            {
+                using var buffer = new MemoryStream();
+                await using (var content = file.OpenReadStream())
+                {
+                    await content.CopyToAsync(buffer);
+                }
+
+                imageResult = await Api.PutNewsImageAsync(savedId, buffer.ToArray(), CancellationToken.None);
+            }
+        }
+        else if (removeImage)
+        {
+            imageResult = await Api.RemoveNewsImageAsync(savedId, CancellationToken.None);
+        }
+
+        imageOutcome ??= imageResult?.Status switch
+        {
+            null or ApiStatus.Success => null,
+            ApiStatus.Rejected when imageResult.Problem == NewsProblem.ImageTooLargeTitle => "too-large",
+            ApiStatus.Rejected => "not-an-image",
+            _ => "unavailable",
+        };
+
+        // The text is already saved, so the person goes on from the saved news instead of writing it again.
+        Navigation.NavigateTo(imageOutcome is null
+            ? (Id is null ? "/news?created=true" : "/news?saved=true")
+            : $"/news/{savedId}/edit?image={imageOutcome}");
+    }
+
+    private string Reason(ApiResult result) => result.InvalidFields is { Count: > 0 } fields
+        ? L["CheckFields", string.Join(", ", new[] { (NewsProblem.Fields.Title, "NewsTitleLabel"), (NewsProblem.Fields.Body, "NewsBodyLabel") }
+            .Where(known => fields.Contains(known.Item1))
+            .Select(known => L[known.Item2].Value))]
+        : L["NewsRejected"];
+
+    // False, after sending the person where it belongs, when the API did not do what was asked.
+    private bool Accepted(ApiResult result)
+    {
+        switch (result.Status)
+        {
+            case ApiStatus.Success:
+                return true;
+            case ApiStatus.NotFound:
+                _gone = true;
+                break;
+            case ApiStatus.SessionRejected:
+                Navigation.NavigateTo("/session-ended");
+                break;
+            case ApiStatus.PasswordChangePending:
+                Navigation.NavigateTo("/change-password");
+                break;
+            case ApiStatus.Forbidden:
+                Navigation.NavigateTo("/not-found");
+                break;
+            default:
+                _unavailable = true;
+                break;
+        }
+
+        return false;
+    }
+}

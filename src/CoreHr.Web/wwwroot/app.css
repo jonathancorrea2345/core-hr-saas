@@ -638,3 +638,42 @@ span.avatar {
         max-height: 12rem;
     }
 }
+
+/* News administration: the form is as wide as the page allows, and the actions sit on one line that wraps on a phone. */
+.sign-in-form.news-form {
+    max-width: 40rem;
+}
+
+.sign-in-form textarea {
+    font: inherit;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #757575;
+    border-radius: 4px;
+    resize: vertical;
+    max-width: 100%;
+}
+
+.news-form input[type="file"] {
+    max-width: 100%;
+}
+
+.news-form .news-image {
+    justify-self: start;
+}
+
+.news-form .news-remove-image {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.news-form .news-remove-image input {
+    padding: 0;
+}
+
+.news-admin-actions {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}

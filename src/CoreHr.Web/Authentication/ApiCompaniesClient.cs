@@ -147,6 +147,27 @@ internal sealed class ApiCompaniesClient(HttpClient http, IHttpContextAccessor a
     public Task<ApiResult<NewsResponse>> GetNewsItemAsync(Guid id, CancellationToken cancellationToken) =>
         SendAsync<NewsResponse>(HttpMethod.Get, $"/news/{id}", null, cancellationToken);
 
+    public Task<ApiResult<NewsResponse>> CreateNewsAsync(NewsRequest request, CancellationToken cancellationToken) =>
+        SendAsync<NewsResponse>(HttpMethod.Post, "/news", request, cancellationToken);
+
+    public async Task<ApiResult> UpdateNewsAsync(Guid id, NewsRequest request, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Put, $"/news/{id}", request, cancellationToken);
+
+    public async Task<ApiResult> DeleteNewsAsync(Guid id, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Delete, $"/news/{id}", null, cancellationToken);
+
+    public async Task<ApiResult> PutNewsImageAsync(Guid id, byte[] image, CancellationToken cancellationToken)
+    {
+        // The API tells the type from the content, so what is declared here is only a placeholder.
+        var content = new ByteArrayContent(image);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+
+        return await SendAsync<object>(HttpMethod.Put, $"/news/{id}/image", content, cancellationToken);
+    }
+
+    public async Task<ApiResult> RemoveNewsImageAsync(Guid id, CancellationToken cancellationToken) =>
+        await SendAsync<object>(HttpMethod.Delete, $"/news/{id}/image", null, cancellationToken);
+
     private async Task<PhotoResult> GetImageAsync(string path, string? knownETag, CancellationToken cancellationToken)
     {
         if (await TokenAsync() is not { Length: > 0 } token)

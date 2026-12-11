@@ -30,6 +30,16 @@
         </article>
     }
 
+    <AuthorizeView Policy="@SignInEndpoints.CompanyAdminPolicy" Context="admin">
+        @if (_news is not null)
+        {
+            <p class="news-admin-actions">
+                <a href="/news/@_news.Id/edit">@L["NewsEditLink"]</a>
+                <a class="danger-link" href="/news/@_news.Id/delete">@L["NewsDeleteLink"]</a>
+            </p>
+        }
+    </AuthorizeView>
+
     <p class="mt-4"><a href="/news">@L["NewsBack"]</a></p>
 </MudPaper>
 

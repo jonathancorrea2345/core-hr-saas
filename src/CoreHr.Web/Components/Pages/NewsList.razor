@@ -12,10 +12,31 @@
 <MudPaper Class="pa-6 wide-card" Elevation="1">
     <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["News"]</MudText>
 
-    @if (_unavailable)
+    @if (Created == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["NewsCreated"]</MudAlert>
+    }
+    else if (Saved == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["NewsSaved"]</MudAlert>
+    }
+    else if (Deleted == "true")
+    {
+        <MudAlert Severity="Severity.Success" Class="mb-4">@L["NewsDeleted"]</MudAlert>
+    }
+    else if (Error == "not-found")
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">@L["NewsNotFound"]</MudAlert>
+    }
+
+    @if (_unavailable || Error == "unavailable")
     {
         <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
     }
+
+    <AuthorizeView Policy="@SignInEndpoints.CompanyAdminPolicy" Context="admin">
+        <p><a class="news-publish" href="/news/new">@L["NewsPublish"]</a></p>
+    </AuthorizeView>
 
     @if (_found is not null)
     {
@@ -69,6 +90,18 @@
     // Read as text: an address edited by hand must not break the page.
     [SupplyParameterFromQuery]
     private string? Page { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Created { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Saved { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Deleted { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Error { get; set; }
 
     private int LastPage => Math.Max(1, (_found!.Total + _found.PageSize - 1) / _found.PageSize);
 

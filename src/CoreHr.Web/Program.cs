@@ -91,6 +91,7 @@ app.MapCultureSwitch();
 app.MapSignIn();
 app.MapPhotos();
 app.MapNewsImages();
+app.MapNewsForms();
 app.MapEmployeeImportTemplate();
 app.MapPersonalDataDownloads();
 app.MapPasswordChange();
