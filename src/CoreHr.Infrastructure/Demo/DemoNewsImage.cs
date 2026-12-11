@@ -38,7 +38,8 @@ internal static class DemoNewsImage
 
     private static byte Mix(byte from, byte to, double share) => (byte)Math.Round(from + ((to - from) * share));
 
-    private static byte[] Int(int value) => [(byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value];
+    // Only the bits of each byte are wanted, so a build that checks overflow must not stop on the cast.
+    private static byte[] Int(int value) => unchecked([(byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value]);
 
     private static byte[] Compress(byte[] data)
     {
@@ -64,7 +65,7 @@ internal static class DemoNewsImage
             crc = CrcTable[(crc ^ value) & 0xFF] ^ (crc >> 8);
         }
 
-        file.Write(Int((int)(crc ^ 0xFFFFFFFFu)));
+        file.Write(Int(unchecked((int)(crc ^ 0xFFFFFFFFu))));
     }
 
     private static uint[] BuildCrcTable()

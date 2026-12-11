@@ -338,6 +338,23 @@ public class DemoDataTests(DatabaseFixture database) : IClassFixture<DatabaseFix
     }
 
     [Fact]
+    public async Task A_company_whose_news_were_all_deleted_gets_the_demo_news_again()
+    {
+        await using (var first = CreateApi("Development"))
+        {
+            _ = first.CreateClient();
+        }
+
+        await ExecuteAsync("DELETE FROM news_items WHERE tenant_id = (SELECT id FROM companies WHERE identifier = 'harbor-analytics')");
+        Assert.Equal(0L, await CountAsync(string.Format(NewsPerCompany, "harbor-analytics")));
+
+        await using var second = CreateApi("Development");
+        _ = second.CreateClient();
+
+        Assert.Equal(3L, await CountAsync(string.Format(NewsPerCompany, "harbor-analytics")));
+    }
+
+    [Fact]
     public async Task A_company_that_already_has_news_of_its_own_gets_no_demo_news()
     {
         await using (var first = CreateApi("Development"))

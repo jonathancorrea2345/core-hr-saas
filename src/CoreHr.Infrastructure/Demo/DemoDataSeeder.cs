@@ -247,7 +247,8 @@ public static class DemoDataSeeder
         await transaction.CommitAsync(cancellationToken);
     }
 
-    // Only a company without news gets them, all in one save, so what the admin edited or deleted is never touched.
+    // Only a company without news gets them, all in one save, so what the admin edited is never touched and neither is a
+    // news the admin deleted while others remain. A company whose news were all deleted has none, so it gets them again.
     private static async Task EnsureNewsAsync(
         CoreHrDbContext context, DemoCompany demo, Guid companyId, CancellationToken cancellationToken)
     {
