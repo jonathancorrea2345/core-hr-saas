@@ -146,7 +146,10 @@ public class TerminateEmployeePageTests
         var response = await client.PostAsync(Page(employee), new FormUrlEncodedContent(typed));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("The employee already left the company.", await BodyAsync(response));
+        var page = await BodyAsync(response);
+        Assert.Contains("already left the company", page);
+        // Said once: the notice with the name, not also the short error.
+        Assert.Single(Regex.Matches(page, "already left the company"));
     }
 
     [Fact]

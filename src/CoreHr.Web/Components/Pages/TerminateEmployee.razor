@@ -13,7 +13,7 @@
 <MudPaper Class="pa-6" Elevation="1">
     <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["TerminateEmployee"]</MudText>
 
-    @if (_problem is not null)
+    @if (_problem is not null && !(_employee is { IsLeft: true }))
     {
         <MudAlert Severity="Severity.Error" Class="mb-4">
             @_problem
