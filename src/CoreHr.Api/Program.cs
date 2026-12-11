@@ -4,6 +4,8 @@ using CoreHr.Api.Users;
 using CoreHr.Api.Departments;
 using CoreHr.Api.DocumentTypes;
 using CoreHr.Api.Employees;
+using CoreHr.Api.News;
+using CoreHr.Infrastructure.News;
 using CoreHr.Infrastructure.Employees;
 using CoreHr.Api.Positions;
 using CoreHr.Domain.Accounts;
@@ -72,6 +74,7 @@ builder.Services.AddOwnProfile();
 builder.Services.AddPersonalData();
 builder.Services.AddOrgChartQueries();
 builder.Services.AddEmployeePhotoReader();
+builder.Services.AddNews();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(CompanyEndpoints.PlatformAdminPolicy, policy => policy.RequireRole(nameof(AccountRole.PlatformAdmin)));
@@ -119,5 +122,6 @@ app.MapOwnProfile();
 app.MapPersonalData();
 app.MapOrgChart();
 app.MapEmployeePhotos();
+app.MapNews();
 
 app.Run();

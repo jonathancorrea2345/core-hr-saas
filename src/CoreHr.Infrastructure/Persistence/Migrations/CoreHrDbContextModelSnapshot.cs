@@ -341,6 +341,81 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                     b.ToTable("employee_terminations", (string)null);
                 });
 
+            modelBuilder.Entity("CoreHr.Domain.News.NewsImage", b =>
+                {
+                    b.Property<Guid>("NewsId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("news_id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content_type");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("data");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("NewsId");
+
+                    b.HasIndex("TenantId", "NewsId");
+
+                    b.ToTable("news_images", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_news_images_size", "octet_length(data) BETWEEN 1 AND 1048576");
+
+                            t.HasCheckConstraint("ck_news_images_type", "content_type IN ('image/png', 'image/jpeg')");
+                        });
+                });
+
+            modelBuilder.Entity("CoreHr.Domain.News.NewsItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("body");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CreatedAt", "Id");
+
+                    b.ToTable("news_items", (string)null);
+                });
+
             modelBuilder.Entity("CoreHr.Domain.Organization.Department", b =>
                 {
                     b.Property<Guid>("Id")
@@ -598,6 +673,25 @@ namespace CoreHr.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "EmployeeId")
                         .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CoreHr.Domain.News.NewsImage", b =>
+                {
+                    b.HasOne("CoreHr.Domain.News.NewsItem", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "NewsId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CoreHr.Domain.News.NewsItem", b =>
+                {
+                    b.HasOne("CoreHr.Domain.Companies.Company", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

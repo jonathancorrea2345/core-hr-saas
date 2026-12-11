@@ -21,6 +21,9 @@ public sealed class AuditEntry
     public const string EmployeePhotoRemoved = "employee.photo_removed";
     public const string EmployeeDataExported = "employee.data_exported";
     public const string EmployeeAnonymized = "employee.anonymized";
+    public const string NewsCreated = "news.created";
+    public const string NewsEdited = "news.edited";
+    public const string NewsDeleted = "news.deleted";
 
     // For EF Core.
     private AuditEntry()

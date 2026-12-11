@@ -17,6 +17,8 @@ public class SchemaTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
     [InlineData("employees", "address,anonymized_at,created_at,department_id,document_number,document_type_id,first_name,hire_date,id,last_name,manager_id,personal_email,phone,position_id,search_name,tenant_id,terminated_on,version,work_email")]
     [InlineData("employee_terminations", "employee_id,id,reason,rehired_on,tenant_id,terminated_on")]
     [InlineData("employee_photos", "content_type,data,employee_id,tenant_id,updated_at")]
+    [InlineData("news_items", "body,created_at,id,tenant_id,title,updated_at,version")]
+    [InlineData("news_images", "content_type,data,news_id,tenant_id,updated_at")]
     [InlineData("employee_assignments", "department_id,department_path,effective_from,employee_id,id,manager_id,position_id,position_name,tenant_id")]
     public async Task Tables_have_the_specified_columns(string table, string columns)
     {

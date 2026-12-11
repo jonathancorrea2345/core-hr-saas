@@ -2,6 +2,7 @@ using CoreHr.Application.Tenancy;
 using CoreHr.Domain.Auditing;
 using CoreHr.Domain.Companies;
 using CoreHr.Domain.Employees;
+using CoreHr.Domain.News;
 using CoreHr.Infrastructure.Accounts;
 using CoreHr.Domain.Organization;
 using CoreHr.Infrastructure.Tenancy;
@@ -34,6 +35,10 @@ public sealed class CoreHrDbContext(DbContextOptions<CoreHrDbContext> options, I
     public DbSet<EmployeeTermination> EmployeeTerminations => Set<EmployeeTermination>();
 
     public DbSet<EmployeePhoto> EmployeePhotos => Set<EmployeePhoto>();
+
+    public DbSet<NewsItem> NewsItems => Set<NewsItem>();
+
+    public DbSet<NewsImage> NewsImages => Set<NewsImage>();
 
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
@@ -71,6 +76,8 @@ public sealed class CoreHrDbContext(DbContextOptions<CoreHrDbContext> options, I
         modelBuilder.Entity<EmployeeAssignment>().HasQueryFilter(entry => entry.TenantId == CurrentTenantId);
         modelBuilder.Entity<EmployeeTermination>().HasQueryFilter(termination => termination.TenantId == CurrentTenantId);
         modelBuilder.Entity<EmployeePhoto>().HasQueryFilter(photo => photo.TenantId == CurrentTenantId);
+        modelBuilder.Entity<NewsItem>().HasQueryFilter(news => news.TenantId == CurrentTenantId);
+        modelBuilder.Entity<NewsImage>().HasQueryFilter(image => image.TenantId == CurrentTenantId);
         modelBuilder.Entity<AuditEntry>().HasQueryFilter(entry => entry.TenantId == CurrentTenantId);
     }
 }

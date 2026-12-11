@@ -26,6 +26,24 @@ internal static class TextInput
     }
 
     /// <summary>
+    /// <see cref="Clean"/> for a text of several lines: line breaks (any kind) become \n and tabs stay, and every other
+    /// control character is refused. The length counts the characters of the cleaned text.
+    /// </summary>
+    public static string? CleanMultiline(string? text, int maxLength)
+    {
+        var trimmed = text?.Replace("\r\n", "\n").Replace('\r', '\n').Trim();
+        if (string.IsNullOrEmpty(trimmed) || trimmed.Any(character => char.IsControl(character) && character is not ('\n' or '\t'))
+            || HasUnpairedSurrogate(trimmed) || trimmed.EnumerateRunes().Any(IsNoncharacter))
+        {
+            return null;
+        }
+
+        var composed = trimmed.Normalize(NormalizationForm.FormC);
+
+        return composed.Length <= maxLength ? composed : null;
+    }
+
+    /// <summary>
     /// <see cref="Clean"/> for a value that must be unique, such as a document number or an email: the invisible format
     /// characters that come along when pasting are dropped, so they cannot make two equal values look different.
     /// </summary>
