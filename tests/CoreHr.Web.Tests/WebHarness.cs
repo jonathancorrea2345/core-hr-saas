@@ -176,6 +176,9 @@ internal sealed class FakeApiState
     /// <summary>What the API was last sent as the file to import.</summary>
     public byte[]? LastImport { get; set; }
 
+    /// <summary>The file of personal data the API gives, whoever it is about.</summary>
+    public byte[] PersonalData { get; } = "{\"firstName\":\"Ana\"}"u8.ToArray();
+
     /// <summary>The import template the API gives.</summary>
     public byte[] ImportTemplate { get; } = "first_name,last_name\r\n"u8.ToArray();
 
@@ -288,6 +291,9 @@ internal sealed class FakeApiState
         public string? Company { get; } = company;
 
         public bool MustChangePassword { get; set; } = mustChangePassword;
+
+        /// <summary>Whether the account has an employee record of its own.</summary>
+        public bool HasEmployee { get; set; }
 
         public string Password { get; set; } = FakeApiState.Password;
 
@@ -506,7 +512,11 @@ internal sealed partial class WebHarness : IAsyncDisposable
                     role = account.Role,
                     companyName = account.Company,
                     mustChangePassword = account.MustChangePassword,
+                    hasEmployee = account.HasEmployee,
                 }),
+                "/me/data-export" => account.HasEmployee ? PersonalDataFile() : new HttpResponseMessage(HttpStatusCode.NotFound),
+                _ when path.StartsWith("/employees/", StringComparison.Ordinal) && path.EndsWith("/data-export", StringComparison.Ordinal) =>
+                    account.Role == "Hr" ? PersonalDataFile() : new HttpResponseMessage(HttpStatusCode.Forbidden),
                 "/auth/change-password" => await ChangePasswordAsync(request, email, account, token),
                 "/company" => await ConfigurationAsync(request, account, token),
                 _ when path == "/users" || path.StartsWith("/users/", StringComparison.Ordinal) => await UsersAsync(request, email, account, path, token),
@@ -801,6 +811,9 @@ internal sealed partial class WebHarness : IAsyncDisposable
 
             return account.CurrentToken;
         }
+
+        private HttpResponseMessage PersonalDataFile() =>
+            new(HttpStatusCode.OK) { Content = new ByteArrayContent(state.PersonalData) };
 
         private async Task<HttpResponseMessage> ImportAsync(
             HttpRequestMessage request, FakeApiState.FakeAccount account, string path, CancellationToken token)

@@ -305,4 +305,7 @@
   <data name="ImportReasonUnknownManager" xml:space="preserve"><value>Ningún empleado activo ni fila del archivo tiene ese correo laboral.</value></data>
   <data name="ImportReasonReportingCycle" xml:space="preserve"><value>La línea de reporte sería circular.</value></data>
   <data name="ImportRefused" xml:space="preserve"><value>No se aceptó el archivo.</value></data>
+  <data name="DownloadPersonalData" xml:space="preserve"><value>Descargar datos personales</value></data>
+  <data name="DownloadMyData" xml:space="preserve"><value>Descargar mis datos</value></data>
+  <data name="PersonalDataUnavailable" xml:space="preserve"><value>No se pudieron descargar los datos. Inténtalo más tarde.</value></data>
 </root>

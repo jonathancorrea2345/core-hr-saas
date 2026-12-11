@@ -33,6 +33,10 @@
                 <AuthorizeView Policy="@SignInEndpoints.ManagerPolicy" Context="manager">
                     <MudButton Color="Color.Inherit" Href="/team" data-enhance-nav="false">@L["MyTeam"]</MudButton>
                 </AuthorizeView>
+                @if (context.User.HasClaim(SignInEndpoints.HasEmployeeClaim, "true"))
+                {
+                    <MudButton Color="Color.Inherit" Href="/me/data-export" data-enhance-nav="false">@L["DownloadMyData"]</MudButton>
+                }
                 <MudButton Color="Color.Inherit" Href="/change-password" data-enhance-nav="false">@L["ChangePassword"]</MudButton>
                 <MudButton Color="Color.Inherit" Href="/account" data-enhance-nav="false">@L["Account"]</MudButton>
             </Authorized>

@@ -7,7 +7,7 @@
 
 ## 2. Web
 
-- [ ] 2.1 «Descargar datos personales» en la ficha del empleado y «Descargar mis datos» en el menú de toda cuenta con empleado vinculado, en español e inglés; revisión en Chrome con Compose a 1920 y 390 px.
+- [x] 2.1 «Descargar datos personales» en la ficha del empleado y «Descargar mis datos» en el menú de toda cuenta con empleado vinculado, en español e inglés; revisión en Chrome con Compose a 1920 y 390 px. Revisadas: menú, ficha de un empleado activo y de uno dado de baja, y aviso de descarga fallida en la cuenta.
 - [ ] 2.2 «Anonimizar» en la ficha de quien se fue, pantalla de confirmación y ficha del anonimizado; revisión en Chrome con Compose a 1920 y 390 px.
 
 ## 3. Cierre

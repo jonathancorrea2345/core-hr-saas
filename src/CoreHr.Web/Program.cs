@@ -43,6 +43,8 @@ builder.Services.AddHttpClient<ApiCompaniesClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(5);
 });
 
+builder.Services.AddHttpClient<ApiPersonalDataClient>(client => client.BaseAddress = new Uri(apiBaseUrl));
+
 // An import of a thousand employees takes longer than any other call.
 builder.Services.AddHttpClient<ApiEmployeeImportClient>(client =>
 {
@@ -83,6 +85,7 @@ app.MapCultureSwitch();
 app.MapSignIn();
 app.MapPhotos();
 app.MapEmployeeImportTemplate();
+app.MapPersonalDataDownloads();
 app.MapPasswordChange();
 app.MapPasswordRecovery();
 app.MapCompanyStatusChanges();

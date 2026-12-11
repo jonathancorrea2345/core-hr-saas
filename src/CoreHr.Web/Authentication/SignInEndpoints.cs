@@ -9,6 +9,7 @@ internal static class SignInEndpoints
 {
     public const string CompanyClaim = "company";
     public const string MustChangePasswordClaim = "must_change_password";
+    public const string HasEmployeeClaim = "has_employee";
     public const string PlatformAdminPolicy = "PlatformAdmin";
     public const string CompanyAdminPolicy = "CompanyAdmin";
     public const string HrPolicy = "Hr";
@@ -106,6 +107,11 @@ internal static class SignInEndpoints
         if (account.MustChangePassword)
         {
             claims.Add(new Claim(MustChangePasswordClaim, "true"));
+        }
+
+        if (account.HasEmployee)
+        {
+            claims.Add(new Claim(HasEmployeeClaim, "true"));
         }
 
         var properties = new AuthenticationProperties { IsPersistent = false, ExpiresUtc = requestedAt + outcome.Lifetime };

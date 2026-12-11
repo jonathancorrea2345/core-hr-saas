@@ -32,6 +32,16 @@
         <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
     }
 
+    @if (Error == CoreHr.Web.Employees.PersonalDataEndpoints.Failed)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["PersonalDataUnavailable"]</MudAlert>
+    }
+
+    @if (Id is not null && Model is not null)
+    {
+        <p class="mb-4"><a href="/employees/@Id/data-export" data-enhance-nav="false">@L["DownloadPersonalData"]</a></p>
+    }
+
     @if (_leftOn is { } leftOn)
     {
         <MudAlert Severity="Severity.Info" Class="mb-4">@L["EmployeeLeftOn", leftOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)]</MudAlert>
@@ -203,6 +213,9 @@
 
     [SupplyParameterFromForm]
     private EmployeeForm? Model { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
 
     private string Title => Id is null ? "NewEmployee" : "EditEmployee";
 
