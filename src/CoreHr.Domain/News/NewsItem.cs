@@ -47,7 +47,8 @@ public sealed class NewsItem
     }
 
     /// <summary>Whether a title is acceptable: one line of text with at most <see cref="MaxTitleLength"/> characters.</summary>
-    public static bool IsValidTitle(string? title) => TextInput.Clean(title, MaxTitleLength) is not null;
+    public static bool IsValidTitle(string? title) =>
+        TextInput.Clean(title, MaxTitleLength) is { } cleaned && !HasLineSeparator(cleaned);
 
     /// <summary>Whether a text is acceptable: not blank and with at most <see cref="MaxBodyLength"/> characters, line breaks included.</summary>
     public static bool IsValidBody(string? body) => TextInput.CleanMultiline(body, MaxBodyLength) is not null;
@@ -70,8 +71,11 @@ public sealed class NewsItem
         return true;
     }
 
+    // U+2028 and U+2029 are not control characters, but they break a line all the same.
+    private static bool HasLineSeparator(string text) => text.Contains('\u2028') || text.Contains('\u2029');
+
     private static string ValidTitle(string title) =>
-        TextInput.Clean(title, MaxTitleLength) ?? throw new ArgumentException(
+        TextInput.Clean(title, MaxTitleLength) is { } cleaned && !HasLineSeparator(cleaned) ? cleaned : throw new ArgumentException(
             $"The title is required, has at most {MaxTitleLength} characters, one line and no control characters.", nameof(title));
 
     private static string ValidBody(string body) =>

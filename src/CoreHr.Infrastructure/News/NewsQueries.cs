@@ -43,7 +43,7 @@ public sealed class NewsQueries(MutableTenantContext tenant, CoreHrDbContext con
             })
             .ToListAsync(cancellationToken);
 
-        return new NewsPage([.. rows.Select(row => new NewsRow(row.Id, row.Title, WholeCharacters(row.Excerpt), row.CreatedAt, row.HasImage))], total);
+        return new NewsPage([.. rows.Select(row => new NewsRow(row.Id, row.Title, row.Excerpt, row.CreatedAt, row.HasImage))], total);
     }
 
     /// <summary>A piece of news, or null when the company has none like it, whatever the reason.</summary>
@@ -58,8 +58,4 @@ public sealed class NewsQueries(MutableTenantContext tenant, CoreHrDbContext con
                 context.NewsImages.Any(image => image.NewsId == news.Id)))
             .SingleOrDefaultAsync(cancellationToken);
     }
-
-    // The cut may have fallen between the two halves of a character.
-    private static string WholeCharacters(string excerpt) =>
-        excerpt.Length > 0 && char.IsHighSurrogate(excerpt[^1]) ? excerpt[..^1] : excerpt;
 }

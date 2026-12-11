@@ -24,8 +24,18 @@ public class NewsItemTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("two\nlines")]
+    [InlineData("two\u2028lines")]
+    [InlineData("two\u2029lines")]
     public void A_title_must_be_one_line_of_text(string? title) =>
         Assert.False(NewsItem.IsValidTitle(title));
+
+    [Fact]
+    public void Every_kind_of_line_break_in_the_body_becomes_a_plain_one()
+    {
+        var news = NewsItem.Create(Guid.NewGuid(), "Title", "one\u2028two\u2029three\rfour", Now);
+
+        Assert.Equal("one\ntwo\nthree\nfour", news.Body);
+    }
 
     [Fact]
     public void A_title_has_at_most_120_characters()

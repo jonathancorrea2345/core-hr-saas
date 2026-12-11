@@ -31,7 +31,7 @@ internal static class TextInput
     /// </summary>
     public static string? CleanMultiline(string? text, int maxLength)
     {
-        var trimmed = text?.Replace("\r\n", "\n").Replace('\r', '\n').Trim();
+        var trimmed = text?.Replace("\r\n", "\n").Replace('\r', '\n').Replace('\u2028', '\n').Replace('\u2029', '\n').Trim();
         if (string.IsNullOrEmpty(trimmed) || trimmed.Any(character => char.IsControl(character) && character is not ('\n' or '\t'))
             || HasUnpairedSurrogate(trimmed) || trimmed.EnumerateRunes().Any(IsNoncharacter))
         {
