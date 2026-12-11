@@ -41,10 +41,7 @@ public sealed class PrivacyTests(BrowserFixture browser) : IClassFixture<Browser
         var record = page.Url;
 
         // The file carries what the record holds.
-        var download = await page.RunAndWaitForDownloadAsync(
-            () => page.Locator("a[href$='/data-export']:not([href$='me/data-export'])").ClickAsync());
-        Assert.Equal("personal-data.json", download.SuggestedFilename);
-        var data = await File.ReadAllTextAsync(await download.PathAsync());
+        var data = await DownloadAsync(page);
         Assert.Contains(lastName, data);
         Assert.Contains(email, data);
 
@@ -64,16 +61,28 @@ public sealed class PrivacyTests(BrowserFixture browser) : IClassFixture<Browser
         // The record says what happened, no longer tells who it was and cannot be brought back.
         await Assertions.Expect(page).ToHaveURLAsync(record);
         await Assertions.Expect(page.Locator(".mud-main-content")).ToContainTextAsync("Este empleado fue anonimizado.");
-        await Assertions.Expect(page.Locator(".mud-main-content")).Not.ToContainTextAsync(key);
         await Assertions.Expect(page.Locator("a[href$='/rehire']")).ToHaveCountAsync(0);
         await Assertions.Expect(page.Locator("a[href$='/anonymize']")).ToHaveCountAsync(0);
         await Assertions.Expect(page.Locator(".employee-history tbody tr")).ToHaveCountAsync(2);
         await AssertNoSidewaysScrollAsync(page);
 
+        // Nothing of who it was is left: the name, the email and the document all carried the key.
+        Assert.DoesNotContain(key, await DownloadAsync(page));
+
         // Nor can it be found by the old name.
         await page.GotoAsync($"/employees?name={key}&status=terminated");
-        await Assertions.Expect(page.Locator($".employee-list a:has-text('{lastName}')")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator(".mud-main-content")).ToContainTextAsync("Ningún empleado coincide con los filtros.");
     }, Phone);
+
+    // The link of the record, not the one of the menu for the own data.
+    private static async Task<string> DownloadAsync(IPage page)
+    {
+        var download = await page.RunAndWaitForDownloadAsync(
+            () => page.Locator("a[href$='/data-export']:not([href$='me/data-export'])").ClickAsync());
+        Assert.Equal("personal-data.json", download.SuggestedFilename);
+
+        return await File.ReadAllTextAsync(await download.PathAsync());
+    }
 
     private static async Task AssertNoSidewaysScrollAsync(IPage page)
     {
