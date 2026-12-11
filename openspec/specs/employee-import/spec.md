@@ -35,6 +35,10 @@ La API SHALL permitir a HR subir un CSV (`POST /employees/import`) y crear con �
 - **WHEN** una fila nombra un departamento cuyo nombre coincide con más de uno de la empresa
 - **THEN** esa fila se informa como error de departamento ambiguo y no se importa nada
 
+#### Scenario: Nombre ambiguo por tildes
+- **WHEN** existen los cargos «Técnico» y «Tecnico» y una fila nombra «Técnicó», que no está escrito como ninguno
+- **THEN** esa fila se informa como error de nombre ambiguo y no se importa nada; lo mismo vale para departamentos y tipos de documento
+
 #### Scenario: Documento o correo ya usado
 - **WHEN** una fila repite el documento o el correo laboral de un empleado que ya existe
 - **THEN** esa fila se informa como error de duplicado y no se importa nada
@@ -54,8 +58,12 @@ La importación MUST ser atómica: si alguna fila falla, no se crea ningún empl
 - **WHEN** dos filas del archivo tienen el mismo documento o el mismo correo laboral
 - **THEN** ambas se informan como duplicadas dentro del archivo y no se importa nada
 
+#### Scenario: Cambio simultáneo
+- **WHEN** las filas son válidas pero algo cambia en la empresa en el mismo momento y la base rechaza guardarlas
+- **THEN** la API responde 409 y no importa nada
+
 ### Requirement: Jefes en el archivo
-La columna `manager_email` SHALL referirse al correo laboral de un jefe que ya existe en la empresa o que viene en otra fila del mismo archivo, en cualquier orden. Se MUST rechazar la autoasignación y las líneas de reporte circulares, incluidas las que cruzan empleados existentes y filas del archivo.
+La columna `manager_email` SHALL referirse al correo laboral de un jefe activo de la empresa o que viene en otra fila del mismo archivo, en cualquier orden. Se MUST rechazar la autoasignación y las líneas de reporte circulares, incluidas las que cruzan empleados existentes y filas del archivo.
 
 #### Scenario: Jefe en el mismo archivo
 - **WHEN** la fila 2 tiene como jefe al correo de la fila 5
@@ -65,12 +73,16 @@ La columna `manager_email` SHALL referirse al correo laboral de un jefe que ya e
 - **WHEN** `manager_email` no corresponde a ningún empleado existente ni a ninguna fila
 - **THEN** esa fila se informa como error de jefe y no se importa nada
 
+#### Scenario: Jefe que ya no está
+- **WHEN** `manager_email` es el correo de un empleado dado de baja
+- **THEN** esa fila se informa como error de jefe y no se importa nada
+
 #### Scenario: Ciclo
 - **WHEN** la fila 2 tiene como jefe a la fila 3 y la fila 3 a la fila 2, o una fila se tiene a sí misma como jefe
 - **THEN** las filas implicadas se informan como línea de reporte circular y no se importa nada
 
 ### Requirement: Formato y tamaño del archivo
-El archivo MUST ser CSV en UTF-8, con separador coma, texto entre comillas dobles cuando lo necesite y encabezados exactos. La API SHALL aceptar el BOM de UTF-8 y los saltos de línea de Windows o Unix. El archivo MUST tener como máximo 1 MB y 1.000 filas de datos, y al menos una. Un archivo que no cumple esto SHALL rechazarse con 400, sin importar nada, y las filas completamente en blanco SHALL ignorarse.
+El archivo MUST ser CSV en UTF-8, con separador coma, texto entre comillas dobles cuando lo necesite y encabezados exactos. La API SHALL aceptar el BOM de UTF-8 y los saltos de línea de Windows o Unix. El archivo MUST tener como máximo 1 MB y 1.000 filas de datos, y al menos una. Un archivo que no cumple esto SHALL rechazarse sin importar nada, con 413 si pesa más de 1 MB y con 400 en los demás casos, y las filas completamente en blanco SHALL ignorarse.
 
 #### Scenario: Encabezados incorrectos
 - **WHEN** falta un encabezado de la plantilla o hay uno desconocido

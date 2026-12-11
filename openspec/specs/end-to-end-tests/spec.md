@@ -105,3 +105,10 @@ La suite SHALL verificar que un Employee con cuenta sube su foto desde «Mi perf
 #### Scenario: Pantalla estrecha
 - **WHEN** abre el organigrama a 390 px
 - **THEN** la página no se desplaza de lado
+
+### Requirement: Recorrido de importación
+La suite SHALL verificar que HR descarga la plantilla, sube un archivo con un error sin que se importe nada y luego el archivo corregido.
+
+#### Scenario: Corregir y volver a subir
+- **WHEN** HR sube un archivo con una fila inválida y después el mismo archivo corregido, con un jefe y su reporte
+- **THEN** la pantalla muestra primero el error y no crea a nadie, y después importa a los dos con su jefe asignado
