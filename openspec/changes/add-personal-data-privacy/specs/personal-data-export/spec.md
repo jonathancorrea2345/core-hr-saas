@@ -1,0 +1,58 @@
+# Spec Delta
+
+## Purpose
+
+Permite obtener en un archivo todos los datos personales que el sistema guarda de un empleado, para atender su derecho de acceso y de portabilidad.
+
+## ADDED Requirements
+
+### Requirement: Contenido de la exportación
+La exportación SHALL entregar un archivo JSON con los datos del empleado (nombre, tipo y número de documento, correos, teléfono, dirección, fecha de ingreso y de baja), su cargo, departamento y jefe actuales, su historial, sus bajas y reingresos con el motivo, su foto en base64 con su tipo, y el correo, rol y estado de su cuenta. MUST NOT incluir contraseñas ni otros secretos de la cuenta.
+
+#### Scenario: Empleado con foto, historial y cuenta
+- **WHEN** se exportan los datos de un empleado con foto, dos entradas de historial y una cuenta
+- **THEN** el archivo contiene sus datos, las dos entradas, la foto y el correo y rol de la cuenta, y ningún hash de contraseña ni token
+
+#### Scenario: Empleado sin foto ni cuenta
+- **WHEN** se exportan los datos de un empleado sin foto ni cuenta
+- **THEN** el archivo se entrega igual, con esos apartados vacíos
+
+### Requirement: Exportación por RR. HH.
+La API SHALL permitir a HR exportar cualquier empleado de su empresa, activo o dado de baja (`GET /employees/{id}/data-export`). Otro rol MUST recibir 403, y un empleado de otra empresa MUST responder 404, igual que uno que no existe.
+
+#### Scenario: HR exporta a quien se fue
+- **WHEN** HR exporta un empleado dado de baja
+- **THEN** la API responde 200 con el archivo
+
+#### Scenario: Empleado de otra empresa
+- **WHEN** HR pide la exportación de un empleado de otra empresa
+- **THEN** la API responde 404
+
+### Requirement: Exportación propia
+La API SHALL permitir a un Employee con registro vinculado exportar sus propios datos (`GET /me/data-export`). La persona MUST salir de la cuenta autenticada, nunca de un parámetro.
+
+#### Scenario: Descargar mis datos
+- **WHEN** un Employee con registro vinculado pide su exportación
+- **THEN** la API responde 200 con sus datos y los de nadie más
+
+#### Scenario: Cuenta sin empleado
+- **WHEN** una cuenta Employee sin registro vinculado pide su exportación
+- **THEN** la API responde 404
+
+### Requirement: Auditoría de la exportación
+Cada exportación SHALL quedar en la auditoría con quién la hizo, cuándo y de qué empleado, sin copiar ningún dato exportado.
+
+#### Scenario: Queda registrada
+- **WHEN** HR exporta un empleado
+- **THEN** hay una entrada de auditoría de exportación hecha por esa cuenta sobre ese empleado
+
+### Requirement: Descarga en la web
+La web SHALL ofrecer a HR «Descargar datos personales» en la ficha de cada empleado, y al Employee «Descargar mis datos» en «Mi perfil», en español e inglés.
+
+#### Scenario: Desde la ficha
+- **WHEN** HR usa el enlace en la ficha de un empleado
+- **THEN** el navegador descarga el archivo JSON de ese empleado
+
+#### Scenario: Desde Mi perfil
+- **WHEN** un Employee usa el enlace en «Mi perfil»
+- **THEN** el navegador descarga el archivo JSON con sus datos
