@@ -63,7 +63,7 @@ public sealed class UserInvitations(
                 // Whoever already works there with this email is who the account is for.
                 var lower = email.Trim().ToLowerInvariant();
                 var employeeId = await context.Employees
-                    .Where(employee => employee.WorkEmail.ToLower() == lower)
+                    .Where(employee => employee.WorkEmail.ToLower() == lower && employee.AnonymizedAt == null)
                     .Select(employee => (Guid?)employee.Id)
                     .SingleOrDefaultAsync(cancellationToken);
                 if (employeeId is { } found && !await context.Accounts.AnyAsync(other => other.EmployeeId == found, cancellationToken))

@@ -225,6 +225,22 @@ public sealed class EmployeeAnonymizationEndpointTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task Inviting_the_address_that_replaced_theirs_does_not_tie_the_account_to_them()
+    {
+        var company = await CompanyAsync();
+        var admin = await SignedInAsync(AccountRole.CompanyAdmin, company.Company, null);
+        var ana = await HireAsync(company, "Ana");
+        await AnonymizeAsync(company.Hr, ana.Id, await TerminateAsync(company, ana));
+        var replaced = (await company.Hr.GetFromJsonAsync<EmployeeResponse>($"/employees/{ana.Id}"))!.WorkEmail;
+
+        var invitation = await admin.Client.PostAsJsonAsync("/users/invitations", new InviteUserRequest(replaced, "Employee"));
+
+        Assert.True(invitation.IsSuccessStatusCode, await invitation.Content.ReadAsStringAsync());
+        await using var context = database.CreateAppContext(company.Company.Id);
+        Assert.Null((await context.Accounts.SingleAsync(account => account.Email == replaced)).EmployeeId);
+    }
+
+    [Fact]
     public async Task Both_accounts_of_the_person_are_closed_and_each_deactivation_is_recorded()
     {
         var company = await CompanyAsync();
