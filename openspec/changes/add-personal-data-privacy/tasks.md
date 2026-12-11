@@ -13,4 +13,4 @@
 ## 3. Cierre
 
 - [x] 3.1 Recorrido E2E: descargar los datos, dar de baja y anonimizar; dos corridas contra Compose.
-- [ ] 3.2 README y `docs/design.md`; `npx openspec validate --all --strict`.
+- [x] 3.2 README y `docs/design.md`; `npx openspec validate --all --strict`.

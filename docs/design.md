@@ -138,7 +138,7 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 
 `tests/CoreHr.E2E.Tests` usa Playwright (Chromium) contra la aplicación levantada con Compose. Cómo ejecutarlas está en el `README.md`.
 
-- Cubren: inicio y cierre de sesión; invitación y aceptación leyendo el correo en Mailpit; crear, renombrar y eliminar departamentos y cargos; registrar, buscar y editar un empleado, con el rechazo de un correo repetido; descargar la plantilla e importar un CSV, primero con un error y después corregido; y que a 390 px no haya desplazamiento horizontal en el ingreso, la aceptación de invitación, la cuenta, los usuarios, los departamentos, los cargos y sus confirmaciones de eliminación, y las tres pantallas de empleados.
+- Cubren: inicio y cierre de sesión; invitación y aceptación leyendo el correo en Mailpit; crear, renombrar y eliminar departamentos y cargos; registrar, buscar y editar un empleado, con el rechazo de un correo repetido; descargar la plantilla e importar un CSV, primero con un error y después corregido; descargar los datos de un empleado, darlo de baja y anonimizarlo, comprobando que el archivo ya no tiene nada que lo identifique; y que a 390 px no haya desplazamiento horizontal en el ingreso, la aceptación de invitación, la cuenta, los usuarios, los departamentos, los cargos y sus confirmaciones de eliminación, las tres pantallas de empleados y la confirmación de anonimizar.
 - Sin `E2E_BASE_URL` quedan omitidas, así que `dotnet test` funciona con la aplicación apagada.
 - Cada ejecución usa correos y nombres nuevos, y su propia cuenta HR invitada.
 - En la integración continua corren en el job `e2e`, que al fallar publica las capturas y los registros de Compose.
@@ -184,7 +184,20 @@ Funcionalidades: Companies, Users, Employees, Organization, OrgChart.
 - El archivo es CSV en UTF-8 (con o sin BOM), separado por comas, de hasta 1 MB (413) y 1.000 filas. El lector es propio y vive en `Infrastructure`.
 - La web ofrece `/employees/import`. Usa su propio cliente de la API con 60 segundos de espera; si no llega respuesta, pide revisar la lista antes de volver a subir, porque la importación pudo haberse hecho. Una carga que excede con holgura el límite se devuelve antes de leerla.
 - Pantallas revisadas en Chrome con Compose, en español: `/employees/import` a 1920 px (formulario y tabla de errores) y a 390 px (tabla de errores sin desbordar la página, importación correcta y archivo demasiado grande).
-- Riesgos aceptados: recargar la página después de importar vuelve a enviar el archivo, que se rechaza por duplicado sin crear nada; los textos se guardan tal cual, aunque empiecen como una fórmula de hoja de cálculo (todavía no hay exportación); mientras dura, la importación bloquea la fila de la empresa, así que esperan los cambios que también la bloquean, como los de empleados, departamentos y usuarios; y no actualiza empleados existentes ni importa bajas, historial anterior o fotos.
+- Riesgos aceptados: recargar la página después de importar vuelve a enviar el archivo, que se rechaza por duplicado sin crear nada; los textos se guardan tal cual, aunque empiecen como una fórmula de hoja de cálculo (no hay exportación a hoja de cálculo); mientras dura, la importación bloquea la fila de la empresa, así que esperan los cambios que también la bloquean, como los de empleados, departamentos y usuarios; y no actualiza empleados existentes ni importa bajas, historial anterior o fotos.
+
+## 3.13 Privacidad de los datos personales
+
+NFR-04 toma GDPR como referencia. El cumplimiento legal por mercado se revisa por separado.
+
+- **Exportación.** HR descarga los datos de cualquier empleado de su empresa (`GET /employees/{id}/data-export`), y cada cuenta con un empleado vinculado descarga los suyos (`GET /me/data-export`), sea cual sea su rol. Es un archivo JSON generado al momento, que no se guarda en el servidor: datos del empleado, cargo, departamento, jefe, historial, bajas, foto en base64 y sus cuentas (correo, rol y estado, sin contraseñas ni sellos). Cada descarga queda en la auditoría (`employee.data_exported`).
+- **Anonimización.** `POST /employees/{id}/anonymization` (204, solo HR, con la versión consultada) solo se aplica a quien dejó la empresa y no se puede deshacer. La fila no se elimina, así el historial y la auditoría siguen válidos: el nombre pasa a uno genérico en el idioma de la empresa, el documento y el correo laboral a valores únicos que no identifican a nadie (el correo, en el dominio reservado `anonymized.invalid`), y se borran teléfono, correo personal, dirección y foto. Quedan las fechas, el motivo de la baja y el historial. Los datos que tenía quedan libres para otra persona.
+- **Cuentas.** Son las vinculadas al empleado y las que no tienen empleado y usan su correo laboral. Se desactivan las que sigan activas, y todas pierden el correo y la contraseña. Si alguna sin desactivar es de HR o Company Admin, se rechaza todo (409): anonimizar no le da a HR poder sobre esas cuentas.
+- **Simultaneidad.** Todo ocurre en una transacción que toma, en este orden, el bloqueo de la foto del empleado, la empresa (`FOR NO KEY UPDATE`) y la fila del empleado; la subida de foto y la invitación respetan esos bloqueos, así que no dejan datos de la persona después.
+- Un anonimizado tiene `anonymized_at`, no se edita ni se reingresa, y su ficha lo dice.
+- La web pide la descarga a la API con el token de la sesión y la entrega como adjunto con `Cache-Control: no-store`. La confirmación está en `/employees/{id}/anonymize`.
+- Pantallas revisadas en Chrome con Compose, en español, a 1920 y 390 px: el menú, la ficha activa y la de baja, el aviso de descarga fallida, la confirmación de anonimizar, la ficha del anonimizado y su reingreso.
+- Riesgos aceptados: una cuenta sin vincular que conserve un correo laboral anterior de la persona no se exporta ni se anonimiza; el motivo y las fechas podrían permitir deducir de quién se trata en una empresa muy pequeña; quedan copias fuera del sistema (archivos descargados, correos enviados y copias de la base); «Descargar mis datos» aparece recién al volver a iniciar sesión si la cuenta se vincula con la sesión abierta; y no hay anonimización automática por plazo de retención.
 
 ## 4. Contenedores
 
@@ -229,6 +242,7 @@ La solución sigue Clean Architecture (sección 2) y Clean Code.
 4. Empleados, jefes e historial
 5. Organigrama (5A árbol en lista, 5B foto del empleado y organigrama dibujado)
 6. Importación desde CSV
+7. Privacidad de los datos personales (exportación y anonimización)
 
 Los datos demo crecen con las entregas: empresas y Company Admins (2), departamentos y cargos (3), empleados con sus jefes e historial (4); el organigrama (5) usa esos datos. Cada empresa demo tiene entre 15 y 25 empleados en tres niveles jerárquicos, y las dos son distintas para que se note el aislamiento. Todos los datos demo son ficticios.
 

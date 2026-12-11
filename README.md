@@ -2,7 +2,7 @@
 
 Sistema de recursos humanos multiempresa (multi-tenant): cada empresa administra sus empleados, su estructura organizacional y su organigrama. Disponible en español e inglés.
 
-> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; también los tipos de documento, los departamentos, los cargos y los empleados, con su jefe y su historial; también se puede dar de baja a un empleado y reingresarlo; cada Manager ve a su equipo y cada Employee edita su contacto; cualquier cuenta de la empresa ve el organigrama dibujado y busca a una persona, y cada Employee puede subir su foto; HR puede importar empleados desde un archivo CSV. No almacene datos reales.
+> **Estado: en desarrollo.** Ya se puede iniciar sesión, recuperar la contraseña, administrar empresas y usuarios, por la API y por la web; también los tipos de documento, los departamentos, los cargos y los empleados, con su jefe y su historial; también se puede dar de baja a un empleado y reingresarlo; cada Manager ve a su equipo y cada Employee edita su contacto; cualquier cuenta de la empresa ve el organigrama dibujado y busca a una persona, y cada Employee puede subir su foto; HR puede importar empleados desde un archivo CSV; cada persona puede descargar sus datos personales, y HR puede descargar los de cualquier empleado y anonimizar a quien se fue. No almacene datos reales.
 
 ## Avance
 
@@ -76,7 +76,12 @@ Entrega 6, importación desde CSV (completada):
 | Importación todo o nada por la API (`POST /employees/import`) con errores por fila, y plantilla (`GET /employees/import/template`) | Completada |
 | Pantalla «Importar empleados» (`/employees/import`), en español e inglés | Completada |
 
-Entregas posteriores: privacidad de los datos personales (exportación y anonimización, NFR-04).
+Entrega 7, privacidad de los datos personales, NFR-04 (completada):
+
+| Tarea | Estado |
+|---|---|
+| Descarga de los datos personales, por HR (`GET /employees/{id}/data-export`) o por la propia persona (`GET /me/data-export`), y en la web | Completada |
+| Anonimización irreversible de quien dejó la empresa (`POST /employees/{id}/anonymization`), con su pantalla de confirmación | Completada |
 
 ## Tecnología
 
@@ -113,7 +118,7 @@ E2E_BASE_URL=https://localhost:7255 dotnet test tests/CoreHr.E2E.Tests
 
 En Linux o macOS use `pwsh` (PowerShell 7) en lugar de `powershell`. Si Windows responde que la ejecución de scripts está deshabilitada, permita los scripts locales para su usuario con `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (en un equipo administrado, consulte antes la política de su organización).
 
-La última línea usa la sintaxis de Bash; en PowerShell, ejecute antes `$env:E2E_BASE_URL = "https://localhost:7255"`. Los correos se leen de Mailpit en `http://127.0.0.1:8025` (se cambia con `E2E_MAIL_URL`). Cada ejecución deja en la base local varias cuentas ficticias y trece empleados nuevos, y las caminatas de los roles y del organigrama invitan además a un Manager y a dos Employees.
+La última línea usa la sintaxis de Bash; en PowerShell, ejecute antes `$env:E2E_BASE_URL = "https://localhost:7255"`. Los correos se leen de Mailpit en `http://127.0.0.1:8025` (se cambia con `E2E_MAIL_URL`). Cada ejecución deja en la base local varias cuentas ficticias y catorce empleados nuevos, y las caminatas de los roles y del organigrama invitan además a un Manager y a dos Employees.
 
 ## Ejecutar el sistema
 
@@ -161,6 +166,7 @@ Al iniciar, la API carga dos empresas ficticias con sus cuentas, departamentos, 
 - Los empleados se recorren así: HR abre `/employees` (menú «Empleados»), busca por nombre (sin distinguir mayúsculas ni tildes), departamento o cargo, registra uno en `/employees/new` y edita otro desde su nombre en la lista. Ante un rechazo, como un documento o un correo laboral repetidos, la pantalla conserva lo escrito. Desde la API: `GET|POST /employees` y `GET|PUT /employees/{id}`, solo con el rol HR.
 - Los jefes y el historial se recorren así: al registrar o editar un empleado, HR escribe el correo laboral de su jefe (vacío lo quita); no puede ser la misma persona ni alguien que le reporta. Al editar, la fecha de vigencia viene con la de hoy y se usa cuando cambia el cargo, el departamento o el jefe; no puede ser futura ni anterior al último cambio, salvo para quien todavía no ingresó, porque el cambio solo corrige cómo va a empezar. El historial aparece debajo del formulario. Si otra persona cambió el empleado mientras tanto, no se guarda nada y la pantalla ofrece abrir los datos actuales. Desde la API: la edición exige la `version` que entrega la consulta y admite `managerEmail` y `effectiveFrom`; el historial se lee con `GET /employees/{id}/history`.
 - La importación se recorre así: HR abre `/employees/import` (menú «Importar empleados»), descarga la plantilla, la llena y la sube. El archivo es CSV en UTF-8 separado por comas, con hasta 1.000 empleados y 1 MB; las fechas se escriben como `AAAA-MM-DD`; el cargo, el departamento y el tipo de documento, por su nombre; y el jefe, por su correo laboral, aunque venga en otra fila del mismo archivo. Si alguna fila tiene un error no se importa nada y la pantalla lista cada error con su fila, columna y motivo. Desde la API: `GET /employees/import/template` y `POST /employees/import` con el CSV como cuerpo de la petición, solo con el rol HR.
+- La privacidad se recorre así: en la ficha de un empleado, HR usa «Descargar datos personales» y obtiene un archivo JSON con todo lo que el sistema guarda de esa persona, incluida la foto; quien tiene un empleado vinculado a su cuenta, sea cual sea su rol, descarga lo suyo con «Descargar mis datos» en el menú. En la ficha de quien se fue, «Anonimizar» pide confirmación y **no se puede deshacer**: quita nombre, documento, correos, teléfono, dirección y foto, desactiva sus cuentas y conserva el historial. Si la persona tiene una cuenta activa de HR o Company Admin, un Company Admin la desactiva o le cambia el rol antes. Desde la API: `GET /employees/{id}/data-export` (HR), `GET /me/data-export` y `POST /employees/{id}/anonymization` con `{ "version": 1 }` (HR).
 - Tras 5 intentos fallidos seguidos, la cuenta se bloquea 5 minutos. La web responde lo mismo si la cuenta no existe, la contraseña es incorrecta, la cuenta está bloqueada o la empresa está suspendida.
 - La sesión dura lo que el token de la API (1 hora). El token queda dentro de la cookie cifrada de la web, que no es legible desde scripts. Las claves de cifrado (DataProtection) están en los volúmenes `api-keys` y `web-keys`, así que reiniciar los servicios no cierra las sesiones; `docker compose down -v` las borra.
 
