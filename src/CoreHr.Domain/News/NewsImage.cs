@@ -6,9 +6,9 @@ public sealed class NewsImage
     /// <summary>The largest image accepted: 1 MB.</summary>
     public const int MaxBytes = 1024 * 1024;
 
-    public const string Png = "image/png";
+    public const string Png = ImageFile.Png;
 
-    public const string Jpeg = "image/jpeg";
+    public const string Jpeg = ImageFile.Jpeg;
 
     // For EF Core.
     private NewsImage()

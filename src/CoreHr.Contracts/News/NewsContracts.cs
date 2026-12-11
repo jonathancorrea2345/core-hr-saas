@@ -24,6 +24,10 @@ public static class NewsProblem
 
     public const string NotFoundTitle = "The news does not exist.";
 
+    public const string ImageNotAnImageTitle = "The image must be a JPEG or PNG image.";
+
+    public const string ImageTooLargeTitle = "The image is larger than 1 MB.";
+
     /// <summary>The fields a request can get wrong, as the answer names them.</summary>
     public static class Fields
     {

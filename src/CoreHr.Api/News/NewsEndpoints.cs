@@ -3,6 +3,7 @@ using CoreHr.Api.Companies;
 using CoreHr.Api.Employees;
 using CoreHr.Contracts.News;
 using CoreHr.Domain.News;
+using CoreHr.Infrastructure.Employees;
 using CoreHr.Infrastructure.News;
 
 namespace CoreHr.Api.News;
@@ -22,6 +23,9 @@ internal static class NewsEndpoints
         news.MapPost("/", CreateAsync).RequireAuthorization(CompanyConfigurationEndpoints.CompanyAdminPolicy);
         news.MapPut("/{id:guid}", EditAsync).RequireAuthorization(CompanyConfigurationEndpoints.CompanyAdminPolicy);
         news.MapDelete("/{id:guid}", DeleteAsync).RequireAuthorization(CompanyConfigurationEndpoints.CompanyAdminPolicy);
+        news.MapGet("/{id:guid}/image", ReadImageAsync).RequireAuthorization(OrgChartEndpoints.CompanyAccountPolicy);
+        news.MapPut("/{id:guid}/image", ChangeImageAsync).RequireAuthorization(CompanyConfigurationEndpoints.CompanyAdminPolicy);
+        news.MapDelete("/{id:guid}/image", RemoveImageAsync).RequireAuthorization(CompanyConfigurationEndpoints.CompanyAdminPolicy);
     }
 
     private static async Task<IResult> ListAsync(int? page, NewsQueries queries, CancellationToken cancellationToken)
@@ -75,6 +79,58 @@ internal static class NewsEndpoints
     private static async Task<IResult> DeleteAsync(
         Guid id, ClaimsPrincipal user, NewsAdministration administration, CancellationToken cancellationToken) =>
         Answer(await administration.DeleteAsync(AccountId(user), id, cancellationToken));
+
+    private static async Task<IResult> ReadImageAsync(
+        Guid id, HttpRequest request, NewsQueries queries, CancellationToken cancellationToken)
+    {
+        var knownETag = request.Headers.IfNoneMatch.ToString();
+        var image = await queries.ReadImageAsync(id, string.IsNullOrEmpty(knownETag) ? null : knownETag, cancellationToken);
+        if (image.Status == PhotoReadStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        // The type is the one found in the content when the image was kept, and the browser may not guess another.
+        var headers = request.HttpContext.Response.Headers;
+        headers.XContentTypeOptions = "nosniff";
+        headers.CacheControl = "private, no-cache";
+        headers.ETag = image.ETag;
+
+        return image.Status == PhotoReadStatus.NotModified
+            ? Results.StatusCode(StatusCodes.Status304NotModified)
+            : Results.Bytes(image.Data!, image.ContentType);
+    }
+
+    // The image is the body itself. What it is comes from its content, never from the name or the type the sender declares.
+    private static async Task<IResult> ChangeImageAsync(
+        Guid id,
+        HttpRequest request,
+        ClaimsPrincipal user,
+        NewsAdministration administration,
+        CancellationToken cancellationToken)
+    {
+        if (request.ContentLength > NewsImage.MaxBytes)
+        {
+            return TooLarge();
+        }
+
+        var data = await OwnProfileEndpoints.ReadAtMostAsync(request.Body, NewsImage.MaxBytes + 1, cancellationToken);
+
+        return await administration.ChangeImageAsync(AccountId(user), id, data, cancellationToken) switch
+        {
+            NewsStatus.Done => Results.NoContent(),
+            NewsStatus.TooLarge => TooLarge(),
+            NewsStatus.NotAnImage => Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: NewsProblem.ImageNotAnImageTitle),
+            _ => NotFound(),
+        };
+    }
+
+    private static async Task<IResult> RemoveImageAsync(
+        Guid id, ClaimsPrincipal user, NewsAdministration administration, CancellationToken cancellationToken) =>
+        Answer(await administration.RemoveImageAsync(AccountId(user), id, cancellationToken));
+
+    private static IResult TooLarge() =>
+        Results.Problem(statusCode: StatusCodes.Status413PayloadTooLarge, title: NewsProblem.ImageTooLargeTitle);
 
     private static List<string> InvalidFields(NewsRequest? request, bool needsVersion)
     {

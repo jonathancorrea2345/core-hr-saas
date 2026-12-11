@@ -1,3 +1,4 @@
+using CoreHr.Domain;
 using CoreHr.Domain.Auditing;
 using CoreHr.Domain.News;
 using CoreHr.Infrastructure.Persistence;
@@ -16,6 +17,12 @@ public enum NewsStatus
 
     /// <summary>Someone else changed the news after it was read.</summary>
     Stale,
+
+    /// <summary>The file is not a JPEG or PNG image.</summary>
+    NotAnImage,
+
+    /// <summary>The image is larger than <see cref="NewsImage.MaxBytes"/>.</summary>
+    TooLarge,
 }
 
 public sealed record NewsResult(NewsStatus Status, NewsDetail? News = null);
@@ -78,6 +85,66 @@ public sealed class NewsAdministration(MutableTenantContext tenant, CoreHrDbCont
         context.NewsItems.Remove(news);
         Record(accountId, AuditEntry.NewsDeleted, news.Id);
         await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return NewsStatus.Done;
+    }
+
+    /// <summary>Puts the image of the news in place of the one it had. What it is comes from its content.</summary>
+    public async Task<NewsStatus> ChangeImageAsync(Guid accountId, Guid id, byte[] data, CancellationToken cancellationToken)
+    {
+        switch (ImageFile.Check(data, NewsImage.MaxBytes, out var contentType))
+        {
+            case ImageCheck.TooLarge:
+                return NewsStatus.TooLarge;
+            case ImageCheck.NotAnImage:
+                return NewsStatus.NotAnImage;
+        }
+
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+        // The news row stays locked, so two first images at once cannot both insert and a delete cannot slip in between.
+        var news = await LockAsync(id, cancellationToken);
+        if (news is null)
+        {
+            return NewsStatus.NotFound;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var image = await context.NewsImages.SingleOrDefaultAsync(found => found.NewsId == id, cancellationToken);
+        if (image is null)
+        {
+            context.NewsImages.Add(NewsImage.Create(news.TenantId, id, contentType!, data, now));
+        }
+        else
+        {
+            image.Replace(contentType!, data, now);
+        }
+
+        Record(accountId, AuditEntry.NewsEdited, id);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return NewsStatus.Done;
+    }
+
+    /// <summary>Takes the image off the news. A news without one stays as it is, and nothing is audited.</summary>
+    public async Task<NewsStatus> RemoveImageAsync(Guid accountId, Guid id, CancellationToken cancellationToken)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        if (await LockAsync(id, cancellationToken) is null)
+        {
+            return NewsStatus.NotFound;
+        }
+
+        var image = await context.NewsImages.SingleOrDefaultAsync(found => found.NewsId == id, cancellationToken);
+        if (image is not null)
+        {
+            context.NewsImages.Remove(image);
+            Record(accountId, AuditEntry.NewsEdited, id);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
 
         return NewsStatus.Done;

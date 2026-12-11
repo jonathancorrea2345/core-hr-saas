@@ -17,12 +17,9 @@ public sealed class EmployeePhoto
     /// <summary>The largest photo accepted: 500 KB.</summary>
     public const int MaxBytes = 500 * 1024;
 
-    public const string Png = "image/png";
+    public const string Png = ImageFile.Png;
 
-    public const string Jpeg = "image/jpeg";
-
-    private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-    private static readonly byte[] JpegSignature = [0xFF, 0xD8, 0xFF];
+    public const string Jpeg = ImageFile.Jpeg;
 
     private EmployeePhoto()
     {
@@ -42,22 +39,12 @@ public sealed class EmployeePhoto
     /// <summary>Tells whether the file is a photo that can be kept and, if so, its content type.</summary>
     public static PhotoCheck Check(ReadOnlySpan<byte> data, out string? contentType)
     {
-        contentType = null;
-        if (data.Length > MaxBytes)
+        return ImageFile.Check(data, MaxBytes, out contentType) switch
         {
-            return PhotoCheck.TooLarge;
-        }
-
-        if (data.StartsWith(PngSignature))
-        {
-            contentType = Png;
-        }
-        else if (data.StartsWith(JpegSignature))
-        {
-            contentType = Jpeg;
-        }
-
-        return contentType is null ? PhotoCheck.NotAnImage : PhotoCheck.Valid;
+            ImageCheck.Valid => PhotoCheck.Valid,
+            ImageCheck.TooLarge => PhotoCheck.TooLarge,
+            _ => PhotoCheck.NotAnImage,
+        };
     }
 
     public static EmployeePhoto Create(Guid tenantId, Guid employeeId, string contentType, byte[] data, DateTimeOffset now)

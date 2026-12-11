@@ -3,7 +3,7 @@
 ## 1. Datos y API
 
 - [x] 1.1 Tablas `news_items` y `news_images` con `tenant_id`, filtro de consulta, Row-Level Security y permisos mínimos para `corehr_app`; `POST`, `PUT` (con versión) y `DELETE /news` solo para el Company Admin, `GET /news` (páginas de 20, la más nueva primero) y `GET /news/{id}` para toda cuenta de empresa, y auditoría `news.created`, `news.edited` y `news.deleted` sin contenido; verificar con pruebas de integración contra PostgreSQL real (crear, editar, versión vieja, límites, eliminar, 403 por rol, 401, 404 de otra empresa, aislamiento con `corehr_app`, auditoría sin contenido)
-- [ ] 1.2 Imagen de la noticia: `PUT` y `DELETE /news/{id}/image` solo para el Company Admin y `GET /news/{id}/image` para toda cuenta de empresa (`nosniff` y `ETag`), con la validación por contenido de la foto extraída a una pieza compartida con tope de 1 MB (400 y 413); verificar con pruebas de integración (poner, cambiar, quitar, archivo de texto llamado `.png`, tamaño, permisos, otra empresa, borrado de la imagen al eliminar la noticia) y con las pruebas de la foto sin cambios
+- [x] 1.2 Imagen de la noticia: `PUT` y `DELETE /news/{id}/image` solo para el Company Admin y `GET /news/{id}/image` para toda cuenta de empresa (`nosniff` y `ETag`), con la validación por contenido de la foto extraída a una pieza compartida con tope de 1 MB (400 y 413); verificar con pruebas de integración (poner, cambiar, quitar, archivo de texto llamado `.png`, tamaño, permisos, otra empresa, borrado de la imagen al eliminar la noticia) y con las pruebas de la foto sin cambios
 
 ## 2. Web
 
