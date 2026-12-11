@@ -75,6 +75,7 @@ app.UseAuthentication();
 app.UseResetPasswordReferrerPolicy();
 app.UsePasswordChangeRedirect();
 app.UseAuthorization();
+app.UseEmployeeImportSizeLimit();
 app.UseAntiforgery();
 
 app.MapStaticAssets();

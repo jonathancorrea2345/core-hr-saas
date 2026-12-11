@@ -304,4 +304,5 @@
   <data name="ImportReasonDuplicateInFile" xml:space="preserve"><value>Está repetido en el archivo.</value></data>
   <data name="ImportReasonUnknownManager" xml:space="preserve"><value>Ningún empleado activo ni fila del archivo tiene ese correo laboral.</value></data>
   <data name="ImportReasonReportingCycle" xml:space="preserve"><value>La línea de reporte sería circular.</value></data>
+  <data name="ImportRefused" xml:space="preserve"><value>No se aceptó el archivo.</value></data>
 </root>

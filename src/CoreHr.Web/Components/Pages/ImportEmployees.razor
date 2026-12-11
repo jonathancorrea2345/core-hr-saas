@@ -18,6 +18,10 @@
     {
         <MudAlert Severity="Severity.Success" Class="mb-4">@L["EmployeesImported", imported]</MudAlert>
     }
+    else if (Error == "unavailable" && _problem is null)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ServiceUnavailable"]</MudAlert>
+    }
     else if (_noAnswer)
     {
         <MudAlert Severity="Severity.Warning" Class="mb-4">@L["ImportNoAnswer"]</MudAlert>
@@ -37,7 +41,8 @@
         <label for="file">@L["CsvFile"]</label>
         <input id="file" type="file" name="file" accept=".csv,text/csv" />
 
-        <button type="submit">@L["ImportButton"]</button>
+        @* A second click would send the file again, and its answer would call every employee a duplicate. *@
+        <button type="submit" onclick="if (this.dataset.sent) return false; this.dataset.sent = 'true';">@L["ImportButton"]</button>
     </form>
 
     @if (_errors.Count > 0)
@@ -74,6 +79,17 @@
 
     [CascadingParameter]
     private HttpContext Context { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private string? Error { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Error == "too-large")
+        {
+            _problem = L["ImportTooLarge"];
+        }
+    }
 
     private async Task ImportAsync()
     {
@@ -131,12 +147,14 @@
         EmployeeImportProblem.NotUtf8Title => L["ImportNotUtf8"],
         EmployeeImportProblem.MalformedTitle => L["ImportMalformed", rejection.Row ?? 1],
         EmployeeImportProblem.MissingHeaderTitle when rejection.Header is { } header => L["ImportMissingColumn", header],
-        EmployeeImportProblem.UnknownHeaderTitle when rejection.Header is { } header => L["ImportUnknownColumn", header],
+        EmployeeImportProblem.UnknownHeaderTitle when !string.IsNullOrWhiteSpace(rejection.Header) => L["ImportUnknownColumn", rejection.Header],
         EmployeeImportProblem.UnknownHeaderTitle => L["ImportUnnamedColumn"],
         EmployeeImportProblem.NoRowsTitle => L["ImportNoRows"],
         EmployeeImportProblem.TooManyRowsTitle => L["ImportTooManyRows"],
-        // The rest are conflicts: something changed while the file was being imported.
-        _ => L["ImportChanged"],
+        // The rows passed, but something changed while the file was being imported.
+        EmployeeImportProblem.ChangedTitle or EmployeeProblem.DuplicateDocumentTitle or EmployeeProblem.DuplicateWorkEmailTitle =>
+            L["ImportChanged"],
+        _ => L["ImportRefused"],
     };
 
     private static string ReasonText(string reason) => reason switch

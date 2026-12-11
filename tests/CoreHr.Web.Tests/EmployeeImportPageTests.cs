@@ -125,13 +125,16 @@ public partial class EmployeeImportPageTests
     [InlineData(EmployeeImportProblem.MissingHeaderTitle, "hire_date", null, "The file lacks the column “hire_date” of the template.")]
     [InlineData(EmployeeImportProblem.UnknownHeaderTitle, "salary", null, "The template does not have the column “salary”.")]
     [InlineData(EmployeeImportProblem.UnknownHeaderTitle, null, null, "The file has a column that the template does not have.")]
+    [InlineData(EmployeeImportProblem.UnknownHeaderTitle, "", null, "The file has a column that the template does not have.")]
+    [InlineData("Bad Request", null, null, "The file was not accepted.")]
+    [InlineData(null, null, null, "The file was not accepted.")]
     [InlineData(EmployeeImportProblem.NoRowsTitle, null, null, "The file has no employees.")]
     [InlineData(EmployeeImportProblem.TooManyRowsTitle, null, null, "The file has more than 1,000 employees.")]
-    public async Task A_file_the_api_cannot_read_is_explained(string title, string? header, int? row, string message)
+    public async Task A_file_the_api_cannot_read_is_explained(string? title, string? header, int? row, string message)
     {
         await using var web = new WebHarness();
         web.State.ImportAnswer = HttpStatusCode.BadRequest;
-        web.State.ImportBody = new EmployeeImportRejection(title, Header: header, Row: row);
+        web.State.ImportBody = new EmployeeImportRejection(title!, Header: header, Row: row);
         var client = await web.SignedInAsync(Hr);
 
         var page = await TextOf(await UploadAsync(client, Csv));
@@ -154,6 +157,48 @@ public partial class EmployeeImportPageTests
         var page = await TextOf(await UploadAsync(client, Csv));
 
         Assert.Contains(message, page);
+    }
+
+    [Theory]
+    [InlineData(EmployeeProblem.DuplicateDocumentTitle)]
+    [InlineData(EmployeeProblem.DuplicateWorkEmailTitle)]
+    public async Task A_duplicate_that_appeared_at_the_same_moment_also_asks_to_upload_again(string title)
+    {
+        await using var web = new WebHarness();
+        web.State.ImportAnswer = HttpStatusCode.Conflict;
+        web.State.ImportBody = new EmployeeImportRejection(title);
+        var client = await web.SignedInAsync(Hr);
+
+        var page = await TextOf(await UploadAsync(client, Csv));
+
+        Assert.Contains("Something changed while the file was imported. Upload it again.", page);
+    }
+
+    // A second click would send the file again, and its answer would call every employee a duplicate.
+    [Fact]
+    public async Task The_button_sends_the_file_only_once()
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Hr);
+
+        var page = await WebHarness.GetAsync(client, Page);
+
+        Assert.Matches("<button[^>]*type=\"submit\"[^>]*onclick=\"[^\"]*dataset\\.sent", page);
+    }
+
+    // Far over the limit the server would cut the request before the page could say anything.
+    [Fact]
+    public async Task A_request_far_over_the_limit_is_turned_back_before_it_is_read()
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Hr);
+
+        var response = await UploadAsync(client, new byte[2 * 1024 * 1024]);
+        var page = await WebHarness.GetAsync(client, response.Headers.Location!.OriginalString);
+
+        Assert.Equal("/employees/import?error=too-large", response.Headers.Location!.OriginalString);
+        Assert.Contains("The file is larger than 1 MB.", page);
+        Assert.Null(web.State.LastImport);
     }
 
     [Theory]
@@ -254,6 +299,22 @@ public partial class EmployeeImportPageTests
         Assert.Equal("text/csv", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal("employees-template.csv", response.Content.Headers.ContentDisposition?.FileName);
         Assert.Equal(web.State.ImportTemplate, await response.Content.ReadAsByteArrayAsync());
+    }
+
+    [Theory]
+    [InlineData("en", "The service is unavailable. Try again later.")]
+    [InlineData("es", "El servicio no está disponible. Inténtalo más tarde.")]
+    public async Task A_template_that_cannot_be_fetched_says_the_service_is_unavailable(string language, string message)
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Hr, language);
+        web.State.Unreachable = true;
+
+        var response = await client.GetAsync($"{Page}/template");
+        var page = await WebHarness.GetAsync(client, response.Headers.Location!.OriginalString);
+
+        Assert.Equal("/employees/import?error=unavailable", response.Headers.Location!.OriginalString);
+        Assert.Contains(message, page);
     }
 
     [Fact]
