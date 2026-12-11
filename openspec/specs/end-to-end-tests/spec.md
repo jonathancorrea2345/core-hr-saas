@@ -112,3 +112,10 @@ La suite SHALL verificar que HR descarga la plantilla, sube un archivo con un er
 #### Scenario: Corregir y volver a subir
 - **WHEN** HR sube un archivo con una fila inválida y después el mismo archivo corregido, con un jefe y su reporte
 - **THEN** la pantalla muestra primero el error y no crea a nadie, y después importa a los dos con su jefe asignado
+
+### Requirement: Recorrido de privacidad
+La suite SHALL verificar que HR descarga los datos de un empleado, lo da de baja y lo anonimiza, e incluir la confirmación en la comprobación de 390 píxeles.
+
+#### Scenario: Exportar y anonimizar
+- **WHEN** HR descarga los datos de un empleado que creó, lo da de baja y confirma la anonimización
+- **THEN** el archivo contenía su nombre, y la ficha ya no lo muestra ni ofrece reingresarlo

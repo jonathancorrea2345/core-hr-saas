@@ -42,7 +42,7 @@ La API SHALL permitir al Company Admin cambiar el rol de una cuenta de su empres
 - **THEN** queda registrado quién lo hizo, cuándo, qué cuenta y el rol anterior y el nuevo
 
 ### Requirement: Desactivar una cuenta
-La API SHALL permitir al Company Admin desactivar una cuenta de su empresa. La desactivación MUST ser definitiva: no hay forma de reactivar. Una cuenta desactivada MUST NOT iniciar sesión, sus sesiones abiertas MUST rechazarse y su correo MUST seguir ocupado.
+La API SHALL permitir al Company Admin desactivar una cuenta de su empresa. La desactivación MUST ser definitiva: no hay forma de reactivar. Una cuenta desactivada MUST NOT iniciar sesión, sus sesiones abiertas MUST rechazarse y su correo MUST seguir ocupado, salvo que se anonimice al empleado de la cuenta.
 
 #### Scenario: Desactivación correcta
 - **WHEN** el Company Admin desactiva una cuenta activa de su empresa

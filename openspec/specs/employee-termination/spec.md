@@ -44,7 +44,7 @@ Dar de baja a un empleado con reportes directos MUST exigir el correo laboral de
 - **THEN** la API rechaza la baja y no cambia nada
 
 ### Requirement: Reingresar
-La API SHALL permitir a HR reingresar a un empleado de baja indicando la fecha, el cargo, el departamento, el jefe opcional y la versión consultada. La fecha MUST ser posterior o igual a la de la baja y no futura. El empleado vuelve a estar activo y conserva su fecha de ingreso original.
+La API SHALL permitir a HR reingresar a un empleado de baja que no fue anonimizado, indicando la fecha, el cargo, el departamento, el jefe opcional y la versión consultada. La fecha MUST ser posterior o igual a la de la baja y no futura. El empleado vuelve a estar activo y conserva su fecha de ingreso original.
 
 #### Scenario: Reingreso
 - **WHEN** HR reingresa con una fecha posterior a la baja
@@ -53,6 +53,10 @@ La API SHALL permitir a HR reingresar a un empleado de baja indicando la fecha, 
 #### Scenario: Fecha no admitida
 - **WHEN** la fecha es anterior a la baja o futura
 - **THEN** la API responde 400 indicando el campo y no cambia nada
+
+#### Scenario: Empleado anonimizado
+- **WHEN** HR reingresa a un empleado anonimizado, con cualquier fecha
+- **THEN** la API responde 409 y no cambia nada
 
 ### Requirement: Anular una baja
 Un reingreso con la misma fecha de la baja SHALL anularla: la baja desaparece del historial. Los reportes reasignados MUST NOT volver por sí solos.
