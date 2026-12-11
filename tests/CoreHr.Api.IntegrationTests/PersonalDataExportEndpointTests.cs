@@ -74,12 +74,12 @@ public sealed class PersonalDataExportEndpointTests(DatabaseFixture database) : 
             ("Ana", ana.LastName, "Passport", ana.DocumentNumber, ana.WorkEmail, "ana.home@example.com", "300 111 2222", "Calle 1"),
             (file!.FirstName, file.LastName, file.DocumentType, file.DocumentNumber, file.WorkEmail, file.PersonalEmail, file.Phone, file.Address));
         Assert.Equal(
-            (ana.HireDate, (DateOnly?)null, "Senior analyst", "Sales", $"Berta {boss.LastName}"),
+            (ana.HireDate, (DateOnly?)null, "Senior analyst", "Operations / Sales", $"Berta {boss.LastName}"),
             (file.HireDate, file.TerminatedOn, file.Position, file.Department, file.Manager));
         Assert.Equal(
             [
-                new ExportedAssignment(ana.HireDate, "Analyst", "Sales", $"Berta {boss.LastName}"),
-                new ExportedAssignment(new DateOnly(2026, 6, 1), "Senior analyst", "Sales", $"Berta {boss.LastName}"),
+                new ExportedAssignment(ana.HireDate, "Analyst", "Operations / Sales", $"Berta {boss.LastName}"),
+                new ExportedAssignment(new DateOnly(2026, 6, 1), "Senior analyst", "Operations / Sales", $"Berta {boss.LastName}"),
             ],
             file.History);
         Assert.Empty(file.Terminations);
@@ -120,7 +120,11 @@ public sealed class PersonalDataExportEndpointTests(DatabaseFixture database) : 
             new[] { oldEmail, ana.WorkEmail }.Order(),
             file!.Accounts.Select(account => account.Email).Order());
         await using var context = database.CreateAppContext(company.Company.Id);
-        foreach (var account in await context.Accounts.Where(account => account.EmployeeId == ana.Id).ToListAsync())
+        var exported = await context.Accounts
+            .Where(account => account.Email == oldEmail || account.Email == ana.WorkEmail)
+            .ToListAsync();
+        Assert.Equal(2, exported.Count);
+        foreach (var account in exported)
         {
             Assert.DoesNotContain(account.PasswordHash!, raw);
             Assert.DoesNotContain(account.SecurityStamp!, raw);
@@ -291,13 +295,14 @@ public sealed class PersonalDataExportEndpointTests(DatabaseFixture database) : 
     private async Task<Tenant> CompanyAsync()
     {
         var company = Company.Create($"export-{Guid.NewGuid():N}", $"Company {Guid.NewGuid():N}", "UTC", "en", Now);
-        var department = Department.Create(company.Id, "Sales", Now);
+        var parent = Department.Create(company.Id, "Operations", Now);
+        var department = Department.Create(company.Id, "Sales", Now, parent);
         var position = Position.Create(company.Id, "Analyst", Now);
         var other = Position.Create(company.Id, "Senior analyst", Now);
         var type = IdentityDocumentType.Create(company.Id, "Passport", Now);
         await using (var context = database.CreateAppContext(company.Id))
         {
-            context.AddRange(company, department, position, other, type);
+            context.AddRange(company, parent, department, position, other, type);
             await context.SaveChangesAsync();
         }
 

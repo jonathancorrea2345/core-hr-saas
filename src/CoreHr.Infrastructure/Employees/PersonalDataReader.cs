@@ -1,6 +1,7 @@
 using System.Data;
 using CoreHr.Domain.Auditing;
 using CoreHr.Domain.Employees;
+using CoreHr.Domain.Organization;
 using CoreHr.Infrastructure.Accounts;
 using CoreHr.Infrastructure.Persistence;
 using CoreHr.Infrastructure.Tenancy;
@@ -53,10 +54,9 @@ public sealed class PersonalDataReader(MutableTenantContext tenant, CoreHrDbCont
             .Where(found => found.Id == employee.PositionId)
             .Select(found => found.Name)
             .SingleOrDefaultAsync(cancellationToken);
-        var department = await context.Departments
-            .Where(found => found.Id == employee.DepartmentId)
-            .Select(found => found.Name)
-            .SingleOrDefaultAsync(cancellationToken);
+        // The whole path, as in the history: on its own a department name is only unique among siblings.
+        var departments = await context.Departments.AsNoTracking().ToDictionaryAsync(found => found.Id, cancellationToken);
+        var department = employee.DepartmentId is { } departmentId ? Department.PathOf(departmentId, departments) : null;
         var manager = await context.Employees.AsNoTracking()
             .SingleOrDefaultAsync(found => found.Id == employee.ManagerId, cancellationToken);
 
