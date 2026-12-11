@@ -125,7 +125,7 @@ public static class DemoDataSeeder
         // Instances starting together take turns on the company row: inserting the same departments side by side,
         // each in the order of its own ids, can deadlock, and whoever comes second finds them already there.
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        await context.Companies.FromSql($"SELECT * FROM companies FOR NO KEY UPDATE").ToListAsync(cancellationToken);
+        await LockCompanyAsync(context, cancellationToken);
 
         if (!await context.Departments.AnyAsync(cancellationToken))
         {
@@ -161,7 +161,7 @@ public static class DemoDataSeeder
         // Instances starting together take turns on the company row: inserting the same employees side by side can
         // deadlock, and whoever comes second finds them already there.
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        await context.Companies.FromSql($"SELECT * FROM companies FOR NO KEY UPDATE").ToListAsync(cancellationToken);
+        await LockCompanyAsync(context, cancellationToken);
         if (await context.Employees.AnyAsync(cancellationToken))
         {
             return;
@@ -220,6 +220,10 @@ public static class DemoDataSeeder
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
+
+    // Row-Level Security leaves only the row of the company being acted for, so this takes turns on that one.
+    private static async Task LockCompanyAsync(CoreHrDbContext context, CancellationToken cancellationToken) =>
+        await context.Database.ExecuteSqlAsync($"SELECT id FROM companies FOR NO KEY UPDATE", cancellationToken);
 
     private static bool IsUniqueViolation(DbUpdateException exception) =>
         exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
