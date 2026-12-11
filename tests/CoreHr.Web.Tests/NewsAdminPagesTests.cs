@@ -196,6 +196,29 @@ public partial class NewsAdminPagesTests
     // ---- Edit
 
     [Fact]
+    public async Task Line_breaks_are_sent_as_one_character_so_the_limit_the_browser_applies_is_the_one_the_api_applies()
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Admin, "en");
+
+        await SubmitAsync(client, "/news/new", new() { ["title"] = "T", ["body"] = "one\r\ntwo\rthree" });
+
+        Assert.Equal("one\ntwo\nthree", Assert.Single(web.State.NewsWrites).Request.Body);
+    }
+
+    [Fact]
+    public async Task A_news_deleted_before_its_image_was_saved_sends_the_admin_to_the_list_with_the_explanation()
+    {
+        await using var web = new WebHarness();
+        web.State.NextNewsImageRefusal = (HttpStatusCode.NotFound, NewsProblem.NotFoundTitle);
+        var client = await web.SignedInAsync(Admin, "en");
+
+        var response = await SubmitAsync(client, "/news/new", new() { ["title"] = "T", ["body"] = "B" }, Png);
+
+        Assert.Equal("/news?error=not-found", Where(response));
+    }
+
+    [Fact]
     public async Task Editing_shows_what_is_saved_and_sends_the_version_that_was_read()
     {
         await using var web = new WebHarness();

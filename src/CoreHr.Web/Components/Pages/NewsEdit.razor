@@ -114,7 +114,8 @@
     {
         var form = HttpContext!.Request.Form;
         _title = form["title"].ToString();
-        _body = form["body"].ToString();
+        // The browser sends every line break as two characters but counts it as one, so the text is stored as it was counted.
+        _body = form["body"].ToString().ReplaceLineEndings("\n");
         _problem = null;
 
         // A form without its version was filled before the system asked for it, so its data is old too.
@@ -181,6 +182,13 @@
             ApiStatus.Rejected => "not-an-image",
             _ => "unavailable",
         };
+
+        // Someone deleted it between the text and the image: there is nothing left to go on from.
+        if (imageResult?.Status == ApiStatus.NotFound)
+        {
+            Navigation.NavigateTo("/news?error=not-found");
+            return;
+        }
 
         // The text is already saved, so the person goes on from the saved news instead of writing it again.
         Navigation.NavigateTo(imageOutcome is null
