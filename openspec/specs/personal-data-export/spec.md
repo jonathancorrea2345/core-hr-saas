@@ -58,7 +58,7 @@ Cada exportación SHALL quedar en la auditoría con quién la hizo, cuándo y de
 - **THEN** hay una entrada de auditoría de exportación hecha por esa cuenta sobre ese empleado
 
 ### Requirement: Descarga en la web
-La web SHALL ofrecer a HR «Descargar datos personales» en la ficha de cada empleado, y a toda cuenta con un empleado vinculado «Descargar mis datos» en el menú, en español e inglés.
+La web SHALL ofrecer a HR «Descargar datos personales» en la ficha de cada empleado, y a toda cuenta de empresa «Descargar mis datos» en el menú, tenga o no un empleado vinculado, en español e inglés.
 
 #### Scenario: Desde la ficha
 - **WHEN** HR usa el enlace en la ficha de un empleado
@@ -69,5 +69,9 @@ La web SHALL ofrecer a HR «Descargar datos personales» en la ficha de cada emp
 - **THEN** el navegador descarga el archivo JSON con sus datos
 
 #### Scenario: Cuenta sin empleado
-- **WHEN** entra una cuenta sin registro vinculado
+- **WHEN** una cuenta de empresa sin registro vinculado usa «Descargar mis datos»
+- **THEN** la pantalla de la cuenta explica que no tiene ficha de empleado y no hay datos que descargar
+
+#### Scenario: Cuenta de la plataforma
+- **WHEN** entra el Platform Admin
 - **THEN** el menú no muestra «Descargar mis datos»

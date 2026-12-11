@@ -520,7 +520,6 @@ internal sealed partial class WebHarness : IAsyncDisposable
                     role = account.Role,
                     companyName = account.Company,
                     mustChangePassword = account.MustChangePassword,
-                    hasEmployee = account.HasEmployee,
                 }),
                 "/me/data-export" => account.HasEmployee ? PersonalDataFile() : new HttpResponseMessage(HttpStatusCode.NotFound),
                 _ when path.StartsWith("/employees/", StringComparison.Ordinal) && path.EndsWith("/data-export", StringComparison.Ordinal) =>

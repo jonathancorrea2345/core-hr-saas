@@ -79,15 +79,15 @@ public class PersonalDataDownloadTests
         Assert.DoesNotContain(web.State.Calls, call => call.Path == path);
     }
 
+    // Whoever is linked to an employee after signing in must see it too, so the menu never depends on the record.
     [Theory]
     [InlineData(Employee, "en", "Download my data")]
     [InlineData(Manager, "en", "Download my data")]
     [InlineData(Hr, "es", "Descargar mis datos")]
     [InlineData(Admin, "es", "Descargar mis datos")]
-    public async Task The_menu_offers_their_own_data_to_whoever_has_an_employee_record(string email, string language, string text)
+    public async Task The_menu_offers_their_own_data_to_every_account_of_the_company(string email, string language, string text)
     {
         await using var web = new WebHarness();
-        web.State.Accounts[email].HasEmployee = true;
         var client = await web.SignedInAsync(email, language);
 
         var page = await WebHarness.GetAsync(client, "/account");
@@ -96,14 +96,11 @@ public class PersonalDataDownloadTests
         Assert.Contains(text, page);
     }
 
-    [Theory]
-    [InlineData(Employee)]
-    [InlineData(Hr)]
-    [InlineData(Platform)]
-    public async Task The_menu_does_not_offer_it_without_an_employee_record(string email)
+    [Fact]
+    public async Task The_menu_does_not_offer_it_to_the_platform_administrator()
     {
         await using var web = new WebHarness();
-        var client = await web.SignedInAsync(email);
+        var client = await web.SignedInAsync(Platform);
 
         var page = await WebHarness.GetAsync(client, "/account");
 
@@ -114,7 +111,6 @@ public class PersonalDataDownloadTests
     public async Task Changing_the_password_keeps_the_link()
     {
         await using var web = new WebHarness();
-        web.State.Accounts[Employee].HasEmployee = true;
         var client = await web.SignedInAsync(Employee);
 
         var changed = await WebHarness.PostFormAsync(client, "/change-password", "/change-password", new()
@@ -145,15 +141,20 @@ public class PersonalDataDownloadTests
         await AssertFileAsync(response, web.State.PersonalData);
     }
 
-    [Fact]
-    public async Task Without_an_employee_record_there_is_no_file()
+    [Theory]
+    [InlineData("en", "This account has no employee record, so there is no personal data to download.")]
+    [InlineData("es", "Esta cuenta no tiene ficha de empleado, así que no hay datos personales que descargar.")]
+    public async Task Without_an_employee_record_the_account_screen_says_why_there_is_no_file(string language, string message)
     {
         await using var web = new WebHarness();
-        var client = await web.SignedInAsync(Employee);
+        var client = await web.SignedInAsync(Employee, language);
 
         var response = await client.GetAsync(Own);
 
-        Assert.Equal("/not-found", response.Headers.Location?.OriginalString);
+        Assert.Equal("/account?error=no-employee", response.Headers.Location?.OriginalString);
+        var page = await WebHarness.GetAsync(client, "/account?error=no-employee");
+        Assert.Contains(message, page);
+        Assert.DoesNotContain("could not be downloaded", page);
     }
 
     [Fact]

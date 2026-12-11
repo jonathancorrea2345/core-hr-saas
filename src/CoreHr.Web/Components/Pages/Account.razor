@@ -14,6 +14,10 @@
     {
         <MudAlert Severity="Severity.Warning" Class="mb-4">@L["PersonalDataUnavailable"]</MudAlert>
     }
+    else if (Error == CoreHr.Web.Employees.PersonalDataEndpoints.NoEmployee)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4">@L["NoPersonalData"]</MudAlert>
+    }
 
     <dl class="account-data">
         <dt>@L["Email"]</dt>

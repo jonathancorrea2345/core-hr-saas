@@ -307,6 +307,7 @@
   <data name="ImportRefused" xml:space="preserve"><value>No se aceptó el archivo.</value></data>
   <data name="DownloadPersonalData" xml:space="preserve"><value>Descargar datos personales</value></data>
   <data name="DownloadMyData" xml:space="preserve"><value>Descargar mis datos</value></data>
+  <data name="NoPersonalData" xml:space="preserve"><value>Esta cuenta no tiene ficha de empleado, así que no hay datos personales que descargar.</value></data>
   <data name="PersonalDataUnavailable" xml:space="preserve"><value>No se pudieron descargar los datos. Inténtalo más tarde.</value></data>
   <data name="AnonymizeEmployee" xml:space="preserve"><value>Anonimizar</value></data>
   <data name="BackToEmployee" xml:space="preserve"><value>Volver a la ficha</value></data>

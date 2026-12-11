@@ -33,10 +33,10 @@
                 <AuthorizeView Policy="@SignInEndpoints.ManagerPolicy" Context="manager">
                     <MudButton Color="Color.Inherit" Href="/team" data-enhance-nav="false">@L["MyTeam"]</MudButton>
                 </AuthorizeView>
-                @if (context.User.HasClaim(SignInEndpoints.HasEmployeeClaim, "true"))
-                {
+                @* Every account of a company: whoever is linked to an employee later must not need to sign in again to see it. *@
+                <AuthorizeView Policy="@SignInEndpoints.CompanyAccountPolicy" Context="companyAccount">
                     <MudButton Color="Color.Inherit" Href="/me/data-export" data-enhance-nav="false">@L["DownloadMyData"]</MudButton>
-                }
+                </AuthorizeView>
                 <MudButton Color="Color.Inherit" Href="/change-password" data-enhance-nav="false">@L["ChangePassword"]</MudButton>
                 <MudButton Color="Color.Inherit" Href="/account" data-enhance-nav="false">@L["Account"]</MudButton>
             </Authorized>

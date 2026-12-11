@@ -6,4 +6,4 @@ namespace CoreHr.Contracts.Authentication;
 /// <paramref name="HasEmployee"/> is true when the account has an employee record of its own.
 /// </summary>
 public sealed record CurrentAccountResponse(
-    string Email, string Role, string? CompanyName, bool MustChangePassword = false, bool HasEmployee = false);
+    string Email, string Role, string? CompanyName, bool MustChangePassword = false);

@@ -39,15 +39,14 @@ internal static class AuthenticationEndpoints
         var accountId = Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var own = await context.Accounts
             .Where(account => account.Id == accountId)
-            .Select(account => new { account.MustChangePassword, HasEmployee = account.EmployeeId != null })
+            .Select(account => new { account.MustChangePassword })
             .SingleOrDefaultAsync(cancellationToken);
 
         return Results.Ok(new CurrentAccountResponse(
             user.FindFirstValue(ClaimTypes.Email)!,
             user.FindFirstValue(ClaimTypes.Role)!,
             companyName,
-            own?.MustChangePassword ?? false,
-            own?.HasEmployee ?? false));
+            own?.MustChangePassword ?? false));
     }
 
     private static async Task<IResult> ChangePasswordAsync(

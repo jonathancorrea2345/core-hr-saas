@@ -260,19 +260,6 @@ public sealed class PersonalDataExportEndpointTests(DatabaseFixture database) : 
         });
     }
 
-    [Fact]
-    public async Task The_current_account_says_whether_it_has_an_employee_record()
-    {
-        var company = await CompanyAsync();
-        var ana = await HireAsync(company, "Ana");
-        var linked = await SignedInAsync(AccountRole.Manager, company.Company, ana.Id);
-
-        var with = await linked.GetFromJsonAsync<CurrentAccountResponse>("/auth/me");
-        var without = await company.Hr.GetFromJsonAsync<CurrentAccountResponse>("/auth/me");
-
-        Assert.Equal((true, false), (with!.HasEmployee, without!.HasEmployee));
-    }
-
     private async Task<List<AuditEntry>> ExportEntriesAsync(Tenant company)
     {
         await using var context = database.CreateAppContext(company.Company.Id);
