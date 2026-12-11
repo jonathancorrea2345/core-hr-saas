@@ -37,16 +37,17 @@ internal static class AuthenticationEndpoints
         // The tenant filter and Row-Level Security leave only the company of the authenticated account.
         var companyName = await context.Companies.Select(company => company.Name).SingleOrDefaultAsync(cancellationToken);
         var accountId = Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var mustChangePassword = await context.Accounts
+        var own = await context.Accounts
             .Where(account => account.Id == accountId)
-            .Select(account => account.MustChangePassword)
+            .Select(account => new { account.MustChangePassword, HasEmployee = account.EmployeeId != null })
             .SingleOrDefaultAsync(cancellationToken);
 
         return Results.Ok(new CurrentAccountResponse(
             user.FindFirstValue(ClaimTypes.Email)!,
             user.FindFirstValue(ClaimTypes.Role)!,
             companyName,
-            mustChangePassword));
+            own?.MustChangePassword ?? false,
+            own?.HasEmployee ?? false));
     }
 
     private static async Task<IResult> ChangePasswordAsync(

@@ -69,6 +69,7 @@ builder.Services.AddDocumentTypeAdministration();
 builder.Services.AddEmployeeAdministration();
 builder.Services.AddTeamQueries();
 builder.Services.AddOwnProfile();
+builder.Services.AddPersonalData();
 builder.Services.AddOrgChartQueries();
 builder.Services.AddEmployeePhotoReader();
 builder.Services.AddAuthorization(options =>
@@ -115,6 +116,7 @@ app.MapEmployees();
 app.MapEmployeeImport();
 app.MapTeam();
 app.MapOwnProfile();
+app.MapPersonalData();
 app.MapOrgChart();
 app.MapEmployeePhotos();
 

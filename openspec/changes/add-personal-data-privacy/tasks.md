@@ -2,7 +2,7 @@
 
 ## 1. API
 
-- [ ] 1.1 Exportación: `GET /employees/{id}/data-export` (HR) y `GET /me/data-export` (cualquier cuenta con empleado vinculado), con su contrato en `Contracts` (las cuentas como lista) y su entrada de auditoría; `CurrentAccountResponse` indica si la cuenta tiene un empleado vinculado; pruebas con PostgreSQL real del contenido completo, sin secretos de la cuenta, permisos y aislamiento entre empresas.
+- [x] 1.1 Exportación: `GET /employees/{id}/data-export` (HR) y `GET /me/data-export` (cualquier cuenta con empleado vinculado), con su contrato en `Contracts` (las cuentas como lista) y su entrada de auditoría; `CurrentAccountResponse` indica si la cuenta tiene un empleado vinculado; pruebas con PostgreSQL real del contenido completo, sin secretos de la cuenta, permisos y aislamiento entre empresas.
 - [ ] 1.2 Anonimización: `Employee.Anonymize` en `Domain`, migración con `anonymized_at`, `POST /employees/{id}/anonymization`, foto y cuentas incluidas (ninguna, una, dos, ya desactivada, y sin tocar las de otro empleado), rechazo del reingreso y de quien tiene una cuenta activa de HR o Company Admin, bloqueos en la subida de foto y en la invitación en el orden del diseño, auditoría de la anonimización y de cada cuenta desactivada; pruebas de dominio e integración, incluida la atomicidad y la concurrencia con un reingreso, una foto y una invitación.
 
 ## 2. Web
