@@ -14,7 +14,7 @@
     <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">@L["ImportEmployees"]</MudText>
     <MudText GutterBottom="true"><a href="/employees">@L["BackToEmployees"]</a></MudText>
 
-    @if (int.TryParse(Imported, out var imported) && imported > 0)
+    @if (int.TryParse(Imported, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var imported) && imported > 0)
     {
         <MudAlert Severity="Severity.Success" Class="mb-4">@L["EmployeesImported", imported]</MudAlert>
     }

@@ -85,6 +85,8 @@ public partial class EmployeeImportPageTests
     [InlineData("0")]
     [InlineData("-2")]
     [InlineData("many")]
+    [InlineData("%2B5")]
+    [InlineData("99999999999")]
     public async Task A_count_that_is_not_a_positive_number_shows_no_result(string count)
     {
         await using var web = new WebHarness();
