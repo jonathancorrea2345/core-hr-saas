@@ -25,7 +25,7 @@ Supuestos que se registran y se pueden cambiar:
 
 - El archivo de exportación es JSON, con la foto incluida en base64.
 - El motivo de la baja se conserva: sin nombre ni documento deja de identificar a una persona.
-- Fuera de alcance: anonimización automática por plazo de retención, solicitudes del titular con flujo de aprobación, copias de seguridad, correos ya enviados y datos de cuentas sin empleado.
+- Fuera de alcance: anonimización automática por plazo de retención, solicitudes del titular con flujo de aprobación, copias de seguridad, correos ya enviados y datos de cuentas sin empleado, incluida una cuenta sin vincular que conserve un correo laboral anterior de la persona (ver `design.md`).
 
 ## Capabilities
 

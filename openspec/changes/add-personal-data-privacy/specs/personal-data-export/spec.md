@@ -7,7 +7,7 @@ Permite obtener en un archivo todos los datos personales que el sistema guarda d
 ## ADDED Requirements
 
 ### Requirement: Contenido de la exportación
-La exportación SHALL entregar un archivo JSON con los datos del empleado (nombre, tipo y número de documento, correos, teléfono, dirección, fecha de ingreso y de baja), su cargo, departamento y jefe actuales, su historial, sus bajas y reingresos con el motivo, su foto en base64 con su tipo, y el correo, rol y estado de su cuenta. MUST NOT incluir contraseñas ni otros secretos de la cuenta.
+La exportación SHALL entregar un archivo JSON con los datos del empleado (nombre, tipo y número de documento, correos, teléfono, dirección, fecha de ingreso y de baja), su cargo, departamento y jefe actuales, su historial, sus bajas y reingresos con el motivo, y su foto en base64 con su tipo.
 
 #### Scenario: Empleado con foto, historial y cuenta
 - **WHEN** se exportan los datos de un empleado con foto, dos entradas de historial y una cuenta
@@ -16,6 +16,13 @@ La exportación SHALL entregar un archivo JSON con los datos del empleado (nombr
 #### Scenario: Empleado sin foto ni cuenta
 - **WHEN** se exportan los datos de un empleado sin foto ni cuenta
 - **THEN** el archivo se entrega igual, con esos apartados vacíos
+
+### Requirement: Cuentas en la exportación
+La exportación SHALL incluir una lista con el correo, rol y estado de cada cuenta del empleado: las vinculadas a él y las que no están vinculadas a ningún empleado y tienen su correo laboral. MUST NOT incluir contraseñas ni otros secretos.
+
+#### Scenario: Dos cuentas
+- **WHEN** el empleado tiene una cuenta vinculada y otra sin vincular con su correo laboral
+- **THEN** el archivo contiene las dos, sin ningún hash de contraseña ni token
 
 ### Requirement: Exportación por RR. HH.
 La API SHALL permitir a HR exportar cualquier empleado de su empresa, activo o dado de baja (`GET /employees/{id}/data-export`). Otro rol MUST recibir 403, y un empleado de otra empresa MUST responder 404, igual que uno que no existe.

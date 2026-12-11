@@ -51,6 +51,13 @@ Las cuentas del empleado son las vinculadas a él y las que no están vinculadas
 - **WHEN** la cuenta de otro empleado tiene el correo laboral del anonimizado
 - **THEN** esa cuenta no cambia
 
+### Requirement: Auditoría de las cuentas desactivadas
+Cada cuenta que la anonimización desactive SHALL quedar en la auditoría como cualquier otra desactivación.
+
+#### Scenario: Auditoría de la cuenta
+- **WHEN** la anonimización desactiva una cuenta
+- **THEN** queda registrado quién lo hizo, cuándo y qué cuenta, además del registro de la anonimización
+
 ### Requirement: Cuentas de HR y de administración
 La API MUST rechazar con 409, sin cambiar nada, la anonimización de un empleado que tenga una cuenta sin desactivar con rol HR o Company Admin. Un Company Admin tiene que desactivarla o cambiarle el rol antes.
 
