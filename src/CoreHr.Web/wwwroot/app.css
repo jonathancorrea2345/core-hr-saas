@@ -600,6 +600,10 @@ span.avatar {
     overflow-wrap: anywhere;
 }
 
+.news-article h1 {
+    overflow-wrap: anywhere;
+}
+
 .news-date {
     margin: 0.25rem 0;
     color: var(--mud-palette-text-secondary);

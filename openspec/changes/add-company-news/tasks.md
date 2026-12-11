@@ -12,6 +12,6 @@
 
 ## 3. Recorrido y cierre
 
-- [ ] 3.1 Recorrido de extremo a extremo de publicar, leer como Employee, editar y eliminar, y comprobación a 390 px; verificar que pasa dos veces contra Compose
+- [x] 3.1 Recorrido de extremo a extremo de publicar, leer como Employee, editar y eliminar, y comprobación a 390 px; verificar que pasa dos veces contra Compose
 - [ ] 3.2 Actualizar `docs/requirements.md` (módulo de noticias), `docs/design.md` y `README.md` (entrega 8); verificar con `npx openspec validate --all --strict`
 - [x] 3.3 Noticias demo: la carga de datos demo crea de 2 a 4 noticias en cada empresa ficticia (una con enlace `https://` y una con imagen), solo en una empresa sin noticias, sin duplicar al repetir y sin tocar lo que el Company Admin editó o eliminó; verificar con pruebas de la carga contra PostgreSQL real (primer arranque, segundo arranque, arranques simultáneos) y viendo las noticias en el navegador

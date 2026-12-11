@@ -18,6 +18,9 @@ public sealed class NarrowScreenTests(BrowserFixture browser) : IClassFixture<Br
 
         await AssertFitsAsync(page, "/account", ".account-data");
         await AssertFitsAsync(page, "/users", ".data-table");
+        // The news screens do not depend on there being news, so they are found by their title and their form.
+        await AssertFitsAsync(page, "/news", "h1");
+        await AssertFitsAsync(page, "/news/new", "#title");
     }, Phone);
 
     [E2EFact]
