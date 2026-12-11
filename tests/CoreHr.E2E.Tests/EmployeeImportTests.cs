@@ -57,7 +57,8 @@ public sealed class EmployeeImportTests(BrowserFixture browser) : IClassFixture<
 
         await page.GotoAsync($"/employees?name={key}");
         await Assertions.Expect(found).ToHaveCountAsync(2);
-        await found.Filter(new LocatorFilterOptions { HasText = "E2E" }).ClickAsync();
+        // With the key too: it is random hexadecimal and can contain "e2e" by itself.
+        await found.Filter(new LocatorFilterOptions { HasText = $"E2E {key}" }).ClickAsync();
         await Assertions.Expect(page.Locator("#managerEmail")).ToHaveValueAsync(bossEmail);
     });
 
@@ -72,7 +73,8 @@ public sealed class EmployeeImportTests(BrowserFixture browser) : IClassFixture<
         {
             Name = "employees.csv",
             MimeType = "text/csv",
-            Buffer = Encoding.UTF8.GetBytes(string.Join("\r\n", lines) + "\r\n"),
+            // With the byte order mark, as the template comes and a spreadsheet saves it.
+            Buffer = [.. Encoding.UTF8.Preamble, .. Encoding.UTF8.GetBytes(string.Join("\r\n", lines) + "\r\n")],
         });
         await page.Locator(Submit).ClickAsync();
     }
