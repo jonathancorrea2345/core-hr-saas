@@ -69,11 +69,31 @@ public partial class EmployeeImportPageTests
         await using var web = new WebHarness();
         var client = await web.SignedInAsync(Hr, language);
 
-        var page = await TextOf(await UploadAsync(client, Csv));
+        var response = await UploadAsync(client, Csv);
+
+        // Answered with a redirect, so reloading the result shows it again instead of sending the file once more.
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/employees/import?imported=3", response.Headers.Location!.PathAndQuery);
+        var page = await WebHarness.GetAsync(client, response.Headers.Location.PathAndQuery);
 
         Assert.Equal(Csv, web.State.LastImport);
         Assert.Contains(imported, page);
         Assert.DoesNotContain("error-table", page);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-2")]
+    [InlineData("many")]
+    public async Task A_count_that_is_not_a_positive_number_shows_no_result(string count)
+    {
+        await using var web = new WebHarness();
+        var client = await web.SignedInAsync(Hr);
+
+        var page = await WebHarness.GetAsync(client, $"{Page}?imported={count}");
+
+        Assert.DoesNotContain("Imported employees", page);
+        Assert.Contains("Import employees", page);
     }
 
     [Theory]
