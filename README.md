@@ -83,6 +83,15 @@ Entrega 7, privacidad de los datos personales, NFR-04 (completada):
 | Descarga de los datos personales, por HR (`GET /employees/{id}/data-export`) o por la propia persona (`GET /me/data-export`), y en la web | Completada |
 | Anonimización irreversible de quien dejó la empresa (`POST /employees/{id}/anonymization`), con su pantalla de confirmación | Completada |
 
+Entrega 8, noticias de la empresa (completada):
+
+| Tarea | Estado |
+|---|---|
+| Noticias por la API (`GET\|POST /news`, `GET\|PUT\|DELETE /news/{id}`) con auditoría sin contenido y aislamiento por empresa | Completada |
+| Imagen de la noticia (`GET\|PUT\|DELETE /news/{id}/image`), JPEG o PNG de hasta 1 MB verificada por su contenido | Completada |
+| Pantallas de noticias (`/news`) con lista, lectura, enlaces y, para el Company Admin, publicar, editar y eliminar, en español e inglés | Completada |
+| Noticias de demostración y recorrido de extremo a extremo | Completada |
+
 ## Tecnología
 
 - .NET 10: API con ASP.NET Core y aplicación web con Blazor
@@ -144,7 +153,7 @@ docker compose up -d --build
 
 ### Datos de demostración
 
-Al iniciar, la API carga dos empresas ficticias con sus cuentas, departamentos, cargos y 18 empleados cada una, en tres niveles de jefatura y con su entrada inicial de historial, sin duplicar nada si se repite. Los empleados solo se cargan en una empresa que no tiene ninguno: una base local anterior a la jerarquía se recrea con `docker compose down -v`. Las contraseñas son públicas y están en `src/CoreHr.Api/appsettings.Development.json`: solo sirven con datos ficticios.
+Al iniciar, la API carga dos empresas ficticias con sus cuentas, departamentos, cargos y 18 empleados cada una, en tres niveles de jefatura y con su entrada inicial de historial, y 3 noticias (una con imagen y otra con un enlace), sin duplicar nada si se repite. Los empleados y las noticias solo se cargan en una empresa que no tiene ninguno: una base local anterior a la jerarquía se recrea con `docker compose down -v`. Las contraseñas son públicas y están en `src/CoreHr.Api/appsettings.Development.json`: solo sirven con datos ficticios.
 
 | Cuenta | Correo | Contraseña |
 |---|---|---|
@@ -167,6 +176,7 @@ Al iniciar, la API carga dos empresas ficticias con sus cuentas, departamentos, 
 - Los jefes y el historial se recorren así: al registrar o editar un empleado, HR escribe el correo laboral de su jefe (vacío lo quita); no puede ser la misma persona ni alguien que le reporta. Al editar, la fecha de vigencia viene con la de hoy y se usa cuando cambia el cargo, el departamento o el jefe; no puede ser futura ni anterior al último cambio, salvo para quien todavía no ingresó, porque el cambio solo corrige cómo va a empezar. El historial aparece debajo del formulario. Si otra persona cambió el empleado mientras tanto, no se guarda nada y la pantalla ofrece abrir los datos actuales. Desde la API: la edición exige la `version` que entrega la consulta y admite `managerEmail` y `effectiveFrom`; el historial se lee con `GET /employees/{id}/history`.
 - La importación se recorre así: HR abre `/employees/import` (menú «Importar empleados»), descarga la plantilla, la llena y la sube. El archivo es CSV en UTF-8 separado por comas, con hasta 1.000 empleados y 1 MB; las fechas se escriben como `AAAA-MM-DD`; el cargo, el departamento y el tipo de documento, por su nombre; y el jefe, por su correo laboral, aunque venga en otra fila del mismo archivo. Si alguna fila tiene un error no se importa nada y la pantalla lista cada error con su fila, columna y motivo. Desde la API: `GET /employees/import/template` y `POST /employees/import` con el CSV como cuerpo de la petición, solo con el rol HR.
 - La privacidad se recorre así: en la ficha de un empleado, HR usa «Descargar datos personales» y obtiene un archivo JSON con sus datos personales, su historial, sus bajas, su foto y sus cuentas (los límites están en la sección 3.13 del diseño); quien tiene un empleado vinculado a su cuenta, sea cual sea su rol, descarga lo suyo con «Descargar mis datos» en el menú. En la ficha de quien se fue, «Anonimizar» pide confirmación y **no se puede deshacer**: quita nombre, documento, correos, teléfono, dirección y foto, desactiva sus cuentas y conserva el historial. Si la persona tiene una cuenta sin desactivar de HR o Company Admin (aunque la invitación siga pendiente), un Company Admin la desactiva o le cambia el rol antes. Desde la API: `GET /employees/{id}/data-export` (HR), `GET /me/data-export` y `POST /employees/{id}/anonymization` con `{ "version": 1 }` (HR).
+- Las noticias se recorren así: toda cuenta de empresa abre `/news` (menú «Noticias») y lee cada noticia con su imagen; las direcciones `http://` y `https://` del texto son enlaces que abren en otra pestaña, y cualquier otra cosa (HTML, `javascript:`) se muestra como texto. El Company Admin además usa «Publicar noticia» (`/news/new`: título de hasta 120 caracteres, texto de hasta 5.000 e imagen opcional JPEG o PNG de hasta 1 MB), y en cada noticia «Editar» (con casilla para quitar la imagen) y «Eliminar», que pide confirmación y es definitivo. Si la API rechaza algo, la pantalla lo explica y conserva lo escrito; si solo falla la imagen, el texto queda guardado. Desde la API: `POST /news` con `{ "title": "...", "body": "..." }`, `PUT /news/{id}` con la `version` consultada, `PUT /news/{id}/image` con los bytes de la imagen y `GET /news?page=1`.
 - Tras 5 intentos fallidos seguidos, la cuenta se bloquea 5 minutos. La web responde lo mismo si la cuenta no existe, la contraseña es incorrecta, la cuenta está bloqueada o la empresa está suspendida.
 - La sesión dura lo que el token de la API (1 hora). El token queda dentro de la cookie cifrada de la web, que no es legible desde scripts. Las claves de cifrado (DataProtection) están en los volúmenes `api-keys` y `web-keys`, así que reiniciar los servicios no cierra las sesiones; `docker compose down -v` las borra.
 

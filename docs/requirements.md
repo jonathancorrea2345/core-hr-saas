@@ -6,7 +6,7 @@ Estado: **Aprobado** (2026-12-05)
 
 Un SaaS multiempresa en el que compañías de cualquier país administran sus empleados y su estructura organizacional. La primera versión es un MVP.
 
-**Dentro del alcance:** registro y configuración de empresas, usuarios y roles, empleados, estructura organizacional y organigrama.
+**Dentro del alcance:** registro y configuración de empresas, usuarios y roles, empleados, estructura organizacional, organigrama y noticias de la empresa.
 
 **Fuera del alcance de la v1:** ausencias, nómina, facturación y planes de suscripción, reclutamiento, evaluaciones de desempeño, roles definidos por la empresa, reglas por país y campos personalizados. También el control de asistencia.
 
@@ -19,10 +19,12 @@ Los roles son fijos.
 | Rol | Responsabilidad |
 |---|---|
 | Platform Admin | Administra las empresas. No tiene acceso a datos de empleados. |
-| Company Admin | Configura la empresa; administra usuarios y roles. |
+| Company Admin | Configura la empresa; administra usuarios y roles; publica las noticias de la empresa. |
 | HR | Administra empleados y estructura organizacional. |
 | Manager | Consulta los datos laborales de su equipo. |
-| Employee | Consulta su perfil y el organigrama; edita sus datos de contacto. |
+| Employee | Consulta su perfil, el organigrama y las noticias; edita sus datos de contacto. |
+
+Todas las cuentas de una empresa (Company Admin, HR, Manager y Employee) leen sus noticias; solo el Company Admin las escribe.
 
 ## 3. Requerimientos funcionales
 
@@ -95,11 +97,26 @@ Los roles son fijos.
 - Se construye con las líneas de reporte y muestra nombre y cargo de los empleados activos.
 - Los nodos se pueden expandir y contraer, y se puede buscar una persona.
 
+### Noticias
+
+**FR-16 Publicar y editar noticias** (Company Admin)
+- Una noticia tiene un título (hasta 120 caracteres), un texto (hasta 5.000) y, opcionalmente, una imagen.
+- Se publica al guardarse: no hay borradores ni fecha de publicación. Editar exige la versión consultada, como los demás formularios.
+- El texto es texto plano: no se interpreta HTML, y las direcciones `http://` y `https://` se muestran como enlaces.
+- La imagen es una sola, JPEG o PNG de hasta 1 MB, verificada por su contenido.
+
+**FR-17 Eliminar una noticia** (Company Admin)
+- La eliminación es definitiva y borra también la imagen, previa confirmación.
+
+**FR-18 Leer las noticias** (todos los roles de la empresa)
+- La lista muestra la más nueva primero, en páginas de 20, con el comienzo del texto; cada noticia se abre con su texto completo.
+- HR, Manager y Employee no ven opciones para crear, editar ni eliminar. El Platform Admin no accede.
+
 ## 4. Requerimientos no funcionales
 
 - **NFR-01 Aislamiento entre empresas:** ninguna petición puede leer ni modificar datos de otra empresa. Cubierto por pruebas automáticas.
 - **NFR-02 Seguridad:** solo HTTPS, contraseñas con hash y autorización aplicada por la API.
-- **NFR-03 Auditoría:** los cambios en empleados, roles y configuración de la empresa registran quién, cuándo y qué.
+- **NFR-03 Auditoría:** los cambios en empleados, roles, configuración de la empresa y noticias registran quién, cuándo y qué; el registro de una noticia no guarda su contenido.
 - **NFR-04 Privacidad:** GDPR como referencia: acceso, exportación y anonimización de datos personales. El cumplimiento legal por mercado se revisa por separado.
 - **NFR-05 Localización:** interfaz y correos del sistema en español e inglés.
 - **NFR-06 Tiempo:** las marcas de tiempo se guardan en UTC y se muestran en la zona horaria de la empresa; las fechas de calendario (como la de ingreso) no tienen zona horaria.
