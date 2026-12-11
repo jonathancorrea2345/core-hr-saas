@@ -122,6 +122,11 @@ public static class DemoDataSeeder
     private static async Task EnsureOrganizationAsync(
         CoreHrDbContext context, DemoCompany demo, Guid companyId, CancellationToken cancellationToken)
     {
+        // Instances starting together take turns on the company row: inserting the same departments side by side,
+        // each in the order of its own ids, can deadlock, and whoever comes second finds them already there.
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.Companies.FromSql($"SELECT * FROM companies FOR NO KEY UPDATE").ToListAsync(cancellationToken);
+
         if (!await context.Departments.AnyAsync(cancellationToken))
         {
             foreach (var root in demo.Departments)
@@ -131,7 +136,7 @@ public static class DemoDataSeeder
                 context.AddRange(root.Children.Select(child => Department.Create(companyId, child, DateTimeOffset.UtcNow, parent)));
             }
 
-            await SaveUnlessPresentAsync(context, cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
         }
 
         foreach (var name in demo.Positions)
@@ -139,9 +144,11 @@ public static class DemoDataSeeder
             if (!await context.Positions.AnyAsync(position => position.Name.ToLower() == name.ToLower(), cancellationToken))
             {
                 context.Add(Position.Create(companyId, name, DateTimeOffset.UtcNow));
-                await SaveUnlessPresentAsync(context, cancellationToken);
+                await context.SaveChangesAsync(cancellationToken);
             }
         }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private const int DemoSecondLevel = 4;
@@ -212,19 +219,6 @@ public static class DemoDataSeeder
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-    }
-
-    // Another instance starting at the same moment may have saved the same names first.
-    private static async Task SaveUnlessPresentAsync(CoreHrDbContext context, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
-        {
-            context.ChangeTracker.Clear();
-        }
     }
 
     private static bool IsUniqueViolation(DbUpdateException exception) =>

@@ -58,12 +58,21 @@ public class DemoDataConflictTests(DatabaseFixture database) : IClassFixture<Dat
     }
 
     [Fact]
-    public async Task Two_instances_starting_together_both_start_and_load_the_data_once()
+    public async Task Instances_starting_together_all_start_and_load_the_data_once()
     {
-        await using var first = CreateApi();
-        await using var second = CreateApi();
-
-        await Task.WhenAll(Task.Run(() => first.CreateClient()), Task.Run(() => second.CreateClient()));
+        // Several, because two take turns by luck often enough to hide a deadlock between them.
+        var instances = Enumerable.Range(0, 10).Select(_ => CreateApi()).ToList();
+        try
+        {
+            await Task.WhenAll(instances.Select(instance => Task.Run(() => instance.CreateClient())));
+        }
+        finally
+        {
+            foreach (var instance in instances)
+            {
+                await instance.DisposeAsync();
+            }
+        }
 
         Assert.Equal(2L, await CountAsync("SELECT count(*) FROM companies WHERE identifier IN ('andina-logistica','harbor-analytics')"));
         Assert.Equal(3L, await CountAsync("SELECT count(*) FROM accounts WHERE email LIKE '%.example'"));
